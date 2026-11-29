@@ -30,7 +30,7 @@ import { useCopyWeeklySchedule } from '../../hooks/useCopyWeeklySchedule.js';
 import { usePreviousMenus } from '../../hooks/usePreviousMenus.js';
 import { useSlotsTables } from '../../hooks/useSlotsTables.js';
 import { formatDay, nextDays, toDay } from '../../lib/bookingDates.js';
-import { hasStarted } from '../../lib/staffSlots.js';
+import { isMenuLocked } from '../../lib/staffSlots.js';
 import { seatsLabel } from '../../lib/tableSets.js';
 import styles from './SlotsPage.module.css';
 
@@ -102,7 +102,7 @@ export function SlotsPage() {
 
   // The menus (MH-10). The browser's clock is the hut's: the staff work at the hut (lib/staffSlots.js).
   const now = new Date();
-  const menuLocked = (slot) => hasStarted(slot.date, slot.startsAt, now);
+  const menuLocked = (slot) => isMenuLocked(slot.date, slot.startsAt, now);
 
   const openEditor = (slot, editing, justAdded = false) => {
     setShowMenu(null);

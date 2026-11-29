@@ -19,6 +19,10 @@ export const startTime = (day, startsAt) => {
 // The exact start is still open, as on the server (domain/bookingWindow.js, isOpenForStaff).
 export const hasStarted = (day, startsAt, now) => now.getTime() > startTime(day, startsAt).getTime();
 
+// The menu of a slot is locked from the exact start on, as on the server (domain/slotMenu.js,
+// isMenuOpen; MH-10, PO issue 59): unlike a reservation, a menu cannot change at the start time.
+export const isMenuLocked = (day, startsAt, now) => now.getTime() >= startTime(day, startsAt).getTime();
+
 // { bookable, label } for a slot { startsAt, freeSeats } of `day` and a party of `partySize`.
 // A slot that cannot be picked stays visible and its label says why.
 export function staffSlotAvailability(slot, day, partySize, now) {
