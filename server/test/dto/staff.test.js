@@ -4,8 +4,11 @@ import {
   parseCreateHiker,
   parseCreateSlot,
   parseCreateTableSet,
+  parseCopyWeekSchedule,
+  parseListStaffPeriodSummaries,
   parseListStaffSlots,
   parseSearchHikers,
+  toCreatedHikerDto,
   toHikerDto,
   toStaffSlotDto,
   toTableSetDto,
@@ -84,6 +87,41 @@ describe('parseListStaffSlots', () => {
   ])('rejects %s', (_name, query, message) => fails(() => parseListStaffSlots(query), message));
 });
 
+describe('parseListStaffPeriodSummaries', () => {
+  it('accepts a range made of complete seven-day periods from the selected day', () => {
+    expect(parseListStaffPeriodSummaries({ from: '2026-10-02', to: '2026-10-15' }))
+      .toEqual({ from: '2026-10-02', to: '2026-10-15' });
+  });
+
+  it.each([
+    ['a missing from', {}, 'from must be a valid date'],
+    ['a missing to', { from: '2026-10-01' }, 'to must be a valid date'],
+    ['a to before the from', { from: '2026-10-15', to: '2026-10-01' }, 'to must not be before from'],
+    ['an incomplete range', { from: '2026-10-01', to: '2026-10-08' }, 'from and to must delimit complete seven-day periods'],
+  ])('rejects %s', (_name, query, message) => fails(() => parseListStaffPeriodSummaries(query), message));
+});
+
+describe('parseCopyWeekSchedule', () => {
+  const valid = {
+    sourceStart: '2026-10-02',
+    destinationIntervals: [{ from: '2026-10-09', to: '2026-10-15' }],
+  };
+
+  it('accepts the selected source day and aligned destination intervals', () => {
+    expect(parseCopyWeekSchedule(valid)).toEqual(valid);
+  });
+
+  it.each([
+    ['a body that is not an object', null, 'Request body must be a JSON object'],
+    ['an unknown body field', { ...valid, source: 'x' }, 'Unknown field: source'],
+    ['no destination intervals', { ...valid, destinationIntervals: [] }, 'destinationIntervals must be a non-empty array'],
+    ['a destination that is not an object', { ...valid, destinationIntervals: [1] }, 'Each destination interval must be an object'],
+    ['an unknown interval field', { ...valid, destinationIntervals: [{ ...valid.destinationIntervals[0], week: true }] }, 'Unknown field in destinationIntervals: week'],
+    ['an invalid source date', { ...valid, sourceStart: 'not-a-date' }, 'sourceStart must be a valid date'],
+    ['an invalid destination date', { ...valid, destinationIntervals: [{ from: '2026-10-09', to: 'not-a-date' }] }, 'to must be a valid date'],
+  ])('rejects %s', (_name, body, message) => fails(() => parseCopyWeekSchedule(body), message));
+});
+
 describe('parseAssignTableSet', () => {
   it('reads the slot of the path and the table set of the body', () => {
     expect(parseAssignTableSet({ slotId: '13' }, { tableSetId: 3 })).toEqual({ slotId: 13, tableSetId: 3 });
@@ -122,6 +160,16 @@ describe('Reserve for a Hiker — hiker DTOs', () => {
     expect(() => parseSearchHikers({})).toThrow(new ValidationError('q is required'));
     expect(toHikerDto({ id: 1, firstName: 'A', lastName: 'B', email: null, phone: null, temporary: true, passwordHash: 'secret' }))
       .toEqual({ id: 1, firstName: 'A', lastName: 'B', email: null, phone: null, temporary: true });
+  });
+
+  it('includes the generated password only in the creation response shape', () => {
+    expect(toCreatedHikerDto({
+      id: 1, firstName: 'A', lastName: 'B', email: 'a@example.com', phone: null,
+      temporary: false, password: 'generated-password', passwordHash: 'secret',
+    })).toEqual({
+      id: 1, firstName: 'A', lastName: 'B', email: 'a@example.com', phone: null,
+      temporary: false, password: 'generated-password',
+    });
   });
 });
 
