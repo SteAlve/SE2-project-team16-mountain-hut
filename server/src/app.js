@@ -263,6 +263,10 @@ const staffRouter = makeStaffRouter({
 });
 
 export const app = express();
+
+// Express names itself in every answer (X-Powered-By): nobody needs to know the framework (SonarQube S5689).
+app.disable('x-powered-by');
+
 app.use(express.json());
 app.use(readSessionCookie);
 app.use('/api', authRouter);
