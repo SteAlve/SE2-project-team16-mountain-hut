@@ -23,14 +23,12 @@ notifications (MH-24 and MH-26), emergency details (MH-25), editing saved hikes
 (MH-27), staff registration on behalf of hikers (MH-28), maps and GPX (MH-29)
 and staff management (MH-30) have their own scope.
 
-> **Implementation note:** The QA baseline includes merged backend PRs #168
-> and #174. Frontend PR #183 targeting `dev` was open when reviewed. Its branch
-> `feature/frontend-story-20` at `58b9d63` supplies the frontend contract and
-> the updated mockups used below. Backend test PR #180 targeting `qa` was also
-> open. The QA baseline has the hike API. The browser scenarios require the
-> integrated **My hikes** frontend. Review the definition again on that
-> integrated build before implementing MH-204.
-> Scenario 7 records the server-clock dependency for its exact boundary check.
+> **Implementation note:** The updated QA baseline includes backend PRs #168
+> and #174. Frontend PR #183 targeting `dev` and backend test PR #180
+> targeting `qa` were still open at final review. The frontend contract and
+> updated mockups below come from `feature/frontend-story-20` at `58b9d63`.
+> Review the definition on the integrated frontend and backend before
+> implementing MH-204. Scenario 7 records the server-clock dependency.
 
 ## Frontend contract for E2E testability
 
@@ -90,8 +88,7 @@ and staff management (MH-30) have their own scope.
    return, day** with `YYYY-MM-DD` input. Open **Departure, time** or
    **Expected return, time**, choose the hour and minute using the labelled
    selects (for example, **Departure hour** and **Departure minute**),
-   then select **Done**. The picker is a
-   separate dialog. Escape closes the picker while keeping the form open.
+   then select **Done**. Escape closes the picker and leaves the form open.
 2. PR #183 offers five-minute choices. The API uses hut-local
    `YYYY-MM-DDTHH:MM` with one-minute precision. Use a picker-representable
    minute for browser boundary tests. Exercise finer comparisons at the
@@ -227,20 +224,24 @@ Run the customization and switch variants independently.
 
 1. Select the first option and set the custom start and both date/time pairs.
    Edit its destination, route and at least one point.
-2. In the switch variant, select the second option and inspect the draft
-   before submitting. Observe registration requests through the switch.
-   In the customization variant, keep the edited route. Register and
-   inspect the saved hike after reload.
-3. Open a new draft and select the first option again.
+2. In the customization variant, keep the edits. In the switch variant,
+   select the second option after editing the draft. Inspect the resulting
+   fields and watch for a registration request during the switch.
+3. In both variants, select **Register hike**, wait for success, then
+   reload **My hikes** and inspect the saved card and expanded route.
+4. Open a new draft and select the first option again.
 
 **Then**
 
-1. Customization saves the edited values. Switching immediately replaces
-   the draft destination, route and passage points with the second option's
-   values and preserves the start and all four date/time inputs.
-2. Switching alone sends no registration request. The submitted hike
-   preserves the resulting draft, and selecting the first option in a new
-   draft still loads its original template.
+1. Switching immediately replaces the draft destination, route and passage
+   points with the second option's values. It preserves the custom start
+   and all four manually entered date and time values and sends no
+   registration request.
+2. After reload, the customization variant shows its edited destination,
+   route and points. The switch variant shows the second option's destination,
+   route and ordered points. Both saved hikes show the custom start and the
+   manually entered departure and return dates and times.
+3. Selecting the first option in a new draft still loads its original template.
 
 ## Scenario 5: A hiker maintains the order of intermediate passage points
 
@@ -364,27 +365,34 @@ departure and return independently. Keep the departure in the future.
 
 ## Scenario 9: A hiker cannot register overlapping intervals
 
-Run partial overlap, contained interval and identical interval independently.
+Use a fresh fixture for each attempted interval.
 
 **Given**
 
 1. A logged-in hiker has an identifiable hike from 09:00 to 13:00 on an
-   isolated future day. Prepare attempts for 12:00–15:00, 10:00–11:00 and
-   09:00–13:00 respectively, with a distinct destination and route.
+   isolated future day. Record its saved details.
+2. Give each attempt a distinct destination and route. Use one of these
+   intervals on the same day.
+
+   - 12:00–15:00 overlaps the end of the existing hike.
+   - 10:00–11:00 lies entirely within the existing hike.
+   - 09:00–13:00 is identical to the existing interval.
+   - 07:00–10:00 overlaps the beginning of the existing hike.
+   - 07:00–15:00 entirely contains the existing interval.
 
 **When**
 
 1. Submit the attempt and observe the actual `POST /api/hikes` response.
-2. Inspect the dialog, saved list and captured mail. Change the attempted
-   interval to 14:00–16:00 and resubmit.
+2. Inspect the dialog, saved list and captured mail before retrying.
+   Change the attempted interval to 14:00–16:00 and resubmit.
 
 **Then**
 
 1. The server returns `409 HIKE_OVERLAP`. The alert identifies the existing
    destination and its 09:00–13:00 interval, and the attempted values
    remain in the form.
-2. The original hike is unchanged, the refused attempt creates no card,
-   and it produces no registration email.
+2. Each refusal leaves the original hike unchanged, creates no registration
+   and sends no confirmation email.
 3. The corrected hike saves as a separate registration. After reload both
    cards show their respective intervals.
 
@@ -395,8 +403,12 @@ Run with a fresh fixture for each interval relationship.
 **Given**
 
 1. A logged-in hiker already has a hike from 09:00 to 11:00 on a fixed
-   future day chosen for the run. The second interval is 12:00–14:00 that
-   day, 11:00–13:00 that day, or 09:00–11:00 on the following day.
+   future day chosen for the run. Use one of these intervals for the new hike.
+
+   - 12:00–14:00 on the same day leaves a gap.
+   - 11:00–13:00 on the same day starts at the existing return.
+   - 07:00–09:00 on the same day returns at the existing departure.
+   - 09:00–11:00 on the following day tests a different date.
 
 **When**
 
@@ -404,9 +416,9 @@ Run with a fresh fixture for each interval relationship.
 
 **Then**
 
-1. Both hikes are listed independently with their own destination and times.
-   The adjacent variant succeeds with the new departure equal to the first
-   expected return.
+1. Each variant succeeds. After reload, both hikes have their own card,
+   destination and times. The two adjacent variants preserve the shared
+   endpoint whether the new hike comes before or after the existing one.
 
 ## Scenario 11: Closing the form discards an unsaved draft
 
@@ -559,25 +571,29 @@ Run independent authenticated hiker, employee, warden and visitor variants.
 **Given**
 
 1. Each variant uses its own browser context and fixture. The visitor has
-   no session. Use an identifiable future hike attempt and isolated mail
-   capture for unauthorized checks.
+   no session. For each unauthorized variant, prepare a well-formed
+   future hike request with a unique destination and seed an existing
+   hike for a separate hiker with identifiable private route details.
+   Use isolated mail capture.
 
 **When**
 
 1. Inspect the navigation and open `/hikes` directly.
 2. In the hiker variant, open the registration form and save a valid hike.
-   For a denied role, if a complementary API check is needed, use the same
-   session to check `GET /api/hikes` and a well-formed `POST /api/hikes`.
-   Verify the attempted destination against the saved records and mailbox.
+3. In every unauthorized variant, send both `GET /api/hikes` and
+   `POST /api/hikes` using the same browser context as the navigation
+   check. Submit the valid fixture body with the POST. Inspect both
+   responses, the saved records and the mailbox.
 
 **Then**
 
 1. The hiker sees **My hikes** in navigation, can open the page and register.
    The employee and warden have no such link and are redirected to
    `/slots`. The unauthenticated visitor is redirected to `/login`.
-2. Denied contexts cannot see another hiker's list or persist an attempted
-   registration, and generate no associated email. The complementary API
-   responses are `403` for staff and `401` for a visitor.
+2. Both requests return `403` for the employee and warden and `401` for
+   the visitor. The page and API responses reveal no private hike data.
+3. Neither request creates a hike or triggers a confirmation email. The
+   existing hiker's registration remains unchanged.
 
 ## Test data and environment
 
@@ -632,7 +648,7 @@ Run independent authenticated hiker, employee, warden and visitor variants.
 - [Frontend PR #183](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/183),
   [reviewed frontend revision](https://github.com/SteAlve/SE2-project-team16-mountain-hut/tree/58b9d63819e1efed5ff798e9ee7c263d1f4ae303)
   and [unit and integration test PR #180](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/180).
-- Approved [MH-10 E2E definition](https://github.com/SteAlve/SE2-project-team16-mountain-hut/blob/c252e0b0b15735029e7e1e18d7f66f5cee6fd492/docs/e2e-definitions/MH-10-define-menus-e2e-scenarios.md),
+- Approved [MH-10 E2E definition](MH-10-define-menus-e2e-scenarios.md),
   [MH-03 email scenarios](MH-3-receive-confirmation-e2e-scenarios.md),
   [MH-06 clock and email scenarios](MH-6-change-booking-e2e-scenarios.md)
   and [MH-07 E2E definition](MH-7-reserve-for-a-hiker-e2e-scenarios.md).
