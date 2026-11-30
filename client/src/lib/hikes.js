@@ -91,9 +91,9 @@ export function formatHikeRange({ departureAt, returnAt }) {
 export const registeredNotice = (hike, email) =>
   `Your hike to ${hike.destination} is registered. We emailed the confirmation to ${email}.`;
 
-// The server refused the departure because it is in the past (400; the clock moved on, or the one of the browser is
-// wrong): the dialog says it under the departure, as when the client sees it.
-export const isPastDepartureFailure = (error) => error.status === 400 && /departure cannot be in the past/i.test(error.message);
+// The server refused the departure because it is in the past (400 DEPARTURE_IN_PAST; the clock moved on, or the one
+// of the browser is wrong): the dialog says it under the departure, as when the client sees it.
+export const isPastDepartureFailure = (error) => error.status === 400 && error.code === 'DEPARTURE_IN_PAST';
 
 // Where the planned route of a hike starts: `start` is null for the hut.
 export const startOf = (hike) => hike.start ?? HUT_NAME;

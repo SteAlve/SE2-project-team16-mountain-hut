@@ -160,10 +160,12 @@ test('a refusal the server explains shows its message as a sentence', () => {
   );
 });
 
-test('the server refusing a departure in the past is told apart from the other refusals', () => {
-  assert.equal(isPastDepartureFailure({ status: 400, message: 'The departure cannot be in the past' }), true);
+test('the server refusing a departure in the past is told apart from the other refusals by its code', () => {
+  const past = { status: 400, code: 'DEPARTURE_IN_PAST', message: 'The departure cannot be in the past' };
+  assert.equal(isPastDepartureFailure(past), true);
+  assert.equal(isPastDepartureFailure({ status: 400, message: 'The departure cannot be in the past' }), false);
   assert.equal(isPastDepartureFailure({ status: 400, message: 'The return must be after the departure' }), false);
-  assert.equal(isPastDepartureFailure({ status: 409, message: 'The departure cannot be in the past' }), false);
+  assert.equal(isPastDepartureFailure({ ...past, status: 409 }), false);
 });
 
 test('the network and the server give the generic note', () => {

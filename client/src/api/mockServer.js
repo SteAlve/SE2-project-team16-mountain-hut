@@ -312,9 +312,9 @@ function registerMyHike(body) {
       : null) ??
     (!MOMENT.test(departureAt ?? '') ? 'departureAt must be YYYY-MM-DDTHH:MM' : null) ??
     (!MOMENT.test(returnAt ?? '') ? 'returnAt must be YYYY-MM-DDTHH:MM' : null) ??
-    (departureAt < toMoment(new Date()) ? 'The departure cannot be in the past' : null) ??
     (returnAt <= departureAt ? 'The return must be after the departure' : null);
   if (wrong) return fail(400, 'ValidationError', wrong);
+  if (departureAt < toMoment(new Date())) return fail(400, 'ValidationError', 'The departure cannot be in the past', 'DEPARTURE_IN_PAST');
 
   const other = hikes.find((h) => h.userId === user.id && departureAt < h.returnAt && h.departureAt < returnAt);
   if (other) {

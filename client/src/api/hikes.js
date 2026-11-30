@@ -9,8 +9,8 @@ import { request } from './request.js';
 // 'YYYY-MM-DDTHH:MM' in the hut's time.
 // Resolves to the saved hike { id, start, destination, route, passagePoints, departureAt, returnAt }; the server also
 // emails the hiker, and a failed email does not undo the hike.
-// Rejects with ApiError 400 (wrong data, a departure in the past, or a return not after the departure), 401 (not logged
-// in), 403 (not a hiker) or 409 with code HIKE_OVERLAP (the times overlap another hike of the hiker; `details.hike` says
+// Rejects with ApiError 400 (wrong data, a departure in the past with code DEPARTURE_IN_PAST, or a return not after the
+// departure), 401 (not logged in), 403 (not a hiker) or 409 with code HIKE_OVERLAP (the times overlap another hike of the hiker; `details.hike` says
 // which one).
 export const registerHike = ({ start, destination, route, passagePoints, departureAt, returnAt }) =>
   request('/hikes', {
