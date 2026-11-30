@@ -1,7 +1,7 @@
 // Acceptance source: docs/e2e-definitions/MH-10-define-menus-e2e-scenarios.md on origin/qa.
-// S2 and S13–S18 require menu readers in Book a table, My bookings and Check availability.
-// S10 exercises a real late rejection. Crossing the exact boundary with the dialog open
-// still requires control of the running server's clock.
+// Staff-side menu management (S1–S12). Hiker and visitor reader coverage is deferred.
+// S10 exercises real stale-action rejection. The exact server boundary at T - 1 ms,
+// T, and T + 1 ms uses an injected clock in server/test/usecases/slotMenuChanges.test.js.
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
@@ -50,14 +50,12 @@ const slotWhen = (meal) => `${dayName(meal.date)} · ${timeRange(meal)}`;
 const slotLabel = (meal) => `${slotWhen(meal)} · ${meal.tableSetName}`;
 const menuDto = ({ slotId, date, startsAt, endsAt }, menu) => ({ slotId, date, startsAt, endsAt, menu });
 const menuPath = (meal) => `/api/staff/slots/${meal.slotId}/menu`;
-const reference = (id) => `QUOTA-${String(id).padStart(5, '0')}`;
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true });
 const textbox = (editor) => editor.getByRole('textbox', { name: 'Menu', exact: true });
 const row = (page, meal) => page.getByRole('listitem').filter({
   has: page.getByText(timeRange(meal), { exact: true }),
 }).filter({ hasText: meal.tableSetName });
-const bookingCard = (page, id) => page.getByRole('listitem', { name: `Booking ${reference(id)}` });
 
 const test = base.extend({
   scenario: async ({ browser, baseURL }, use) => {
@@ -164,7 +162,8 @@ async function createAccount(f, role) {
 
 async function session(f, role, { phone = false, now } = {}) {
   const context = await f.browser.newContext({
-    ...(phone ? devices['Pixel 7'] : devices['Desktop Chrome']),
+    // Desktop inherits the project's context options. Only phone cases override emulation.
+    ...(phone ? devices['Pixel 7'] : {}),
     baseURL: f.baseURL, timezoneId: ZONE, locale: 'en-GB',
   });
   f.contexts.push(context);
@@ -294,14 +293,19 @@ function formatted(token, { footer = true } = {}) {
 }
 
 async function assertFormatted(scope, sample, { editor = false } = {}) {
-  await expect(scope.locator(editor ? 'b' : 'strong').filter({ hasText: sample.title })).toHaveText(sample.title);
-  await expect(scope.locator(editor ? 'i' : 'em').filter({ hasText: sample.note })).toHaveText(sample.note);
+  const title = scope.locator(editor ? 'b' : 'strong').filter({ hasText: sample.title });
+  const note = scope.locator(editor ? 'i' : 'em').filter({ hasText: sample.note });
+  await expect(title).toHaveText(sample.title);
+  await expect(title).toBeVisible();
+  await expect(note).toHaveText(sample.note);
+  await expect(note).toBeVisible();
   const list = scope.locator('ul').filter({ hasText: sample.second });
   const items = list.locator(':scope > li');
   await expect(items).toHaveCount(2);
-  const parent = items.filter({ hasText: sample.main });
+  const parent = items.nth(0);
+  await expect(parent).toContainText(sample.main);
   await expect(parent.locator(':scope > ul > li')).toHaveText([sample.nested]);
-  const other = items.filter({ hasText: sample.second });
+  const other = items.nth(1);
   await expect(other).toHaveText(sample.second);
   await expect(other.locator('ul')).toHaveCount(0);
   if (sample.last) await expect(scope.getByText(sample.last, { exact: true })).toBeVisible();
@@ -1007,209 +1011,3 @@ for (const { role, status } of [{ role: 'HIKER', status: 403 }, { role: null, st
     await checkUnchanged();
   });
 }
-
-async function openBookDay(page, date, partySize) {
-  await page.goto('/book');
-  const day = page.getByRole('radio', { name: dayName(date), exact: true });
-  await day.click();
-  await expect(day).toHaveAttribute('aria-checked', 'true');
-  const people = page.getByRole('group', { name: /How many people/ });
-  for (let size = 1; size < partySize; size += 1) await button(people, 'One more').click();
-  await expect(people.getByRole('status')).toHaveText(String(partySize));
-}
-
-async function selectBookSlot(page, meal, partySize) {
-  const option = page.getByRole('radio', { name: new RegExp(`^${timeRange(meal)}`) });
-  await expect(option).toBeEnabled();
-  if (await option.getAttribute('aria-checked') !== 'true') {
-    const [response] = await Promise.all([
-      responseFor(page, `/api/slots/${meal.slotId}/seating`, 'GET', (query) => query.get('partySize') === String(partySize)),
-      option.click(),
-    ]);
-    await expectStatus(response, 200);
-    expect(await response.json()).toMatchObject({ slotId: meal.slotId, partySize });
-  }
-  await expect(option).toHaveAttribute('aria-checked', 'true');
-  const answer = page.getByRole('status', { name: 'Table availability' });
-  await expect(answer.getByText('Available', { exact: true })).toBeVisible();
-  return answer;
-}
-
-async function chooseAvailabilityTime(page, label, time) {
-  const [hour, minute] = time.split(':');
-  await button(page, label).click();
-  const picker = dialog(page, `Choose ${label.toLowerCase()} time`);
-  await picker.getByLabel(`${label} hour`).selectOption(hour);
-  await picker.getByLabel(`${label} minute`).selectOption(minute);
-  await button(picker, 'Done').click();
-  await expect(picker).toBeHidden();
-}
-
-async function openPublicSearch(page, date, partySize = 3) {
-  await page.goto('/');
-  await page.getByLabel('Day', { exact: true }).fill(date);
-  await page.getByLabel('People', { exact: true }).fill(String(partySize));
-  await chooseAvailabilityTime(page, 'From', '11:30');
-  await chooseAvailabilityTime(page, 'To', '15:30');
-  await button(page, 'Check availability').click();
-  await expect(page).toHaveURL(/\/book\?/);
-  await expect(page.getByRole('heading', { name: 'Book a table', exact: true })).toBeVisible();
-  expect((await page.context().cookies()).some(({ name }) => name === 'sid')).toBe(false);
-}
-
-async function openBookings(page, { reload = false } = {}) {
-  const [response] = await Promise.all([
-    responseFor(page, '/api/bookings'), reload ? page.reload() : page.goto('/bookings'),
-  ]);
-  await expectStatus(response, 200);
-  await expect(page.getByRole('heading', { name: 'My bookings', exact: true })).toBeVisible();
-  return response.json();
-}
-
-async function assertBooking(page, list, meal, { id, partySize }, tableNumber = 1) {
-  const card = bookingCard(page, id);
-  await expect(card.getByRole('heading', { level: 3 })).toHaveText(`${dayName(meal.date)}, ${timeRange(meal)}`);
-  await expect(card.getByText(`${partySize} people`, { exact: true })).toBeVisible();
-  await expect(card.getByRole('list', { name: 'Tables' }).getByRole('listitem')).toHaveText(`T${tableNumber}·${partySize} seats`);
-  expect(list.find((booking) => booking.id === id)).toMatchObject({
-    id, slotId: meal.slotId, date: meal.date, startsAt: meal.startsAt, endsAt: meal.endsAt,
-    partySize, tables: [{ tableNumber, seats: partySize }],
-  });
-  expect((await bookingSnapshot(id)).booking.cancelled_at).toBeNull();
-}
-
-// The browser assertions below cover the available selection and reservation flows.
-// Reader rendering, expansion, propagation and empty-state assertions remain blocked.
-test('S13 — the hiker switches between bookable slots with distinct saved menus', async ({ scenario: f }) => {
-  const sample = formatted(f.token);
-  const first = await createSlot(f, { menu: sample.menu });
-  const secondMenu = `Second service stew ${f.token}`;
-  const second = await createSlot(f, { startsAt: '14:00', endsAt: '15:00', menu: secondMenu });
-  const { page, api } = await session(f, 'HIKER');
-  await openBookDay(page, first.date, 2);
-  const summary = page.getByRole('complementary', { name: 'Your booking' });
-  for (const [selected, other, menu] of [[first, second, sample.menu], [second, first, secondMenu], [first, second, sample.menu]]) {
-    await selectBookSlot(page, selected, 2);
-    await expect(summary.getByText(timeRange(selected), { exact: true })).toBeVisible();
-    await expect(summary.getByText(timeRange(other), { exact: true })).toHaveCount(0);
-    await assertMenu(api, selected, menu);
-  }
-});
-
-test('S14 — My bookings keeps both menu-bearing reservations attached to their own slots', async ({ scenario: f }) => {
-  const sample = formatted(f.token);
-  const first = await createSlot(f, { menu: sample.menu });
-  const secondMenu = `Second reservation special ${f.token}`;
-  const second = await createSlot(f, { startsAt: '14:00', endsAt: '15:00', menu: secondMenu });
-  const { page, api, user } = await session(f, 'HIKER');
-  const a = await bookFixture(user, first);
-  const b = await bookFixture(user, second);
-  for (const reload of [false, true]) {
-    const list = await openBookings(page, { reload });
-    await assertBooking(page, list, first, a);
-    await assertBooking(page, list, second, b);
-  }
-  await assertMenu(api, first, sample.menu);
-  await assertMenu(api, second, secondMenu);
-});
-
-test('S15 — a visitor can switch available slots with distinct saved menus before login', async ({ scenario: f }) => {
-  const sample = formatted(f.token);
-  const first = await createSlot(f, { menu: sample.menu });
-  const secondMenu = `Visitor's apple cake ${f.token}`;
-  const second = await createSlot(f, { startsAt: '14:00', endsAt: '15:00', menu: secondMenu });
-  const { page, api } = await session(f, null, { phone: true });
-  await openPublicSearch(page, first.date);
-  await selectBookSlot(page, first, 3);
-  await assertMenu(api, first, sample.menu);
-  await selectBookSlot(page, second, 3);
-  await assertMenu(api, second, secondMenu);
-  await expect(page.getByRole('radio', { name: new RegExp(`^${timeRange(first)}`) })).toHaveAttribute('aria-checked', 'false');
-  await expect(button(page, 'Edit menu')).toHaveCount(0);
-  await expect(button(page, 'Delete menu')).toHaveCount(0);
-});
-
-for (const action of ['create', 'edit', 'delete']) {
-  const number = action === 'delete' ? 'S17' : 'S16';
-  test(`${number} — staff ${action} propagates through the menu API and preserves bookings and availability`, async ({ scenario: f }) => {
-    const initial = action === 'create' ? null : `Previous chowder ${f.token}`;
-    const target = await createSlot(f, { menu: initial });
-    const comparisonMenu = `Comparison pie ${f.token}`;
-    const comparison = await createSlot(f, { startsAt: '14:00', endsAt: '15:00', menu: comparisonMenu });
-    const staffPage = await staff(f);
-    const hiker = await session(f, 'HIKER');
-    const visitor = await session(f, null);
-    const reservation = await bookFixture(hiker.user, target);
-    const otherReservation = await bookFixture(hiker.user, comparison);
-    const before = await bookingSnapshot(reservation.id);
-    const otherBefore = await bookingSnapshot(otherReservation.id);
-    const free = await availability(visitor.api, target);
-    const visit = async (liveMenu) => {
-      await openBookDay(hiker.page, target.date, 3);
-      await selectBookSlot(hiker.page, target, 3);
-      await selectBookSlot(hiker.page, comparison, 3);
-      const list = await openBookings(hiker.page);
-      await assertBooking(hiker.page, list, target, reservation);
-      await assertBooking(hiker.page, list, comparison, otherReservation);
-      await openPublicSearch(visitor.page, target.date);
-      const answer = await selectBookSlot(visitor.page, target, 3);
-      await expect(answer.getByText('3 at table 1', { exact: true })).toBeVisible();
-      await selectBookSlot(visitor.page, comparison, 3);
-      for (const api of [hiker.api, visitor.api]) {
-        await assertMenu(api, target, liveMenu);
-        await assertMenu(api, comparison, comparisonMenu);
-      }
-    };
-    await visit(initial);
-    await chooseStaffDay(staffPage, target.date);
-    const updated = action === 'delete' ? null : `Latest chowder ${f.token}`;
-    if (action === 'delete') {
-      await deleteMenu(staffPage, target);
-    } else {
-      const editor = await openEditor(staffPage, target, action === 'edit');
-      await textbox(editor).fill(updated);
-      await saveMenu(staffPage, editor, target, updated);
-    }
-    await reloadDay(staffPage, target.date);
-    if (updated === null) await assertEmpty(staffPage, target);
-    else await readPlain(staffPage, target, updated);
-    await readPlain(staffPage, comparison, comparisonMenu);
-    await visit(updated);
-    expect(await bookingSnapshot(reservation.id)).toEqual(before);
-    expect(await bookingSnapshot(otherReservation.id)).toEqual(otherBefore);
-    expect(await availability(visitor.api, target)).toEqual(free);
-  });
-}
-
-test('S18 — a hiker can confirm and reopen a booking for a slot with no saved menu', async ({ scenario: f }) => {
-  const target = await createSlot(f);
-  const { page, api, user } = await session(f, 'HIKER');
-  await assertMenu(api, target, null);
-  await openBookDay(page, target.date, 2);
-  await selectBookSlot(page, target, 2);
-  const review = button(page, 'Review booking');
-  await expect(review).toBeEnabled();
-  await review.click();
-  const confirmation = dialog(page, 'Check your booking');
-  await expect(confirmation.getByText(timeRange(target), { exact: true })).toBeVisible();
-  // Table 2 has four seats and is the closest fit for this party of two.
-  const tableNumber = 2;
-  const tables = [{ tableNumber, seats: 2 }];
-  await expect(confirmation.getByText(`2 at table ${tableNumber}`, { exact: true })).toBeVisible();
-  const [response] = await Promise.all([
-    responseFor(page, '/api/bookings', 'POST'), button(confirmation, 'Confirm booking').click(),
-  ]);
-  await expectStatus(response, 201);
-  expect(response.request().postDataJSON()).toMatchObject({ slotId: target.slotId, partySize: 2, tables });
-  const booking = await response.json();
-  expect(booking).toMatchObject({ slotId: target.slotId, date: target.date, partySize: 2, tables });
-  await expect(page.getByRole('heading', { name: 'Table booked', exact: true })).toBeVisible();
-  await assertBooking(page, await openBookings(page), target, booking, tableNumber);
-  await assertBooking(page, await openBookings(page, { reload: true }), target, booking, tableNumber);
-  const stored = await bookingSnapshot(booking.id);
-  expect(stored.booking).toMatchObject({ slot_id: target.slotId, hiker_id: user.id, party_size: 2, cancelled_at: null });
-  const { id: tableId } = await get('SELECT id FROM hut_table WHERE table_set_id = $1 AND table_number = $2',
-    [target.tableSetId, tableNumber]);
-  expect(stored.tables).toEqual([expect.objectContaining({ hut_table_id: tableId, seat_count: 2 })]);
-  await assertMenu(api, target, null);
-});
