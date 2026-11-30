@@ -55,8 +55,8 @@ and accessible controls from the integrated application when writing tests.
    tie-breaking unspecified.
 3. The mockup labels the populated list's count **N hikers on a hike**.
    Use distinct owners with one active hike each for count checks. The
-   phone export omits the count, but the count requirement applies to a
-   populated list on both layouts. The empty-state mockup omits a number.
+   phone export omits the count. Whether it appears on mobile remains a
+   mockup detail to confirm. The empty-state mockup also omits a number.
 
 ### Planned route and read-only behaviour
 
@@ -78,11 +78,12 @@ and accessible controls from the integrated application when writing tests.
    automatic update. The page also refreshes every five minutes.
    **Updated HH:MM** reflects the last successful load, including a
    successful empty response.
-3. A failed request shows “Something went wrong on our side. Try again in
-   a minute.” The error screenshot includes an example timestamp.
-   An initial failure before any success has no successful-update time
-   to report. A failure after success retains the last successful cards,
-   their count and update time. A successful retry clears the error.
+3. A transient network or server failure shows “Something went wrong on our
+   side. Try again in a minute.” The error screenshot includes an example
+   timestamp. An initial failure has no successful-update time to report.
+   A transient failure after success retains the last successful cards,
+   count and update time. A successful retry clears the error. A `401`
+   follows the authentication contract in Scenario 8.
 
 ## Shared constraints
 
@@ -122,15 +123,17 @@ Run desktop and representative phone variants independently.
 
 1. Open **Active hikes** from staff navigation and wait for a successful
    load. On a phone, open the navigation menu to reach the link.
-2. Inspect the cards and count, then reload the page and inspect them again.
+2. Inspect the cards and the count where shown, then reload the page and
+   repeat the checks.
 
 **Then**
 
 1. All three eligible hikes appear, one per owner. Each card shows the
    correct hiker, destination, route, start and both dates and times in the
    hut time zone.
-2. The cards follow D 12:00, D 15:00 and D+1 08:00 in that order. The
-   count is three. The same information and ordering appear after reload.
+2. The cards follow D 12:00, D 15:00 and D+1 08:00 in that order, including
+   after reload. The count is three on desktop. On a phone, check that
+   value if the integrated design includes a count.
 3. Both layouts present the read-only list without edit, cancellation or
    completion controls.
 
@@ -172,12 +175,16 @@ Run no-registration, future-only and mixed variants independently.
 
 **When**
 
-1. While the server is before T, register the hike through the real MH-20
-   form and confirm it appears in **My hikes**. In the employee context,
-   open **Active hikes**, wait for the list to load and record it.
+1. While the server is before T, align the hiker's browser clock with
+   the authoritative server instant and use the configured hut time zone.
+   Register the hike through the real MH-20 form. In **My hikes**, open
+   the planned route if collapsed and record the saved passage points
+   in order. In the employee context, open **Active hikes** and record
+   the loaded list.
 2. Set the server clock to T−1 ms, select **Refresh** and await success.
-   Repeat at T and again at a representative instant after T. Wait for
-   the updated list at each step.
+   Repeat at T. On the newly active card, select **Show N passage points**
+   and compare the sequence with the original registration. Refresh again
+   at a representative instant after T and wait for the updated list.
 3. Reload **My hikes** in the hiker context.
 
 **Then**
@@ -185,9 +192,10 @@ Run no-registration, future-only and mixed variants independently.
 1. The registered hike is absent on initial load and after the refresh
    immediately before T. At T it becomes eligible and the first successful
    refresh at that instant shows it without any action by the hiker.
-2. The card shows the correct owner, destination, route, endpoints, ordered
-   passage points and departure and return times. The new entry precedes
-   the comparison hike and the count increases by one.
+2. The card shows the correct owner, destination, route, endpoints and
+   departure and return times. Its expanded passage points match the
+   saved sequence from **My hikes**. The new entry precedes the comparison
+   hike and the count increases by one.
 3. The later refresh shows one copy of each card. The registration in
    **My hikes** is intact.
 
@@ -218,33 +226,40 @@ Run no-registration, future-only and mixed variants independently.
 
 **Given**
 
-1. An employee is signed in. At the initial load, one hike is already
-   active, another starts two minutes later and a third starts after the
-   next polling boundary. Use distinct owners. Give the second hike an
-   earlier expected return than the already active hike.
-2. Control the server clock and browser scheduling clock independently.
-   Anchor the five-minute interval to the integrated poll scheduler.
-   Keep the page open in the foreground.
+1. An employee is signed in. Use three hikes with distinct owners.
+   Hike A is already active at the initial load. Hike B starts between
+   the initial load and first poll, and hike C starts between the first
+   and second polls. Give them distinct expected returns, earliest to
+   latest in the order B, C, A.
+2. Control the authoritative server clock and browser timers independently.
+   Anchor the two five-minute intervals to the integrated scheduler. For
+   example, use departures at minutes two and seven from the start of
+   polling, with refreshes at minutes five and ten.
 
 **When**
 
 1. Open **Active hikes**. After its successful initial load, record the
    list, count and displayed update time.
-2. Advance the server past the second departure but keep it before the
-   third. Advance the browser to just before the first automatic refresh
-   is due and observe the page.
-3. Advance the browser across the five-minute boundary and await the
-   actual list request and successful render. Use no manual refresh and
-   leave the page loaded throughout.
+2. For the first cycle, set the server clock to the first scheduled poll
+   instant, after B's departure and before C's. Advance the browser to
+   just before that boundary, then across it. Wait for the real request
+   and successful render.
+3. Repeat at the second scheduled poll instant, after C's departure.
+   Hold the server at the relevant instant through each request. Leave
+   the page open in the foreground and let the browser timers trigger
+   both requests.
 
 **Then**
 
-1. Before the five-minute boundary the browser sends no scheduled list
-   request and the first successful result remains visible. At the
-   boundary it requests the list automatically.
-2. The newly eligible hike appears before the existing hike, the count
-   goes from one to two and **Updated HH:MM** reflects the new success.
-   Each card appears once. The third hike remains excluded.
+1. The initial list contains only A and the count is one. Before each
+   five-minute boundary, no scheduled list request is sent and the last
+   successful result remains visible. Each boundary triggers a request
+   without manual refresh or page reload.
+2. The first result lists B then A, each once, and the count is two.
+   C is still excluded. The second result lists B, C and A, each once,
+   and the count is three.
+3. **Updated HH:MM** advances after each successful refresh and reflects
+   the time of that successful load.
 
 ## Scenario 6: Staff can expand and collapse the planned route
 
@@ -320,22 +335,28 @@ refresh failure independently.
 ## Scenario 8: Only authorized staff can view active hikes
 
 Run employee, warden, authenticated hiker and unauthenticated visitor variants
-independently.
+independently. Use a separate employee context for session expiration.
 
 **Given**
 
 1. Create separate browser contexts for the four roles. Authorized variants
    use the same active fixture data. The fixtures contain distinguishable
    private hiker names and route information for other accounts.
+2. For session expiration, use an employee account dedicated to the test
+   and a populated active list.
 
 **When**
 
-1. Check navigation and open the integrated **Active hikes** route
-   directly in each context. For staff, also open it using the
+1. In the four role variants, check navigation and open the integrated
+   **Active hikes** route directly. For staff, also open it through the
    navigation link.
-2. In every role variant, call the integrated MH-21 list endpoint from
-   the same browser context. Use the actual route and response contract
-   once implemented.
+2. In those variants, call the integrated MH-21 list endpoint from the
+   same browser context. Use the actual route and response contract.
+3. For session expiration, load **Active hikes** successfully as the
+   employee. Remove that test account's session in the test database
+   using the MH-08 fixture pattern. Keep the browser session cookie
+   and page in place, then select **Refresh** before the next poll and
+   capture the real response.
 
 **Then**
 
@@ -346,6 +367,11 @@ independently.
    behavior. The page exposes no private hike or owner information.
 3. Both unauthorized API requests are denied without disclosing the
    active list, private route details or hiker names.
+4. After session invalidation, **Refresh** receives a real `401` without
+   private data. The UI follows the integrated authentication contract.
+   The unauthenticated context loses access to the previously loaded
+   list, including its count, names and routes. The retained-list
+   behavior in Scenario 7 applies to transient failures.
 
 ## Test data and environment
 
