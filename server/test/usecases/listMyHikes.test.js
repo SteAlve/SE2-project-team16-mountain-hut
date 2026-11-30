@@ -39,11 +39,11 @@ describe('listMyHikes', () => {
     expect(hikes.findByHiker).toHaveBeenCalledWith(user.id);
   });
 
-  it('refuses non-hikers without querying the DAO', async () => {
+  it.each(['EMPLOYEE', 'WARDEN'])('refuses the role %s without querying the DAO', async (role) => {
     const hikes = { findByHiker: vi.fn() };
     const list = makeListMyHikes({ hikes, clock: {}, hutTimeZone: zone });
 
-    await expect(list({ user: { id: 8, role: 'EMPLOYEE' } })).rejects.toThrow(ForbiddenError);
+    await expect(list({ user: { id: 8, role } })).rejects.toThrow(ForbiddenError);
     expect(hikes.findByHiker).not.toHaveBeenCalled();
   });
 });

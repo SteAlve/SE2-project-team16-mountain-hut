@@ -6,10 +6,10 @@ import * as users from '../../src/dao/users.js';
 import { hash } from '../../src/passwordHasher.js';
 
 const PASSWORD = 'password123';
-const HIKER_EMAIL = 'mh20-hike-%@example.com';
+const EMAIL_PATTERN = 'mh20-hike-%@example.com';
 const clean = async () => {
-  await run(`DELETE FROM hike WHERE hiker_id IN (SELECT id FROM app_user WHERE email LIKE '${HIKER_EMAIL}')`);
-  await run(`DELETE FROM app_user WHERE email LIKE '${HIKER_EMAIL}'`);
+  await run('DELETE FROM hike WHERE hiker_id IN (SELECT id FROM app_user WHERE email LIKE $1)', [EMAIL_PATTERN]);
+  await run('DELETE FROM app_user WHERE email LIKE $1', [EMAIL_PATTERN]);
 };
 
 const registerHiker = async (suffix) => {
@@ -23,15 +23,15 @@ const registerHiker = async (suffix) => {
   return agent;
 };
 
-const employee = async (suffix) => {
-  const email = `mh20-hike-${suffix}@example.com`;
+const staffMember = async (role) => {
+  const email = `mh20-hike-${role.toLowerCase()}@example.com`;
   const agent = request.agent(app);
   await users.insert({
     firstName: 'Staff',
     lastName: 'User',
     email,
     phone: null,
-    role: 'EMPLOYEE',
+    role,
     passwordHash: await hash(PASSWORD),
   });
   await agent.post('/api/auth/login').send({ email, password: PASSWORD }).expect(200);
@@ -91,9 +91,29 @@ describe('MH-20 hike API', () => {
     expect((await hiker.get('/api/hikes')).body).toEqual([]);
   });
 
+  it('lists the hikes in order of departure, not of registration', async () => {
+    const hiker = await registerHiker('order');
+    for (const day of ['20', '18', '19']) {
+      await hiker.post('/api/hikes').send({
+        ...hikeBody,
+        departureAt: `2090-07-${day}T07:30`,
+        returnAt: `2090-07-${day}T17:00`,
+      }).expect(201);
+    }
+
+    const listed = await hiker.get('/api/hikes').expect(200);
+    expect(listed.body.map(({ departureAt }) => departureAt))
+      .toEqual(['2090-07-18T07:30', '2090-07-19T07:30', '2090-07-20T07:30']);
+  });
+
   it('rejects overlapping hikes but allows one that starts when another ends', async () => {
     const hiker = await registerHiker('overlap');
-    await hiker.post('/api/hikes').send(hikeBody).expect(201);
+    // Another hiker has a hike that overlaps too, and leaves earlier: it is never the one in the way.
+    const other = await registerHiker('overlap-other');
+    await other.post('/api/hikes').send({
+      ...hikeBody, destination: 'Hike of another hiker', departureAt: '2090-07-18T06:00',
+    }).expect(201);
+    const first = await hiker.post('/api/hikes').send(hikeBody).expect(201);
 
     const overlap = await hiker.post('/api/hikes').send({
       ...hikeBody,
@@ -101,7 +121,18 @@ describe('MH-20 hike API', () => {
       departureAt: '2090-07-18T16:00',
       returnAt: '2090-07-18T18:00',
     }).expect(409);
-    expect(overlap.body).toMatchObject({ error: 'ConflictError', code: 'HIKE_OVERLAP' });
+    expect(overlap.body).toMatchObject({
+      error: 'ConflictError',
+      code: 'HIKE_OVERLAP',
+      details: {
+        hike: {
+          destination: hikeBody.destination,
+          departureAt: hikeBody.departureAt,
+          returnAt: hikeBody.returnAt,
+        },
+      },
+    });
+    expect((await hiker.get('/api/hikes')).body).toEqual([first.body]);
 
     await hiker.post('/api/hikes').send({
       ...hikeBody,
@@ -111,16 +142,26 @@ describe('MH-20 hike API', () => {
     }).expect(201);
   });
 
-  it('allows only hikers to use the hike endpoints', async () => {
+  it('lets different hikers register hikes at the same time', async () => {
+    const first = await registerHiker('same-time-first');
+    const second = await registerHiker('same-time-second');
+
+    await first.post('/api/hikes').send(hikeBody).expect(201);
+    await second.post('/api/hikes').send(hikeBody).expect(201);
+  });
+
+  it('requires a login', async () => {
     await request(app).post('/api/hikes').send(hikeBody).expect(401);
     await request(app).get('/api/hikes').expect(401);
+  });
 
-    const staff = await employee('employee');
+  it.each(['EMPLOYEE', 'WARDEN'])('refuses the role %s', async (role) => {
+    const staff = await staffMember(role);
     await staff.post('/api/hikes').send(hikeBody).expect(403);
     await staff.get('/api/hikes').expect(403);
   });
 
-  it('persists the hike fields and keeps past hikes in the list', async () => {
+  it('keeps past hikes in the list', async () => {
     const hiker = await registerHiker('past');
     const user = await get('SELECT id FROM app_user WHERE email = $1', ['mh20-hike-past@example.com']);
     await run(
@@ -131,7 +172,15 @@ describe('MH-20 hike API', () => {
 
     const listed = await hiker.get('/api/hikes').expect(200);
     expect(listed.body).toEqual([
-      expect.objectContaining({ destination: 'Old destination', departureAt: '2001-07-18T07:30', passagePoints: ['Old point'] }),
+      {
+        id: expect.any(Number),
+        start: 'Old hut',
+        destination: 'Old destination',
+        route: 'Old route',
+        passagePoints: ['Old point'],
+        departureAt: '2001-07-18T07:30',
+        returnAt: '2001-07-18T17:00',
+      },
     ]);
   });
 });

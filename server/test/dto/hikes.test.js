@@ -30,10 +30,49 @@ describe('hike DTOs', () => {
     ['destination', { ...valid, destination: '' }],
     ['route', { ...valid, route: '   ' }],
     ['departureAt', { ...valid, departureAt: '2090-07-18 07:30' }],
+    ['departureAt', { ...valid, departureAt: '2090-07-18T25:00' }],
     ['returnAt', { ...valid, returnAt: '2090-02-30T17:00' }],
+    ['returnAt', { ...valid, returnAt: '2090-07-18T17:60' }],
     ['passagePoints', { ...valid, passagePoints: ['Viso Mozzo\nLago Chiaretto'] }],
+    ['passagePoints', { ...valid, passagePoints: ['   '] }],
+    ['start', { ...valid, start: 12 }],
   ])('rejects invalid %s', (_field, body) => {
     expect(() => parseRegisterHike(body)).toThrow(ValidationError);
+  });
+
+  it.each(['start', 'destination'])('rejects a %s on more than one line', (field) => {
+    expect(() => parseRegisterHike({ ...valid, [field]: 'Viso Mozzo\nLago Chiaretto' })).toThrow(ValidationError);
+  });
+
+  it('accepts a route on more than one line', () => {
+    const route = 'Via the Chiaretto lake\nthen the ridge';
+    expect(parseRegisterHike({ ...valid, route }).route).toBe(route);
+  });
+
+  it.each(['', '   '])('rejects a blank start (%j), which is different from no start', (start) => {
+    expect(() => parseRegisterHike({ ...valid, start })).toThrow(ValidationError);
+  });
+
+  it.each([
+    ['start', 100],
+    ['destination', 100],
+    ['route', 500],
+  ])('accepts a %s of at most %i characters', (field, max) => {
+    const longest = 'x'.repeat(max);
+    expect(parseRegisterHike({ ...valid, [field]: longest })[field]).toBe(longest);
+    expect(() => parseRegisterHike({ ...valid, [field]: `${longest}x` })).toThrow(ValidationError);
+  });
+
+  it('accepts passage points of at most 100 characters', () => {
+    const longest = 'x'.repeat(100);
+    expect(parseRegisterHike({ ...valid, passagePoints: [longest] }).passagePoints).toEqual([longest]);
+    expect(() => parseRegisterHike({ ...valid, passagePoints: [`${longest}x`] })).toThrow(ValidationError);
+  });
+
+  it('accepts at most 100 passage points', () => {
+    const most = Array.from({ length: 100 }, (_, index) => `Point ${index + 1}`);
+    expect(parseRegisterHike({ ...valid, passagePoints: most }).passagePoints).toEqual(most);
+    expect(() => parseRegisterHike({ ...valid, passagePoints: [...most, 'Point 101'] })).toThrow(ValidationError);
   });
 
   it('rejects unknown fields and an invalid passage-point collection', () => {
@@ -41,8 +80,8 @@ describe('hike DTOs', () => {
     expect(() => parseRegisterHike({ ...valid, passagePoints: 'Viso Mozzo' })).toThrow(ValidationError);
   });
 
-  it('maps the saved hike to the API DTO', () => {
+  it('maps the saved hike to the API DTO, without the fields only the email needs', () => {
     const hike = { ...valid, id: 12 };
-    expect(toHikeDto(hike)).toEqual(hike);
+    expect(toHikeDto({ ...hike, registeredAt: '2090-07-17T12:01' })).toEqual(hike);
   });
 });
