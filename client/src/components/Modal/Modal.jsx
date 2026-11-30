@@ -6,7 +6,7 @@
  * hidden under another one (e.g. Add a slot under New table set) keeps what was typed.
  * `extra` is the secondary action on the left of the buttons (e.g. "+ New table set").
  * `wide` is for New table set; `wider` for Change your booking (MH-06), which has two columns of choices.
- * `className` sets another width (e.g. Start from a previous menu, MH-10, which has two columns).
+ * `className` sets another width (e.g. Start from a previous menu, MH-10, and Register a hike, MH-20, which have two columns).
  * `mark` is drawn above the title (e.g. the trail blaze of a saved reservation).
  */
 import { useEffect, useRef } from 'react';
