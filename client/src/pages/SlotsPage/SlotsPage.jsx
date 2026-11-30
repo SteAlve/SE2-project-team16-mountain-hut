@@ -30,6 +30,7 @@ import { useCopyWeeklySchedule } from '../../hooks/useCopyWeeklySchedule.js';
 import { usePreviousMenus } from '../../hooks/usePreviousMenus.js';
 import { useSlotsTables } from '../../hooks/useSlotsTables.js';
 import { formatDay, nextDays, toDay } from '../../lib/bookingDates.js';
+import { copiedNotice, NO_SOURCE_SLOTS } from '../../lib/copyWeek.js';
 import { isMenuLocked } from '../../lib/staffSlots.js';
 import { seatsLabel } from '../../lib/tableSets.js';
 import styles from './SlotsPage.module.css';
@@ -133,6 +134,8 @@ export function SlotsPage() {
   };
 
   const sourcePeriod = nextDays(date, 7);
+  // A period with no slots has nothing to copy: Copy this week is off (#185). null while its days load.
+  const sourceSlots = page.slotCountBetween(sourcePeriod[0], sourcePeriod[6]);
   const closeCopyWeek = () => {
     copySchedule.reset();
     setCopyWeek(false);
@@ -173,14 +176,17 @@ export function SlotsPage() {
               <span className={styles.weekLabel}>Selected period</span>
               <strong>{formatDay(sourcePeriod[0])} – {formatDay(sourcePeriod[6])}</strong>
             </div>
-            <Button
-              variant="outline"
-              size="small"
-              disabled={slots === null}
-              onClick={() => setCopyWeek(true)}
-            >
-              Copy this week
-            </Button>
+            <div className={styles.weekAction}>
+              {sourceSlots === 0 && <span className={styles.noSourceSlots}>{NO_SOURCE_SLOTS}</span>}
+              <Button
+                variant="outline"
+                size="small"
+                disabled={slots === null || sourceSlots === null || sourceSlots === 0}
+                onClick={() => setCopyWeek(true)}
+              >
+                Copy this week
+              </Button>
+            </div>
           </div>
 
           <div className={styles.dayHead}>
@@ -320,10 +326,10 @@ export function SlotsPage() {
           onShowMore={copySchedule.showMore}
           onCopy={copySchedule.copy}
           onCancel={closeCopyWeek}
-          onCopied={({ selectedPeriods }) => {
+          onCopied={({ source, selectedPeriods }) => {
             closeCopyWeek();
             page.reload();
-            setCopyNotice(`Copied ${formatDay(date)} – ${formatDay(sourcePeriod[6])} to ${selectedPeriods.length} continuation period${selectedPeriods.length === 1 ? '' : 's'}.`);
+            setCopyNotice(copiedNotice(source, selectedPeriods));
           }}
         />
       )}

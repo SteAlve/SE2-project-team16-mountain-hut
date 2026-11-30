@@ -8,6 +8,7 @@
  *   showMoreDays()           adds the next days to the strip (it has no end)
  *   date, chooseDate(day)    the chosen day, today at start
  *   slots                    the StaffSlot of the chosen day, in order of time; null while loading
+ *   slotCountBetween(a, b)   how many slots the days from a to b have, or null while they load
  *   totalSeats               the seats of the chosen day
  *   tableSets                every TableSet, in the order of the server
  *   addSlot(form)            { date, startsAt, endsAt, tableSetId|null } -> { ok } or { ok: false,
@@ -60,11 +61,15 @@ export function useSlotsTables() {
   const [dayCount, setDayCount] = useState(DAYS_PER_PAGE);
   const dates = useMemo(() => nextDays(start, dayCount), [start, dayCount]);
   const from = dates[0];
-  const to = dates[dates.length - 1];
   // { to, slots }: the slots from today to `to`; null until the first answer.
   const [loaded, setLoaded] = useState(null);
   const [tableSets, setTableSets] = useState([]);
   const [date, setDate] = useState(from);
+  // The days of the strip, and the seven days from the chosen one too: "Copy this week" needs to know whether they
+  // have any slot (MH-09, #185), also when they end after the strip.
+  const stripEnd = dates[dates.length - 1];
+  const periodEnd = nextDays(date, 7)[6];
+  const to = periodEnd > stripEnd ? periodEnd : stripEnd;
   const [isPending, setIsPending] = useState(false);
   const [alert, setAlert] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -117,6 +122,8 @@ export function useSlotsTables() {
     hasSlots: isLoaded(day) ? loaded.slots.some((s) => s.date === day) : undefined,
   }));
   const daySlots = isLoaded(date) ? loaded.slots.filter((s) => s.date === date).sort(byStart) : null;
+  const slotCountBetween = (first, last) =>
+    isLoaded(last) ? loaded.slots.filter((s) => s.date >= first && s.date <= last).length : null;
 
   const chooseDate = (day) => {
     setDate(day);
@@ -265,6 +272,7 @@ export function useSlotsTables() {
     date,
     chooseDate,
     slots: daySlots,
+    slotCountBetween,
     totalSeats: (daySlots ?? []).reduce((sum, s) => sum + s.totalSeats, 0),
     tableSets,
     addSlot,

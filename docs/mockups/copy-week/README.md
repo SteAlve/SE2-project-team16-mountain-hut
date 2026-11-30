@@ -71,18 +71,20 @@ The same website in a phone browser. The 7 days of the week fit on one line (com
 
 ## Texts and server answers
 
+The page and the [E2E scenarios](../../e2e-definitions/MH-9-repeat-weekly-schedule-e2e-scenarios.md) call the seven days that start on the chosen day a **period**, since they do not always run from Monday to Sunday. The texts below are the ones of the page; the screens still say "week" in places (#185).
+
 | When | What the employee sees |
 |---|---|
-| Week with no slots on any day | *Copy this week* is off, with "No slots this week" beside it. |
-| Empty week in the list | Nothing to replace. · *0 slots* |
-| Week with slots and no bookings | No bookings. Its slots can be replaced. · *N slots* |
-| The same week, ticked | Its *N* slots will be replaced by this copy. (in red) |
-| Week with bookings | Has bookings, so it cannot be replaced. · *N bookings* |
-| Copy pressed with no week ticked | Choose at least one week. |
-| Main button | Copy to *N* weeks |
-| Confirm step | **Replace the slots of *N* week?** *Week* has *N* slots and no bookings. They will be deleted and replaced by the *N* slots of *copied week*. Buttons: Go back, Replace and copy |
-| Week copied | Alert on the page: "*Copied week* copied to *N* weeks: *the weeks*." |
-| A chosen week got a booking meanwhile (`409`) | Alert in the dialog: "*Week* now has a booking. Nothing was copied." The list is reloaded, that week is locked and no longer ticked, and the other ticks are kept. |
+| Period with no slots on any day | *Copy this week* is off, with "No slots this week" beside it. |
+| Empty period in the list | Nothing to replace. · *0 slots* |
+| Period with slots and no bookings | No bookings. *N slots* can be replaced. · *N slots* |
+| The same period, ticked | *N slots* will be replaced by this copy. (in red) |
+| Period with bookings | Has bookings, so it cannot be replaced. · *1 booking* / *N bookings* |
+| No period ticked | *Copy to 0 periods* is off, so there is no message. |
+| Main button | Copy to *N* periods (*1 period*) · *Show more periods* loads the next ones |
+| Confirm step | **Replace the slots of *N* periods?** *Period* has *N* slots and no bookings. They will be deleted and replaced by the *N* slots of *copied period*. Buttons: Go back, Replace and copy |
+| Period copied | Alert on the page: "Copied *copied period* to *N* continuation periods: *the periods*." |
+| A chosen period got a booking meanwhile (`409`) | Alert in the dialog: "*Period* now has a booking. Nothing was copied." The list is reloaded, that period is locked and no longer ticked, and the other ticks are kept. |
 
 ## Left out on purpose
 
