@@ -50,9 +50,11 @@ Use the accessible roles and labels exposed by the integrated frontend.
    card-level **Show menu**.
 2. Truncation depends on rendered width. The same menu may fit on desktop
    and need **Show menu** on a phone.
-3. The card exposes slot selection and **Show menu** as distinct actions.
-   The reader action remains reachable by keyboard and pointer, including
-   when the slot is unavailable for booking.
+3. Slot selection and **Show menu** are separate interactive controls.
+   Each available action can be reached and activated by keyboard and
+   pointer. Neither control is nested inside another interactive control.
+   Activating **Show menu** leaves the slot selection untouched. The
+   reader stays operable when booking selection is disabled.
 
 ### Complete menu dialog
 
@@ -79,16 +81,14 @@ Use the accessible roles and labels exposed by the integrated frontend.
    The existing **Review booking** flow handles authentication when the
    visitor proceeds. Menus leave seat counts, capacity and the booking
    window unchanged.
-2. An unavailable card can still be read. The mobile availability mockup
-   shows greyed-out times with readable menus. Keep the card's reader
-   usable even when booking selection is disabled. An unavailable slot
-   with a truncated preview must still support reading the full menu.
-3. Today, direct **Book a table** disables selection of unavailable times,
-   while **Check availability** permits selecting them to inspect the
-   result. The mockup leaves the state of **Choose this time** on an
-   unavailable menu unspecified. Confirm the integrated presentation.
-   If choosing the time is allowed for inspection, booking remains blocked
-   for that time.
+2. The mobile availability mockup shows greyed-out times with readable
+   previews. A truncated preview on an unavailable card still offers
+   access to the full menu.
+3. Ordinary **Book a table** blocks selection of unavailable times.
+   **Check availability** can select them for inspection, with booking
+   blocked. The mockup leaves the presentation of **Choose this time**
+   unspecified for unavailable slots. Confirm that presentation after
+   integration and preserve each flow's selection rules.
 
 ### Desktop and mobile behaviour
 
@@ -289,36 +289,44 @@ Run a signed-in desktop variant and an unauthenticated phone variant.
 
 ## Scenario 7: Menus of unavailable slots remain readable
 
-Run public mobile variants for too few seats and for a full slot visible
-in the availability results.
+Run a signed-in hiker variant in ordinary **Book a table** and two public
+mobile **Check availability** variants independently.
 
 **Given**
 
 1. A future day has a bookable comparison slot A and an unavailable slot
-   B with a long menu. B has some free seats but fewer than the selected
-   party in the first variant, and zero free seats in the second. Keep
-   both inside the booking window to isolate capacity.
+   B with a truncated menu preview. B has too few free seats for the party
+   in the hiker variant and one public variant. In the other public variant,
+   B is full and visible in the results. Keep both slots inside the booking
+   window to isolate capacity.
 
 **When**
 
-1. Use **Check availability** with a range covering A and B. Note the
-   initial selection and inspect the greyed-out card for B.
+1. As a signed-in hiker, open **Book a table**, choose the day and party
+   size, and leave the time unselected. As a visitor, use **Check
+   availability** with a range covering A and B and note the initial
+   selection. Inspect B's card in each variant.
 2. Use B's card-level **Show menu**, read the complete menu and close it.
-   Verify the selection before starting an availability inspection.
-3. If B's dialog has an operable **Choose this time**, reopen it and try
-   that action. If B is still unselected, use its time selection in the
-   public results to inspect its availability.
+   Use the keyboard in the hiker variant and a pointer in the public
+   variants. Check the selection while opening and after dismissing the
+   reader.
+3. In the hiker variant, check whether B's time selection is available.
+   Reopen B's menu in each variant and try **Choose this time** if
+   operable. Dismiss the menu if it stays open. In the public variants,
+   if B is still unselected, select its time to inspect availability.
 
 **Then**
 
 1. B remains visible and shows its actual availability, such as **Only
    5 seats free** for a party of six or **Full**. The preview is readable
    and **Show menu** opens B's complete menu despite its unavailable state.
-2. Reading and closing the menu preserve the previous selection and
-   seat counts. If the dialog declines to select B, A stays selected
-   under its own booking rules. When B is selected for public inspection,
-   its result is **Not available** and booking review cannot proceed for
-   B. B never becomes bookable or reserves seats.
+2. Opening and closing the reader preserve the initial selection.
+   In ordinary **Book a table**, neither the card nor the dialog can
+   select B. With no time selected, **Review booking** remains unavailable.
+3. If the public dialog leaves B unselected, the initial selection is
+   preserved until the visitor selects B for inspection. Inspecting B
+   shows **Not available** and **Review booking** remains unavailable for
+   B. Seat counts and reservations are unchanged in every variant.
 
 ## Scenario 8: Menu previews follow the current meal options
 
@@ -331,9 +339,11 @@ Run day, party size and persisted menu changes independently.
    one per day, with a different long menu on each.
 2. For the party-size variant, prepare a slot that fits the initial party
    but has too few seats after the increase. Give it a distinct menu.
-3. For saved menu changes, prepare a target and a comparison slot. Run
-   independent subvariants for assigning a long menu to an empty slot,
-   replacing a long menu with a short one and deleting a long menu.
+3. For saved menu changes, prepare a target and a comparison slot.
+   Run independent subvariants for assigning a long menu to an empty
+   slot, replacing a long menu with a short one, replacing a short
+   menu with a long one, and deleting a long menu. Keep the viewport
+   fixed for length changes.
 
 **When**
 
@@ -343,10 +353,12 @@ Run day, party size and persisted menu changes independently.
 2. Party-size variant. Select the target for the smaller party using
    **Book a table**, then increase the party size with **One more** until
    the slot cannot fit it.
-3. Saved menu variants. Record the target and comparison previews. Use
-   the supported staff menu endpoints or staff flow to make the fixture
-   change, then revisit or reload the comparison page. Inspect the
-   target's card and open its full menu when the new preview is truncated.
+3. Saved menu variants. Record the target and comparison previews and
+   their card-level **Show menu** state. Use the supported staff menu
+   endpoints or staff flow to make the fixture change, then reload the
+   comparison page for the short-to-long update. For the other variants,
+   reload or revisit the page. Inspect the target card and open its full
+   menu when the updated preview is truncated.
 
 **Then**
 
@@ -356,10 +368,14 @@ Run day, party size and persisted menu changes independently.
 2. Increasing the party size updates the availability label and excludes
    the affected slot from booking review while its card keeps the same
    menu. The change in party size does not consume seats.
-3. On the refreshed page, assignment shows the new long preview and full menu.
-   Replacement shows the entire short preview without **Show menu**.
-   Deletion shows **No menu yet** without stale text or a reader action.
-   The comparison slot retains its own preview in each subvariant.
+3. Assignment shows the new long preview and full menu. The long-to-short
+   update shows the full short preview without **Show menu**. Deletion
+   shows **No menu yet** without stale text or a reader action.
+4. In the short-to-long update, the previously complete preview is clipped
+   to three rendered lines after reload. **Show menu** becomes available
+   on the target card and opens the entire updated menu, including its
+   clipped ending. The comparison slot retains its own preview in every
+   saved-menu variant.
 
 ## Test data and environment
 
