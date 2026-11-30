@@ -30,36 +30,32 @@ export function useMyHikes() {
   const lastLoad = useRef(0);
 
   // Resolves to true when this call loaded the list, false when it failed or a newer load replaced it.
-  const reload = useCallback(async () => {
+  // The state changes only when the answer arrives, so the first load can be this one too.
+  const reload = useCallback(() => {
     const mine = ++lastLoad.current;
-    try {
-      const list = await listMyHikes();
-      if (mine !== lastLoad.current) return false;
-      setHikes(list);
-      setAlert(null);
-      return true;
-    } catch (error) {
-      if (mine !== lastLoad.current) return false;
-      if (error.status === 401) setLoggedOut(true);
-      else setAlert(error.status === 403 ? error.message : GENERIC);
-      return false;
-    }
-  }, []);
-
-  useEffect(() => {
-    const load = lastLoad;
-    const mine = ++load.current;
-    listMyHikes().then(
-      (list) => { if (mine === load.current) setHikes(list); },
+    return listMyHikes().then(
+      (list) => {
+        if (mine !== lastLoad.current) return false;
+        setHikes(list);
+        setAlert(null);
+        return true;
+      },
       (error) => {
-        if (mine !== load.current) return;
+        if (mine !== lastLoad.current) return false;
         if (error.status === 401) setLoggedOut(true);
         else setAlert(error.status === 403 ? error.message : GENERIC);
+        return false;
       },
     );
+  }, []);
+
+  // The first load is a reload like the others.
+  useEffect(() => {
+    const load = lastLoad;
+    reload();
     // After the page is left no answer is wanted any more.
     return () => { load.current += 1; };
-  }, []);
+  }, [reload]);
 
   const registered = async (hike, email) => {
     setRegistering(false);
