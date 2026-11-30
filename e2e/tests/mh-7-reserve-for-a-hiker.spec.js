@@ -900,4 +900,48 @@ test.describe('MH-07 Reserve for a hiker — definition scenarios', () => {
     await exactMail(request, hiker.email, 2);
     expect(confirmation.ID).not.toBe(account.ID);
   });
+
+  test('S18: the staff gives the dietary needs of the party; too many guests stop the saving (#155)', async ({ page, request }) => {
+    const hiker = await createUser();
+    await openStaff(page);
+    await chooseHiker(page, hiker);
+    await chooseSlot(page, 3);
+
+    // A line of 2 guests, as in Check your booking (MH-05): its other requests are shown under its chips (#151).
+    await page.getByRole('button', { name: /Add a guest.s needs/ }).click();
+    const popup = page.getByRole('dialog', { name: /(Add|Edit) a guest.s needs/ });
+    await popup.getByRole('button', { name: 'One more' }).click();
+    await popup.getByRole('group', { name: 'Diet' }).getByRole('button', { name: 'Vegetarian', exact: true }).click();
+    await popup.getByRole('group', { name: 'Allergies' }).getByRole('button', { name: 'Gluten', exact: true }).click();
+    await popup.getByLabel('Anything else the kitchen should know?').fill('No spicy food');
+    await popup.getByRole('button', { name: 'Done' }).click();
+    await expect(popup).toHaveCount(0);
+    const needs = page.getByRole('region', { name: 'Dietary needs and allergies' });
+    await expect(needs).toContainText('2 guests');
+
+    // A party smaller than the guests of the needs cannot be saved, and the summary says why.
+    await setPeople(page, 1);
+    const tooMany = 'more than the 1 person of the party';
+    await expect(page.getByText(new RegExp(tooMany)).first()).toBeVisible();
+    await saveButton(page).click();
+    await expect(page.getByRole('dialog', { name: 'Reservation saved', exact: true })).toHaveCount(0);
+    expect(await bookingCount()).toBe(0);
+    await setPeople(page, 3);
+    await expect(page.getByText(new RegExp(tooMany))).toHaveCount(0);
+
+    const response = await page.request.get('/api/staff/slots/' + fixture.slot.slotId + '/seating', { params: { partySize: 3 } });
+    const booking = await save(page, hiker, await response.json());
+    expect(booking.requirements).toHaveLength(2);
+    expect(await all(
+      'SELECT diets, allergies, other_requests AS "otherRequests" FROM booking_requirement WHERE booking_id = $1',
+      [booking.id],
+    )).toEqual([
+      { diets: ['VEGETARIAN'], allergies: ['GLUTEN'], otherRequests: 'No spicy food' },
+      { diets: ['VEGETARIAN'], allergies: ['GLUTEN'], otherRequests: 'No spicy food' },
+    ]);
+    const saved = page.getByRole('dialog', { name: 'Reservation saved', exact: true });
+    await expect(saved.getByRole('region', { name: /Dietary needs/ })).toContainText(/vegetarian/i);
+    await expect(saved).toContainText('No spicy food');
+    await exactMail(request, hiker.email, 1);
+  });
 });

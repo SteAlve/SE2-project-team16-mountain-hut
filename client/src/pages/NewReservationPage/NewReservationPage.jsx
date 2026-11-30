@@ -6,6 +6,8 @@
  *      shows once to the employee after creation).
  *   2-4. Day, how many people and time, locked until the hiker is chosen. A time can be entered
  *      until it starts.
+ *   Then the dietary needs and allergies of the party, optional, as in Check your booking (MH-05, #155): the same
+ *   lines (components/DietaryNeeds, the popup GuestNeedsDialog) and the same checks before saving.
  * Save reservation books the tables the server proposes (hooks/useStaffReservation.js), then
  * "Reservation saved" shows them. Done and "+ New reservation" both close it and start again from
  * zero on this page; Done can lead to the list of the reservations once it exists (MH-08).
@@ -16,6 +18,8 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button.jsx';
 import { DayStrip } from '../../components/DayStrip/DayStrip.jsx';
+import { DietaryNeeds } from '../../components/DietaryNeeds/DietaryNeeds.jsx';
+import { GuestNeedsDialog } from '../../components/GuestNeedsDialog/GuestNeedsDialog.jsx';
 import { HikerOption } from '../../components/HikerOption/HikerOption.jsx';
 import { HikerAccountCreatedDialog } from '../../components/HikerAccountCreatedDialog/HikerAccountCreatedDialog.jsx';
 import { NewHikerDialog } from '../../components/NewHikerDialog/NewHikerDialog.jsx';
@@ -25,9 +29,11 @@ import { ReservationSavedDialog } from '../../components/ReservationSavedDialog/
 import { StepHeading } from '../../components/StepHeading/StepHeading.jsx';
 import { TextField } from '../../components/TextField/TextField.jsx';
 import { TimeSlot } from '../../components/TimeSlot/TimeSlot.jsx';
+import { useDietaryNeeds } from '../../hooks/useDietaryNeeds.js';
 import { useHikerSearch } from '../../hooks/useHikerSearch.js';
 import { useStaffReservation } from '../../hooks/useStaffReservation.js';
 import { toDay } from '../../lib/bookingDates.js';
+import { tooManyGuests } from '../../lib/dietaryNeeds.js';
 import { searchSummary } from '../../lib/hikers.js';
 import { PAGES } from '../../lib/roles.js';
 import styles from './NewReservationPage.module.css';
@@ -50,6 +56,8 @@ function ReservationForm({ onNew }) {
   // The key of the New hiker dialog while it is open: a new one at every opening, so it starts empty.
   const [newHiker, setNewHiker] = useState(null);
   const [opened, setOpened] = useState(0);
+  // The dietary needs of the party (#155). "+ New reservation" mounts a new form, so they start empty again.
+  const needs = useDietaryNeeds(page.partySize);
 
   if (page.needsLogin || search.failure === 'login') {
     return <Navigate to="/login" replace state={{ from: PAGES.reservations.path, page: LOGIN_PAGE }} />;
@@ -75,15 +83,21 @@ function ReservationForm({ onNew }) {
     setNewHiker(null);
   };
 
+  // A line that cannot be sent opens with its problem marked; more guests than the party stop the saving, and the
+  // summary says why, also on a phone, where it is the bar at the bottom.
+  const saveReservation = () => {
+    if (needs.check()) page.save(needs.requirements);
+  };
+
   const summary = {
     hiker,
     date,
     slot,
     partySize,
     now,
-    alert: page.alert,
+    alert: page.alert ?? (needs.tooMany ? tooManyGuests(needs.counted, partySize) : null),
     isPending: page.isPending,
-    onSave: page.save,
+    onSave: saveReservation,
   };
 
   return (
@@ -188,12 +202,20 @@ function ReservationForm({ onNew }) {
               </p>
             ))}
           </section>
+
+          {!locked && (
+            <section className={styles.step}>
+              <DietaryNeeds needs={needs} partySize={partySize} disabled={page.isPending} />
+            </section>
+          )}
         </div>
 
         <ReservationSummary {...summary} />
       </main>
 
       <ReservationBar {...summary} />
+
+      {needs.openKey !== null && <GuestNeedsDialog needs={needs} partySize={partySize} disabled={page.isPending} />}
 
       {newHiker !== null && (
         <NewHikerDialog

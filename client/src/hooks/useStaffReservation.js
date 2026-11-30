@@ -20,10 +20,11 @@
  *   addHiker(form)         "New hiker": { mode, firstName, lastName, email, phone } -> { ok } (the new
  *                          hiker is chosen) or { ok: false, errors?, alert?, owner? }; `owner` is the
  *                          hiker who already has that email (409), to choose instead
- *   save()                 books the tables the server proposes, for the hiker
+ *   save(requirements)     books the tables the server proposes, for the hiker, with the dietary needs of the
+ *                          party (hooks/useDietaryNeeds, MH-05; #155): one requirement per guest, [] for none
  *   isPending              true while waiting for the server
  *   alert                  the message of the last failure, or null
- *   saved                  { hiker, date, slot, partySize, tables, newAccount } once saved, or null;
+ *   saved                  { hiker, date, slot, partySize, tables, requirements, newAccount } once saved, or null;
  *                          newAccount: the hiker account was added on this page (a password was emailed)
  *   needsLogin             true once the server answered 401: the page sends to the login
  */
@@ -193,7 +194,7 @@ export function useStaffReservation() {
     }
   };
 
-  const save = async () => {
+  const save = async (requirements = []) => {
     if (!hiker || !slot || isPending) return;
     const chosen = slot;
     setIsPending(true);
@@ -203,7 +204,7 @@ export function useStaffReservation() {
       step = 'preview';
       const { tables } = await getStaffSeating(chosen.slotId, partySize);
       step = 'booking';
-      return createStaffBooking({ hikerId: hiker.id, slotId: chosen.slotId, partySize, tables });
+      return createStaffBooking({ hikerId: hiker.id, slotId: chosen.slotId, partySize, tables, requirements });
     };
     try {
       // The employee never sees the tables before saving: if they changed just now, the server's
@@ -218,6 +219,7 @@ export function useStaffReservation() {
         slot: chosen,
         partySize,
         tables: booking.tables,
+        requirements: booking.requirements ?? requirements,
         newAccount: hiker.id === newAccountId,
       });
       loadSlots().catch(() => {});
