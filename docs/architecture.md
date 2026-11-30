@@ -154,7 +154,14 @@ A hiker registers a planned hike before leaving, so that the hut has the informa
 - **The times.** The API speaks in the local time of the hut (`YYYY-MM-DDTHH:MM`, like the rest of the API); the table `hike` stores instants (`TIMESTAMPTZ`), so the later stories (the overdue hikes, MH-24) compare them with the clock. `clock.at` and `clock.localDateTime` do the conversion in the use cases. The departure cannot be in the past (`400`): the story registers a hike before leaving (#172). The times have no seconds, so a departure in the current minute is accepted. The return must be after the departure (`400`; the migration checks it too).
 - **No overlap.** Two hikes of the same hiker cannot overlap in time; one that starts when the other ends is fine. The database decides, as for the slots: the exclusion constraint `hike_no_overlap` (it needs the `btree_gist` extension, which comes with PostgreSQL and which the migration creates), so two requests at the same time cannot both be saved. The API answers `409` with the code `HIKE_OVERLAP` and the hike in the way in `details.hike`, so the page can name it. This rule and the email below are team decisions that the product owner has not confirmed yet.
 - **The email.** A saved hike is emailed to the hiker (`domain/hikeRegisteredEmail.js`, [emails mockup](mockups/emails/README.md), email 6), by `usecases/registerHikeAndNotify.js`: like a booking, a failed email is only written to the log and the hike stands, and a refused registration sends nothing.
-- **Left out.** The popular hikes of the form are a fixed list in the client, not an endpoint. Completing a hike (MH-22), the hikes in progress (MH-21) and the overdue alerts (MH-24) are other stories.
+- **Left out.** The popular hikes of the form are a fixed list in the client, not an endpoint. Completing a hike (MH-22) and the overdue alerts (MH-24) are other stories.
+
+### Active hikes (MH-21)
+
+The staff follows the hikes in progress of all hikers (mockup [active hikes](mockups/active-hikes/README.md)).
+
+- **The endpoint.** `GET /api/staff/hikes/active`, behind `requireAuth` like the other staff routes; the use case refuses anyone who is not an employee or the warden with `403`. It answers the hikes with the hiker who registered them (`hiker`: id, first and last name), the soonest expected return first.
+- **What active means.** A hike is active from its planned departure time, the departure instant included: the product owner says a hike is considered started at its planned departure (issue #53 of the course repository). The DAO compares `departure_at` with the clock (`hikes.findActive`). It stays active also past its expected return, until it is declared finished: that is MH-22, which adds a finished mark and one condition to the same query. Until then a hike never leaves the list once started, as the mockup says.
 
 ### Example: a request, start to finish: `POST /api/bookings`
 

@@ -61,6 +61,7 @@ import { makeChangeBookingAndNotify } from './usecases/changeBookingAndNotify.js
 import { makeCancelBooking } from './usecases/cancelBooking.js';
 import { makeCancelBookingAndNotify } from './usecases/cancelBookingAndNotify.js';
 import { makeListMyBookings } from './usecases/listMyBookings.js';
+import { makeListActiveHikes } from './usecases/listActiveHikes.js';
 import { makeListMyHikes } from './usecases/listMyHikes.js';
 import { makeRegisterHike } from './usecases/registerHike.js';
 import { makeRegisterHikeAndNotify } from './usecases/registerHikeAndNotify.js';
@@ -95,7 +96,11 @@ import {
   makeCreateBookingController,
   makeListMyBookingsController,
 } from './controllers/bookings.js';
-import { makeListMyHikesController, makeRegisterHikeController } from './controllers/hikes.js';
+import {
+  makeListActiveHikesController,
+  makeListMyHikesController,
+  makeRegisterHikeController,
+} from './controllers/hikes.js';
 import { makeListSlotsController, makeSeatingController } from './controllers/slots.js';
 import {
   makeGetSlotMenuController,
@@ -258,6 +263,9 @@ const staffRouter = makeStaffRouter({
   }),
   listPreviousMenusController: makeListPreviousMenusController({
     listPreviousMenus: makeListPreviousMenus({ slots }),
+  }),
+  listActiveHikesController: makeListActiveHikesController({
+    listActiveHikes: makeListActiveHikes({ hikes, clock, hutTimeZone: config.hutTimeZone }),
   }),
   requireAuth,
 });
