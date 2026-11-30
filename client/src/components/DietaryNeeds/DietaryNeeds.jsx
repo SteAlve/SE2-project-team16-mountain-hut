@@ -3,6 +3,7 @@
  * the lines, folded, and "+ Add a guest's needs" with the guests counted. The line being added or
  * edited is shown in a popup over the dialog (components/GuestNeedsDialog), rendered by the dialog.
  * `needs` is what hooks/useDietaryNeeds returns; `disabled` while the booking is being sent;
+ * Each folded line shows its chips and, under them, its other requests (#151), so all of it can be read without Edit.
  */
 import removeIcon from '../../assets/dietary/remove.svg';
 import { guests, lineChips } from '../../lib/dietaryNeeds.js';
@@ -25,13 +26,18 @@ function Counter({ counted, partySize, tooMany }) {
 
 function FoldedLine({ line, number, invalid, disabled, onOpen, onRemove }) {
   const chips = lineChips(line);
+  const request = line.otherRequests.trim();
   return (
     <div className={`${styles.row} ${invalid ? styles.rowInvalid : ''}`}>
       <span className={styles.rowGuests}>{guests(line.guests)}</span>
-      <span className={styles.chips}>
-        {chips.length > 0
-          ? chips.map((chip, i) => <NeedChip key={i} kind={chip.kind} name={chip.name} />)
-          : <span className={styles.nothing}>Nothing chosen yet</span>}
+      <span className={styles.lineNeeds}>
+        {chips.length > 0 && (
+          <span className={styles.chips}>
+            {chips.map((chip, i) => <NeedChip key={i} kind={chip.kind} name={chip.name} />)}
+          </span>
+        )}
+        {request && <span className={styles.request}>Other requests: {request}</span>}
+        {chips.length === 0 && !request && <span className={styles.nothing}>Nothing chosen yet</span>}
       </span>
       <Button variant="ghost" size="small" disabled={disabled} aria-label={`Edit line ${number}`} onClick={onOpen}>
         Edit
