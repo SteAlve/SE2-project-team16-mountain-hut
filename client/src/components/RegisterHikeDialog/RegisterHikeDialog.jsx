@@ -33,7 +33,7 @@ export function RegisterHikeDialog({ form, onClose, onSave }) {
   return (
     <Modal
       open
-      medium
+      className={styles.dialog}
       titleId="register-hike-title"
       title="Register a hike"
       subtitle="Tell the hut where you are going and when you plan to be back. Nothing is saved until Register hike."

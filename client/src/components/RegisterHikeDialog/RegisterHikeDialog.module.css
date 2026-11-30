@@ -1,3 +1,9 @@
+/* The width of the dialog (Modal `className`). dialog.dialog: stronger than the width of Modal, whatever the order of the
+   style sheets (as Start from a previous menu). */
+dialog.dialog {
+  width: 960px;
+}
+
 /* The columns and the red note of a refusal under them. */
 .body {
   display: flex;
@@ -60,6 +66,10 @@
 }
 
 @media (max-width: 991.98px) {
+  dialog.dialog {
+    width: 100%;
+  }
+
   .columns {
     flex-direction: column;
     align-items: stretch;
