@@ -12,8 +12,8 @@
  *
  * Returns the hike as the API shows it, with `registeredAt` (the local time of the hut) for the email.
  *
- * Errors: 403 the user is not a hiker; 400 the departure is in the past or the return is not after
- * the departure; 409 the times overlap another hike of the hiker (code HIKE_OVERLAP, with the hike in
+ * Errors: 403 the user is not a hiker; 400 the departure is in the past (code DEPARTURE_IN_PAST) or
+ * the return is not after the departure; 409 the times overlap another hike of the hiker (code HIKE_OVERLAP, with the hike in
  * the way as details).
  */
 import { ConflictError, ForbiddenError, ValidationError } from '../domain/errors.js';
@@ -47,7 +47,7 @@ export const makeRegisterHike = ({ hikes, clock, hutTimeZone }) => {
     const back = toInstant(returnAt);
     const thisMinute = Math.floor(clock.now().getTime() / MINUTE_MS) * MINUTE_MS;
     if (departure.getTime() < thisMinute) {
-      throw new ValidationError('The departure cannot be in the past');
+      throw new ValidationError('The departure cannot be in the past', { code: 'DEPARTURE_IN_PAST' });
     }
     if (back.getTime() <= departure.getTime()) {
       throw new ValidationError('The return must be after the departure');

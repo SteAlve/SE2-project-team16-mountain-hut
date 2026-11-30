@@ -9,7 +9,7 @@ One new page, **Active hikes**, lists the hikes in progress of all hikers. It is
 **Figma (source of truth):** page *MH-21 View active hikes* in [Mountain Hut – Mockups (Team 16)](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=786-23191). Every element is an instance from the *Components* page. Most of them are already used by the [slots mockup](../slots/README.md), the [register a hike mockup](../register-a-hike/README.md) and the [booking](../booking/README.md) mockup: button, alert, trail blaze, route icon and the phone bars. This story adds:
 
 - *Navbar / Staff with Active hikes*: the staff navbar with a fourth link, **Active hikes**, after *The hut*, *Slots & tables* and *Reservations*. Variants: `Role` (Employee, Warden). It is a separate navbar for this page: the shared *Navbar / Logged in* is not changed.
-- *Active hike card*: one hike of the list. Variants: `Size` (Desktop, Phone) and `State` (Collapsed, Expanded). It shows the expected return on the left, then the hiker, the destination, the route, the departure and the **planned route**: the start, the destination and, between them, a line *Show N passage points* that opens the list. It is the same planned route as on the [My hikes](../register-a-hike/README.md) card of the hiker.
+- *Active hike card*: one hike of the list. Variants: `Size` (Desktop, Phone) and `State` (Collapsed, Expanded). It shows the expected return on the left, then the hiker, the destination, the route, the departure and the **planned route**: the start of the hike, the destination and, between them, a line *Show N passage points* that opens the list. It is the same planned route as on the [My hikes](../register-a-hike/README.md) card of the hiker.
 
 Same QUOTA brand, colours and fonts.
 
@@ -26,6 +26,7 @@ Everything shown comes from the story or from the product owner's answers. Nothi
 | Team decision (not yet confirmed by the product owner) | **Active** means: from the planned departure time until the hiker declares the hike finished. A hike that has not started is not listed. A hike past its expected return time stays listed until it is finished. |
 | Team decision (not yet confirmed by the product owner) | The hikes are listed by expected return time, the soonest first. |
 | Team decision (not yet confirmed by the product owner) | Each hike shows the hiker's name, the expected return (time and day), the destination, the route, the departure and the planned route (start, passage points, destination), with the passage points hidden behind a line *Show N passage points*, as on the hiker's page. A hike without passage points shows none. |
+| Team decision (not yet confirmed by the product owner) | The **start** is the one of each hike, as on [My hikes](../register-a-hike/README.md): in MH-20 the hiker can change it, and when the hiker does not the start is the hut (*Rifugio Alpe Lunga*; the hike has no start of its own, `null`). So the start is not always the hut. |
 | Team decision (not yet confirmed by the product owner) | The warden is an extension of the employee (as on [Slots & tables](../slots/README.md)): the same page, with the same navbar link. The first part only for the warden is MH-25. The page is reached from a new navbar link, *Active hikes*, after *Reservations*. |
 | Team decision (not yet confirmed by the product owner) | The list **refreshes by itself every 5 minutes** and has a **Refresh** button that updates it at once. A line says when it was last updated. A failed refresh keeps the list as it was. |
 | Team decision | The page is read only. Marking a hike as completed by the staff (MH-30), the alerts for late hikers (MH-24, MH-26) and the emergency details (MH-25) are other stories. |
@@ -33,10 +34,10 @@ Everything shown comes from the story or from the product owner's answers. Nothi
 ## The flow
 
 1. The employee opens **Active hikes** from the navbar (screen 1). The page lists every hiker who is on a hike, by expected return time, the soonest first. A line on the top right says how many hikers are on a hike.
-2. Each hike is a card. On the left the **expected return**: the time, and under it the day. On the right the hiker's name, the destination with the route, the departure (day and time) and the passage points in order, joined by arrows.
+2. Each hike is a card. On the left the **expected return**: the time, and under it the day. On the right the hiker's name, the destination with the route, the departure (day and time) and the **planned route**: the start of the hike, a line *Show N passage points* and the destination (see step 5).
 3. A hike stays on the list until the hiker declares it finished with MH-22. So a hike that is past its expected return time is still listed, in its place by expected return time.
 4. With no hike in progress, the page says so (screen 2).
-5. The passage points of a hike are hidden behind *Show N passage points*, between the start (the hut) and the destination. Pressing it opens the whole list, in order, one under the other (screen 3), and the line says *Hide N passage points*. With many points the card grows only while the list is open.
+5. The passage points of a hike are hidden behind *Show N passage points*, between the start of the hike and the destination. Pressing it opens the whole list, in order, one under the other (screen 3), and the line says *Hide N passage points*. With many points the card grows only while the list is open.
 6. If the list cannot be loaded, a red note says so (screen 4). The note stands on the page, not inside a white card.
 
 The only button is **Refresh**, next to the time of the last update (*Updated 14:20*). The list also refreshes by itself every 5 minutes, and the time of the update changes with it. If a refresh fails, the list stays as it was and the red note of screen 4 is shown above it. The cards have no buttons.
@@ -79,7 +80,7 @@ The list with many passage points and the error are the same as on a computer.
 | Hiker | The name of the hiker who registered the hike. |
 | Destination, route | The destination in bold, the route description after it (under it on a phone). |
 | Departure | Day and time (*Sat 17 Jul · 07:30*). |
-| Planned route | The start (*Rifugio Alpe Lunga*, *Starting point*), then, when the hike has passage points, a line *Show N passage points* (closed by default), then the destination (*Destination*). Opened, the line says *Hide N passage points* and the points are listed in order, one under the other, each with its icon. A hike without passage points has no such line. |
+| Planned route | The start of the hike (*Starting point*): the hut (*Rifugio Alpe Lunga*) when the hiker did not change it in MH-20, otherwise the start the hiker entered (screen 1 shows *Pian del Re* for one hike). Then, when the hike has passage points, a line *Show N passage points* (closed by default), then the destination (*Destination*). Opened, the line says *Hide N passage points* and the points are listed in order, one under the other, each with its icon. A hike without passage points has no such line. |
 | Buttons | None. |
 
 ## Texts and answers
@@ -111,6 +112,7 @@ These are for the product owner. Until they are answered, the mockup follows the
 - **What an active hike is.** The mockup lists a hike from its planned departure time until the hiker declares it finished (#53), so a hike past its expected return time stays listed (see the proposal below). Is this what the staff expect?
 - **Late hikes.** Should a hike past its expected return time be marked in the list, before the alerts of MH-24? The mockup does not mark it.
 - **What the employee sees of each hiker.** The mockup shows the name, the destination, the route, the times and the passage points. Does the employee also need the phone number or the number of people (MH-23)?
+- **Start of a hike.** The hiker can change the start in MH-20 (the hut when not changed). Does the employee need the start of each hike, or only the destination and the passage points? The mockup shows it, as on My hikes.
 - **Refresh interval.** The team proposes every 5 minutes plus the Refresh button. Is that enough for the staff?
 
 ## How "active" can grow with the next stories
@@ -123,4 +125,4 @@ Only MH-20 and MH-21 are built in this sprint, so nobody can yet declare a hike 
 - MH-24 and MH-26 look at the same hikes (active, past the expected return time) and add the alerts. MH-27 changes the route or the expected return of a hike: the list shows the new values at the next refresh.
 - With only MH-20 and MH-21, a hike never leaves the list once it has started. A hiker cannot register a hike in the past (MH-20), so for the demo a hike is registered with a departure a few minutes ahead: it appears at the first refresh after its departure time, and it stays. The server already has a clock (`server/src/clock.js`) that can be moved in the tests and in the demo, so a hike can be shown starting without waiting.
 
-The names, hikes, days and times of the screens are examples. Sample data (hut, names, dates) is invented for the mockup.
+The names, hikes, days and times of the screens are examples. Sample data (hut, names, starts, dates) is invented for the mockup.
