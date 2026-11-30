@@ -76,6 +76,45 @@ describe('the menu of a slot', () => {
     expect((await request(app).get(`/api/slots/${slotId}/menu`)).body.menu).toBe(MENU);
   });
 
+  it('changes only the menu of that slot, not the same text on another slot', async () => {
+    const agent = await employee();
+    const first = await createSlot({ date: '2090-07-18' });
+    const second = await createSlot({ date: '2090-07-19' });
+    await agent.put(`/api/staff/slots/${first.slotId}/menu`).send({ menu: MENU }).expect(200);
+    await agent.put(`/api/staff/slots/${second.slotId}/menu`).send({ menu: MENU }).expect(200);
+
+    await agent.put(`/api/staff/slots/${first.slotId}/menu`).send({ menu: 'Soup' }).expect(200);
+    expect((await request(app).get(`/api/slots/${first.slotId}/menu`)).body.menu).toBe('Soup');
+    expect((await request(app).get(`/api/slots/${second.slotId}/menu`)).body.menu).toBe(MENU);
+  });
+
+  it('lists a previous menu once, and leaves out the slot being written', async () => {
+    const agent = await employee();
+    const first = await createSlot({ date: '2090-07-18' });
+    const second = await createSlot({ date: '2090-07-19' });
+    await agent.put(`/api/staff/slots/${first.slotId}/menu`).send({ menu: MENU }).expect(200);
+    await agent.put(`/api/staff/slots/${second.slotId}/menu`).send({ menu: MENU }).expect(200);
+
+    const previous = await agent.get('/api/staff/menus').query({ search: 'barley' }).expect(200);
+    expect(previous.body.menus).toHaveLength(1);
+    expect(previous.body.menus[0]).toMatchObject({ menu: MENU });
+
+    const excludingSecond = await agent.get('/api/staff/menus')
+      .query({ exceptSlotId: second.slotId, search: 'barley' })
+      .expect(200);
+    expect(excludingSecond.body.menus[0].slotId).toBe(Number(first.slotId));
+  });
+
+  it('refuses a menu that breaks a rule, and keeps the slot as it was', async () => {
+    const agent = await employee();
+    const { slotId } = await createSlot({ date: '2090-07-18' });
+
+    const invalid = await agent.put(`/api/staff/slots/${slotId}/menu`).send({ menu: '# Heading' }).expect(400);
+    expect(invalid.body.code).toBe('MENU_FORMAT');
+    expect((await request(app).get(`/api/slots/${slotId}/menu`)).body.menu).toBeNull();
+    await request(app).put(`/api/staff/slots/${slotId}/menu`).send({ menu: 'Soup' }).expect(401);
+  });
+
   it('answers 404 for a slot that does not exist, 401 without a login and 403 for a hiker', async () => {
     const agent = await employee();
     await agent.delete('/api/staff/slots/999999999/menu').expect(404);
