@@ -298,7 +298,7 @@ test.describe('MH-5 Provide party requirements', () => {
     await addButton(page).click();
     const popup = needsPopup(page);
     await expect(popup).toContainText('Add a guest’s needs');
-    await expect(popup.getByRole('group', { name: 'Guests' })).toContainText('1');
+    await expect(popup.getByRole('group', { name: 'Guests' }).getByRole('spinbutton')).toHaveValue('1');
     const vegan = popup.getByRole('group', { name: 'Diet' }).getByRole('button', { name: 'Vegan', exact: true });
     const peanuts = popup.getByRole('group', { name: 'Allergies' }).getByRole('button', { name: 'Peanuts', exact: true });
     await vegan.click();

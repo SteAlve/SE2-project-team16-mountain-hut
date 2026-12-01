@@ -165,10 +165,6 @@
   color: var(--stone);
 }
 
-.over {
-  color: var(--error);
-}
-
 @media (max-width: 991.98px) {
   .wide {
     display: none;

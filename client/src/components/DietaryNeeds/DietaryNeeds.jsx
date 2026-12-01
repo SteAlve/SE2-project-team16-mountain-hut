@@ -11,12 +11,12 @@ import { Button } from '../Button/Button.jsx';
 import { NeedChip } from '../NeedChip/NeedChip.jsx';
 import styles from './DietaryNeeds.module.css';
 
+// "2 of 4 guests". More guests than the party are said by the red alert on top of the dialog (#152), where it is
+// seen without scrolling: the counter only counts.
 function Counter({ counted, partySize, tooMany }) {
-  let status = null;
-  if (tooMany) status = ' · more than your party: remove a line or lower its guests';
-  else if (counted === partySize) status = ' · every guest is counted';
+  const status = !tooMany && counted === partySize ? ' · every guest is counted' : null;
   return (
-    <p className={`${styles.counter} ${tooMany ? styles.over : ''}`} aria-live="polite">
+    <p className={styles.counter} aria-live="polite">
       {counted} of {partySize}
       <span className={styles.wide}> guests</span>
       {status}
