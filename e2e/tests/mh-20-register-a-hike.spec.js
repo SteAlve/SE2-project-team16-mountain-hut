@@ -5,12 +5,17 @@
 // The exact server-minute boundary (07:30:45, 07:30 accepted, 07:29 rejected)
 // is covered with an injected clock in server/test/usecases/registerHike.test.js.
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 
 const requireServer = createRequire(new URL('../../server/package.json', import.meta.url));
+const serverEnvFile = new URL('../../server/.env', import.meta.url);
+const serverEnv = existsSync(serverEnvFile) ? parseEnv(readFileSync(serverEnvFile, 'utf8')) : {};
 const PASSWORD = 'quota-e2e-mh20';
-const ZONE = process.env.HUT_TIME_ZONE ?? 'Europe/Rome';
+const ZONE = process.env.HUT_TIME_ZONE ?? serverEnv.HUT_TIME_ZONE ?? 'Europe/Rome';
 const MAILPIT = process.env.MAILPIT_URL?.replace(/\/+$/, '');
 const HUT = 'Rifugio Alpe Lunga';
 const HUT_LABEL = `${HUT} · 2.450 m`;
@@ -53,21 +58,30 @@ const interval = (day, from = '09:00', to = '13:00', endDay = day) => ({
 let pool;
 let passwordHash;
 const sql = async (query, params = []) => (await pool.query(query, params)).rows;
+const databaseName = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
 
 // Read prerequisites at runtime so --list does not need a database or Mailpit.
 async function requireEnvironment(request) {
   const url = process.env.E2E_DATABASE_URL;
-  if (!url || !MAILPIT || !process.env.SMTP_HOST || !process.env.SMTP_PORT) {
-    throw new Error('MH-20 requires E2E_DATABASE_URL, MAILPIT_URL, SMTP_HOST and SMTP_PORT.');
+  expect(url, 'Set E2E_DATABASE_URL to a dedicated test database').toBeTruthy();
+  const database = databaseName(url);
+  expect(database, 'E2E_DATABASE_URL must specify a database').toBeTruthy();
+  expect(database, 'Do not use the default development database').not.toBe('mountain_hut');
+  // Other specs can copy the E2E URL into DATABASE_URL during discovery.
+  const inheritedDatabase = process.env.DATABASE_URL === url ? undefined : process.env.DATABASE_URL;
+  for (const developmentUrl of [inheritedDatabase, serverEnv.DATABASE_URL].filter(Boolean)) {
+    expect(database, 'Do not use the configured development database').not.toBe(databaseName(developmentUrl));
   }
-  const database = decodeURIComponent(new URL(url).pathname.slice(1));
-  // Deliberately fail closed: the database name must identify a dedicated E2E database.
-  if (!/(^|[-_])e2e($|[-_])/i.test(database)) throw new Error('Use a dedicated database named with an e2e component.');
-  if (process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'production') {
-    throw new Error('Run the E2E launcher without NODE_ENV=test or production.');
-  }
-  expect(process.env.VITE_HUT_TIME_ZONE ?? 'Europe/Rome').toBe(ZONE);
+
+  // The launcher sets DATABASE_URL, while test mode makes the app select TEST_DATABASE_URL.
+  expect(process.env.NODE_ENV ?? serverEnv.NODE_ENV, 'Run E2E without NODE_ENV=test').not.toBe('test');
+  const clientDir = new URL('../../client/', import.meta.url);
+  const { loadEnv } = createRequire(new URL('package.json', clientDir))('vite');
+  const clientEnv = loadEnv('development', fileURLToPath(clientDir));
+  expect(clientEnv.VITE_HUT_TIME_ZONE ?? 'Europe/Rome', 'The frontend and backend must use the same hut timezone').toBe(ZONE);
+  expect(MAILPIT, 'Set MAILPIT_URL and route backend SMTP to Mailpit; email checks are mandatory').toBeTruthy();
   expect((await request.get(`${MAILPIT}/api/v1/info`)).ok(), 'Mailpit must be reachable').toBe(true);
+  return { url, database };
 }
 
 async function searchMail(api, query) {
@@ -128,13 +142,13 @@ const test = base.extend({
 
 test.use({ timezoneId: ZONE });
 test.beforeAll(async ({ request }) => {
-  await requireEnvironment(request);
+  const { url, database } = await requireEnvironment(request);
   const { Pool } = requireServer('pg');
-  pool = new Pool({ connectionString: process.env.E2E_DATABASE_URL });
+  pool = new Pool({ connectionString: url });
   const { hash } = await import('../../server/src/passwordHasher.js');
   passwordHash = await hash(PASSWORD);
-  const [{ database }] = await sql('SELECT current_database() AS database');
-  expect(database).toBe(decodeURIComponent(new URL(process.env.E2E_DATABASE_URL).pathname.slice(1)));
+  const [connected] = await sql('SELECT current_database() AS database');
+  expect(connected.database).toBe(database);
   await sql('SELECT id, start_point, passage_points FROM hike LIMIT 0');
 });
 test.afterAll(async () => { if (pool) await pool.end(); });
@@ -378,11 +392,12 @@ async function confirmMail(f, owner, h) {
 }
 async function submit(page, f, t, h, expectedStatus = 201) {
   const count = t.posts.length;
-  const responsePromise = responseFor(page, 'POST');
   // The actual frontend reloads its list after a successful registration. Subscribe before submit.
   const refresh = expectedStatus === 201 ? responseFor(page, 'GET') : null;
-  await button(dialog(page), 'Register hike').click();
-  const response = await responsePromise;
+  refresh?.catch(() => {});
+  const [response] = await Promise.all([
+    responseFor(page, 'POST'), button(dialog(page), 'Register hike').click(),
+  ]);
   expect(response.status(), await response.text()).toBe(expectedStatus);
   expect(t.posts.slice(count)).toEqual([payload(h)]);
   const body = await response.json();
@@ -485,12 +500,14 @@ test('S1: register a manual hike from the hut', async ({ page, scenario: f }) =>
   const d = await open(page);
   await assertEmptyDraft(d);
   // A nested native dialog must consume Escape without discarding the registration.
+  await field(d, 'Destination').fill(h.destination);
   await time(d, 'Departure').click();
   const picker = page.getByRole('dialog', { name: 'Choose departure time', exact: true });
   await expect(picker).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toBeHidden();
-  await assertEmptyDraft(d);
+  await assertDraft(d, { ...emptyDraft, destination: h.destination });
+  await expect(d.getByRole('radio', { checked: true })).toHaveCount(0);
   expect(t.posts).toEqual([]);
   await fill(page, d, h);
   await expect(d.getByRole('radio', { checked: true })).toHaveCount(0);
@@ -769,6 +786,11 @@ for (const predefined of [false, true]) {
     await expect(d).toHaveCount(0);
     await unchanged(f, t, before, draft.destination);
     expect(t.posts).toHaveLength(count);
+    const reopened = await open(page);
+    await assertEmptyDraft(reopened);
+    await button(reopened, 'Close').click();
+    await expect(reopened).toHaveCount(0);
+    expect(t.posts).toHaveLength(count);
     await persist(page, t, [existing]);
     const fresh = await open(page);
     await assertEmptyDraft(fresh);
@@ -792,7 +814,11 @@ test('S12: text length limits preserve the exact boundary values', async ({ page
   for (const [control, value] of [[field(d, 'Start'), h.start], [field(d, 'Destination'), h.destination], [field(d, 'Route'), h.route], [point(d, 0), h.passagePoints[0]]]) {
     // fill uses browser input; then an actual keyboard attempt to add the next character.
     await control.fill(value);
-    await control.press('End');
+    await control.focus();
+    await control.evaluate((element) => {
+      const end = element.value.length;
+      element.setSelectionRange(end, end);
+    });
     await control.pressSequentially('X');
     await expect(control).toHaveValue(value);
     await expect(control).toHaveAttribute('maxlength', String(value.length));
@@ -948,15 +974,23 @@ for (const role of ['HIKER', 'EMPLOYEE', 'WARDEN', 'VISITOR']) {
     const staff = role === 'VISITOR' ? null : await user(f, role);
     const staffBefore = staff ? await stored(staff) : [];
     const mailBefore = await Promise.all(f.emails.map((email) => addressedMail(f.api, email)));
-    if (staff) await login(page, staff);
-    else {
+    const navbar = page.getByRole('banner');
+    const hikesLink = page.getByRole('link', { name: 'My hikes', exact: true });
+    if (staff) {
+      await login(page, staff);
+      await expect(page.getByRole('heading', { name: 'Slots & tables', exact: true })).toBeVisible();
+      await expect(button(navbar, 'Log out')).toBeVisible();
+    } else {
       await page.goto('/');
-      await expect(page.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
+      await expect(navbar.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
     }
-    await expect(page.getByRole('link', { name: 'My hikes', exact: true })).toHaveCount(0);
+    await expect(hikesLink).toHaveCount(0);
     await page.goto('/hikes');
     await expect(page).toHaveURL(staff ? /\/slots(?:[/?#]|$)/ : /\/login(?:[/?#]|$)/);
     await expect(page.getByRole('heading', { name: staff ? 'Slots & tables' : 'Log in', exact: true })).toBeVisible();
+    if (staff) await expect(button(navbar, 'Log out')).toBeVisible();
+    else await expect(page.getByText('Log in to see your hikes.', { exact: true })).toBeVisible();
+    await expect(hikesLink).toHaveCount(0);
     await expect(button(page, 'Register a hike')).toHaveCount(0);
     const forbiddenText = [privateHike.destination, privateHike.route, privateHike.start, ...privateHike.passagePoints];
     for (const text of forbiddenText) await expect(page.getByText(text, { exact: true })).toHaveCount(0);
