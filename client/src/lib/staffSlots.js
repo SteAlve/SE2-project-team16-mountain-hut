@@ -6,7 +6,7 @@
  * Days are 'YYYY-MM-DD' and times 'HH:MM', in the hut's time: the staff work at the hut, so the
  * clock of their browser is the clock of the hut.
  */
-import { formatDay, formatTime, toDay } from './bookingDates.js';
+import { formatDay, formatTime, formatTimeRange, toDay } from './bookingDates.js';
 import { seats } from './slotAvailability.js';
 
 // The instant the slot starts.
@@ -18,6 +18,10 @@ export const startTime = (day, startsAt) => {
 
 // The exact start is still open, as on the server (domain/bookingWindow.js, isOpenForStaff).
 export const hasStarted = (day, startsAt, now) => now.getTime() > startTime(day, startsAt).getTime();
+
+// The menu of a slot is locked from the exact start on, as on the server (domain/slotMenu.js,
+// isMenuOpen; MH-10, PO issue 59): unlike a reservation, a menu cannot change at the start time.
+export const isMenuLocked = (day, startsAt, now) => now.getTime() >= startTime(day, startsAt).getTime();
 
 // { bookable, label } for a slot { startsAt, freeSeats } of `day` and a party of `partySize`.
 // A slot that cannot be picked stays visible and its label says why.
@@ -38,3 +42,10 @@ export const dayLabel = (day, now) => (day === toDay(now) ? `Today, ${formatDay(
 
 // '13:00 today' or '13:00 on Sat 17 Jul': until when the time can be entered, its start.
 export const enterUntil = (day, startsAt, now) => `${formatTime(startsAt)} ${onDay(day, now)}`;
+
+// 'Sun 18 Jul · 19:00 – 21:00 · Dinner, main room': the slot under the title of the menu dialogs (MH-10).
+export const slotLabel = (slot) =>
+  [formatDay(slot.date), formatTimeRange(slot.startsAt, slot.endsAt), slot.tableSet?.name].filter(Boolean).join(' · ');
+
+// 'Thu 15 Jul · 19:00 – 21:00': the slot of a previous menu.
+export const slotWhen = (slot) => `${formatDay(slot.date)} · ${formatTimeRange(slot.startsAt, slot.endsAt)}`;
