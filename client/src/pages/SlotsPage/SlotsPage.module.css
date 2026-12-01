@@ -80,6 +80,21 @@
   gap: 2px;
 }
 
+/* Copy this week, and beside it why it is off when the period has no slots (#185). Stronger than .weekLine > div. */
+.weekLine > .weekAction {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+
+.noSourceSlots {
+  font-size: 14px;
+  color: var(--stone);
+}
+
 .weekLabel {
   font-family: var(--font-mono);
   font-size: 11px;
