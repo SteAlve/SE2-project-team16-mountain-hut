@@ -24,6 +24,9 @@
  * server (400, also a departure before the current minute), and answers 409 HIKE_OVERLAP, with the hike in the way, when the times cross another hike of the hiker
  * (one that starts when the other ends is fine). GET /hikes lists them in order of departure.
  *
+ * The menus of the times (MH-11): a short lunch at 12:00, a lunch at 13:00 that is cut on a phone, a long dinner at
+ * 19:00 and none at 20:00.
+ *
  * Logged in as a hiker at start. "Log out" makes you a guest (booking then answers 401) until
  * POST /auth/login or a reload. Bookings take the seats until the page is reloaded.
  */
@@ -35,6 +38,25 @@ const MEALS = [
   { startsAt: '13:00', endsAt: '14:00' },
   { startsAt: '19:00', endsAt: '20:00' },
   { startsAt: '20:00', endsAt: '21:00' },
+];
+const MENUS = [
+  '**Quick lunch**\n- Canederli in broth\n- Cheese board with mountain honey\n- Blueberry tart',
+  '**Lunch**\n- Barley soup with speck\n- Polenta with venison stew\n- Apple strudel',
+  [
+    '**Dinner – three courses**',
+    '- Starters',
+    '  - Canederli in broth',
+    '  - Barley soup with speck and leeks',
+    '- Main courses',
+    '  - Roast pork with potatoes and red cabbage',
+    '  - Polenta with porcini mushrooms *(vegetarian)*',
+    '  - Pizzoccheri with cabbage and cheese',
+    '- Desserts',
+    '  - Blueberry tart',
+    '  - Apple strudel with vanilla cream',
+    '*Coffee and herbal tea included. Ask the staff about allergens.*',
+  ].join('\n'),
+  null,
 ];
 const LAYOUTS = [[2, 2, 4, 4, 6], [2, 3, 4, 6, 8], [4, 6, 6, 8]];
 
@@ -176,6 +198,7 @@ const toMyBooking = (b) => {
     partySize: b.partySize,
     tables: b.tables,
     requirements: b.requirements,
+    menu: MENUS[slot.meal],
   };
 };
 
@@ -357,6 +380,14 @@ function route(method, url, body) {
 
   if (method === 'GET' && path === '/slots') {
     return json(200, SLOTS.map(toSlotDto));
+  }
+
+  const slotMenu = path.match(/^\/slots\/(\d+)\/menu$/);
+  if (method === 'GET' && slotMenu) {
+    const slot = SLOTS.find((s) => s.slotId === Number(slotMenu[1]));
+    if (!slot) return fail(404, 'NotFoundError', `Slot ${slotMenu[1]} not found`);
+    const { slotId, date, startsAt, endsAt, meal } = slot;
+    return json(200, { slotId, date, startsAt, endsAt, menu: MENUS[meal] });
   }
 
   const seating = path.match(/^\/slots\/(\d+)\/seating$/);

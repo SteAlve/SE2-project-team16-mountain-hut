@@ -3,6 +3,9 @@
  * the lines, folded, and "+ Add a guest's needs" with the guests counted. The line being added or
  * edited is shown in a popup over the dialog (components/GuestNeedsDialog), rendered by the dialog.
  * `needs` is what hooks/useDietaryNeeds returns; `disabled` while the booking is being sent;
+ * Each folded line shows its chips and, under them, its other requests (#151), so all of it can be read without Edit.
+ * `labelledBy` is the id of a heading the page draws itself (New reservation: the numbered step 5, #155): then the
+ * section has no title of its own.
  */
 import removeIcon from '../../assets/dietary/remove.svg';
 import { guests, lineChips } from '../../lib/dietaryNeeds.js';
@@ -10,12 +13,12 @@ import { Button } from '../Button/Button.jsx';
 import { NeedChip } from '../NeedChip/NeedChip.jsx';
 import styles from './DietaryNeeds.module.css';
 
+// "2 of 4 guests". More guests than the party are said by the red alert on top of the dialog (#152), where it is
+// seen without scrolling: the counter only counts.
 function Counter({ counted, partySize, tooMany }) {
-  let status = null;
-  if (tooMany) status = ' · more than your party: remove a line or lower its guests';
-  else if (counted === partySize) status = ' · every guest is counted';
+  const status = !tooMany && counted === partySize ? ' · every guest is counted' : null;
   return (
-    <p className={`${styles.counter} ${tooMany ? styles.over : ''}`} aria-live="polite">
+    <p className={styles.counter} aria-live="polite">
       {counted} of {partySize}
       <span className={styles.wide}> guests</span>
       {status}
@@ -25,13 +28,18 @@ function Counter({ counted, partySize, tooMany }) {
 
 function FoldedLine({ line, number, invalid, disabled, onOpen, onRemove }) {
   const chips = lineChips(line);
+  const request = line.otherRequests.trim();
   return (
     <div className={`${styles.row} ${invalid ? styles.rowInvalid : ''}`}>
       <span className={styles.rowGuests}>{guests(line.guests)}</span>
-      <span className={styles.chips}>
-        {chips.length > 0
-          ? chips.map((chip, i) => <NeedChip key={i} kind={chip.kind} name={chip.name} />)
-          : <span className={styles.nothing}>Nothing chosen yet</span>}
+      <span className={styles.lineNeeds}>
+        {chips.length > 0 && (
+          <span className={styles.chips}>
+            {chips.map((chip, i) => <NeedChip key={i} kind={chip.kind} name={chip.name} />)}
+          </span>
+        )}
+        {request && <span className={styles.request}>Other requests: {request}</span>}
+        {chips.length === 0 && !request && <span className={styles.nothing}>Nothing chosen yet</span>}
       </span>
       <Button variant="ghost" size="small" disabled={disabled} aria-label={`Edit line ${number}`} onClick={onOpen}>
         Edit
@@ -43,7 +51,7 @@ function FoldedLine({ line, number, invalid, disabled, onOpen, onRemove }) {
   );
 }
 
-export function DietaryNeeds({ needs, partySize, disabled }) {
+export function DietaryNeeds({ needs, partySize, disabled, labelledBy }) {
   const { lines, counted, tooMany, errors } = needs;
   const free = Math.max(partySize - counted, 0);
 
@@ -57,11 +65,13 @@ export function DietaryNeeds({ needs, partySize, disabled }) {
   );
 
   return (
-    <section className={styles.needs} aria-labelledby="needs-title">
-      <div className={styles.head}>
-        <h3 id="needs-title" className={styles.title}>Dietary needs and allergies</h3>
-        <span className={styles.optional}>Optional</span>
-      </div>
+    <section className={styles.needs} aria-labelledby={labelledBy ?? 'needs-title'}>
+      {!labelledBy && (
+        <div className={styles.head}>
+          <h3 id="needs-title" className={styles.title}>Dietary needs and allergies</h3>
+          <span className={styles.optional}>Optional</span>
+        </div>
+      )}
       <p className={styles.help}>
         <span className={styles.wide}>
           Add the needs of the guests who have any. Guests with exactly the same needs share one line:

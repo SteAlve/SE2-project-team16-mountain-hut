@@ -3,6 +3,7 @@
  * how many guests, the Diet cards, the Allergies cards, the Other fields and Other requests.
  * `line` is a line of lib/dietaryNeeds.js; `maxGuests` is the top of the Guests stepper.
  * `errors` is lineErrors(line) once Confirm checked it, otherwise {}.
+ * The texts take at most their limit, with a counter under them, as the menu editor.
  */
 import { useEffect, useId, useRef } from 'react';
 import eggs from '../../assets/dietary/eggs.svg';
@@ -18,7 +19,7 @@ import shellfish from '../../assets/dietary/shellfish.svg';
 import treeNuts from '../../assets/dietary/tree-nuts.svg';
 import vegan from '../../assets/dietary/vegan.svg';
 import vegetarian from '../../assets/dietary/vegetarian.svg';
-import { ALLERGIES, DIETS, guests, OTHER } from '../../lib/dietaryNeeds.js';
+import { ALLERGIES, DIETS, guests, MAX_OTHER_LENGTH, MAX_REQUESTS_LENGTH, OTHER } from '../../lib/dietaryNeeds.js';
 import { NeedCard } from '../NeedCard/NeedCard.jsx';
 import { PeopleStepper } from '../PeopleStepper/PeopleStepper.jsx';
 import { TextField } from '../TextField/TextField.jsx';
@@ -107,6 +108,7 @@ export function GuestNeedsEditor({
           placeholder="e.g. halal, kosher"
           helper="Up to 100 characters."
           error={errors.otherDiet}
+          maxLength={MAX_OTHER_LENGTH}
           value={line.otherDiet}
           disabled={disabled}
           onChange={text('otherDiet')}
@@ -137,6 +139,7 @@ export function GuestNeedsEditor({
           placeholder="e.g. sesame, celery, mustard"
           helper="Up to 100 characters."
           error={errors.otherAllergy}
+          maxLength={MAX_OTHER_LENGTH}
           value={line.otherAllergy}
           disabled={disabled}
           onChange={text('otherAllergy')}
@@ -152,6 +155,7 @@ export function GuestNeedsEditor({
         placeholder="e.g. no spicy food, a small portion"
         helper="Up to 300 characters."
         error={errors.otherRequests}
+        maxLength={MAX_REQUESTS_LENGTH}
         value={line.otherRequests}
         disabled={disabled}
         onChange={text('otherRequests')}

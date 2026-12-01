@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeHike, splitLocalDateTime } from '../../src/domain/hike.js';
+import { describeActiveHike, describeHike, splitLocalDateTime } from '../../src/domain/hike.js';
 
 describe('hike domain helpers', () => {
   it('splits a local date and time', () => {
@@ -28,5 +28,26 @@ describe('hike domain helpers', () => {
       departureAt: departureAt.toISOString(),
       returnAt: returnAt.toISOString(),
     });
+  });
+
+  it('describes an active hike with its hiker, without the raw hiker columns (MH-21)', () => {
+    const hike = {
+      id: 12,
+      start: null,
+      destination: 'Passo Alpe Lunga',
+      route: 'Via the lake',
+      passagePoints: [],
+      departureAt: new Date('2090-07-18T05:30:00.000Z'),
+      returnAt: new Date('2090-07-18T15:00:00.000Z'),
+      hikerId: 7,
+      firstName: 'Anna',
+      lastName: 'Rossi',
+    };
+
+    const active = describeActiveHike(hike, (instant) => instant.toISOString());
+    expect(active).toMatchObject({ id: 12, departureAt: '2090-07-18T05:30:00.000Z' });
+    expect(active.hiker).toEqual({ id: 7, firstName: 'Anna', lastName: 'Rossi' });
+    expect(active).not.toHaveProperty('hikerId');
+    expect(active).not.toHaveProperty('firstName');
   });
 });

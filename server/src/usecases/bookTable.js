@@ -1,6 +1,6 @@
 /**
  * Use case: book a table (createBooking) and tell the hiker by email (MH-03), with the dietary needs
- * just saved (MH-05).
+ * just saved (MH-05) and the menu of the time (MH-11).
  *
  * It wraps any use case that books: createBooking, when a hiker books for themselves, and
  * createStaffBooking, when the staff books for a hiker (MH-07). A temporary hiker has no email, so

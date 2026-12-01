@@ -22,12 +22,14 @@ export const rejectUnknownFields = (object, allowed, where = '') => {
   if (unknown !== undefined) throw new ValidationError(`Unknown field${where}: ${unknown}`);
 };
 
-// A text of the body that cannot be missing or blank, without the spaces around it.
+// A text of the body that cannot be missing or blank, without the spaces around it. It must be on
+// one line: a line break could forge lines in a log (SonarQube S5145, log injection).
 export const requireText = (body, field) => {
   const value = body[field];
   if (typeof value !== 'string' || value.trim() === '') {
     throw new ValidationError(`${field} is required`);
   }
+  if (/[\r\n]/.test(value)) throw new ValidationError(`${field} must be on one line`);
   return value.trim();
 };
 
