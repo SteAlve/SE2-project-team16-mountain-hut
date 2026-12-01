@@ -97,15 +97,42 @@
   list-style: none;
 }
 
+/* +N: a button that shows all the needs on the card (#154); Show less folds them again. */
 .more {
   display: inline-block;
   padding: 2px 8px;
   border: 1px solid var(--ink);
   border-radius: 6px;
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  line-height: inherit;
   color: var(--ink);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--mist);
+}
+
+.less {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.more:focus-visible,
+.less:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
 }
 
 .line {
