@@ -22,7 +22,13 @@ test('the confirmation says how many slots of the copied period replace the old 
     replaceLine(first, source),
     'has 2 slots and no bookings. They will be deleted and replaced by the 5 slots of Mon 30 Nov – Sun 6 Dec.',
   );
-  assert.equal(replaceLine(third, { ...source, slotCount: 1 }).includes('replaced by the 1 slot of'), true);
+});
+
+test('the confirmation of a single slot says "It" and "1 slot"', () => {
+  assert.equal(
+    replaceLine(third, { ...source, slotCount: 1 }),
+    'has 1 slot and no bookings. It will be deleted and replaced by the 1 slot of Mon 30 Nov – Sun 6 Dec.',
+  );
 });
 
 test('the notice after the copy lists the periods it went to', () => {

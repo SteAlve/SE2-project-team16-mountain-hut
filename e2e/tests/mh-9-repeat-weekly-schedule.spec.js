@@ -326,8 +326,10 @@ test.describe('MH-09 Repeat a weekly schedule', () => {
     await openSlots(page);
     await selectSource(page);
     // Nothing to copy: Copy this week is off on the week line, with the reason beside it (#185).
-    await expect(page.getByRole('button', { name: 'Copy this week', exact: true })).toBeDisabled();
+    const copy = page.getByRole('button', { name: 'Copy this week', exact: true });
+    await expect(copy).toBeDisabled();
     await expect(page.getByText('No slots this week', { exact: true })).toBeVisible();
+    await expect(copy).toHaveAccessibleDescription('No slots this week');
     const response = await page.request.post('/api/staff/slots/copy-week', {
       data: {
         sourceStart: fixture.sourceStart,
@@ -335,6 +337,12 @@ test.describe('MH-09 Repeat a weekly schedule', () => {
       },
     });
     await expectApiErrorCode(response, 'EMPTY_SOURCE_WEEK');
+
+    // A colleague adds slots to the period meanwhile: choosing the day again reads them, and the button is on.
+    await createSourceSchedule();
+    await selectSource(page);
+    await expect(copy).toBeEnabled();
+    await expect(page.getByText('No slots this week', { exact: true })).toHaveCount(0);
   });
 
   test('replaces a destination with only cancelled bookings and deletes them', async ({ page }) => {

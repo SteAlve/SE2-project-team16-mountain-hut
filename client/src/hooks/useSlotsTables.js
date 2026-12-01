@@ -6,7 +6,8 @@
  *   days                     [{ date, hasSlots }] the day strip, from today; hasSlots is undefined
  *                            while loading. Every day can be picked
  *   showMoreDays()           adds the next days to the strip (it has no end)
- *   date, chooseDate(day)    the chosen day, today at start
+ *   date, chooseDate(day)    the chosen day, today at start. Choosing a day whose seven days have no slots, or whose
+ *                            slots are not known (a read failed), reads the slots again
  *   slots                    the StaffSlot of the chosen day, in order of time; null while loading
  *   slotCountBetween(a, b)   how many slots the days from a to b have, or null while they load
  *   totalSeats               the seats of the chosen day
@@ -65,11 +66,9 @@ export function useSlotsTables() {
   const [loaded, setLoaded] = useState(null);
   const [tableSets, setTableSets] = useState([]);
   const [date, setDate] = useState(from);
-  // The days of the strip, and the seven days from the chosen one too: "Copy this week" needs to know whether they
-  // have any slot (MH-09, #185), also when they end after the strip.
-  const stripEnd = dates[dates.length - 1];
-  const periodEnd = nextDays(date, 7)[6];
-  const to = periodEnd > stripEnd ? periodEnd : stripEnd;
+  // The days of the strip and the six after it: from any day of the strip, the seven days of "Copy this week" are
+  // loaded too (MH-09, #185). Only a longer strip reads them again, not the choice of a day.
+  const to = nextDays(start, dayCount + 6)[dayCount + 5];
   const [isPending, setIsPending] = useState(false);
   const [alert, setAlert] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -129,6 +128,10 @@ export function useSlotsTables() {
     setDate(day);
     setAlert(null);
     setNotice(null);
+    // A colleague may have added slots to a period that had none, and a failed read is tried again: then
+    // "No slots this week" is never out of date, also when the same day is chosen again (#185).
+    const count = slotCountBetween(day, nextDays(day, 7)[6]);
+    if (count === null || count === 0) reloadSlots();
   };
 
   // After a slot is saved on `day`: a later day is added to the strip and chosen; a past day is not

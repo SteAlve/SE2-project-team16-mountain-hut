@@ -22,9 +22,9 @@ export const LOCKED_REASON = 'Has bookings, so it cannot be replaced.';
 // On the week line, when the period to copy has no slots: Copy this week is off.
 export const NO_SOURCE_SLOTS = 'No slots this week';
 
-// The confirmation of one period with slots: what is deleted, and what replaces it.
+// The confirmation of one period with slots: what is deleted, and what replaces it. "It" for a single slot.
 export const replaceLine = (period, source) =>
-  `has ${count(period.slotCount, 'slot')} and no bookings. They will be deleted and replaced by the ${count(source.slotCount, 'slot')} of ${periodLabel(source)}.`;
+  `has ${count(period.slotCount, 'slot')} and no bookings. ${period.slotCount === 1 ? 'It' : 'They'} will be deleted and replaced by the ${count(source.slotCount, 'slot')} of ${periodLabel(source)}.`;
 
 // The notice after the copy: the period copied and where.
 export const copiedNotice = (source, periods) =>

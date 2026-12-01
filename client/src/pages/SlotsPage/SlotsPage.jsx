@@ -134,7 +134,8 @@ export function SlotsPage() {
   };
 
   const sourcePeriod = nextDays(date, 7);
-  // A period with no slots has nothing to copy: Copy this week is off (#185). null while its days load.
+  // A period with no slots has nothing to copy: Copy this week is off, with the reason beside it (#185). The count is
+  // null only while the slots of the day are not known either.
   const sourceSlots = page.slotCountBetween(sourcePeriod[0], sourcePeriod[6]);
   const closeCopyWeek = () => {
     copySchedule.reset();
@@ -177,11 +178,12 @@ export function SlotsPage() {
               <strong>{formatDay(sourcePeriod[0])} – {formatDay(sourcePeriod[6])}</strong>
             </div>
             <div className={styles.weekAction}>
-              {sourceSlots === 0 && <span className={styles.noSourceSlots}>{NO_SOURCE_SLOTS}</span>}
+              {sourceSlots === 0 && <span id="no-source-slots" className={styles.noSourceSlots}>{NO_SOURCE_SLOTS}</span>}
               <Button
                 variant="outline"
                 size="small"
-                disabled={slots === null || sourceSlots === null || sourceSlots === 0}
+                disabled={slots === null || sourceSlots === 0}
+                aria-describedby={sourceSlots === 0 ? 'no-source-slots' : undefined}
                 onClick={() => setCopyWeek(true)}
               >
                 Copy this week

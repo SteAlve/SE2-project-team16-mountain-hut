@@ -241,6 +241,9 @@ Run these variants independently:
 1. **Copy this week** is disabled, and "No slots this week" is shown beside it
    (#185), so the dialog cannot be opened and no copy request is submitted.
 2. No destination period is changed.
+3. If slots are added to the period meanwhile (by a colleague) and the employee
+   chooses the day again, the slots are read again: **Copy this week** is
+   enabled and "No slots this week" is gone.
 
 ## Scenario 7: A destination with only cancelled bookings can be replaced
 
