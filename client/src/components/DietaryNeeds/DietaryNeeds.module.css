@@ -97,9 +97,24 @@
   color: var(--ink);
 }
 
-.chips {
+/* The chips and, under them, the other requests of the line (#151). */
+.lineNeeds {
   display: flex;
   flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.request {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--stone);
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 6px;

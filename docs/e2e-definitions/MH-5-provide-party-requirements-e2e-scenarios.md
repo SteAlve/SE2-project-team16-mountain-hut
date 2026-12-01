@@ -305,9 +305,6 @@ set.
 | Nothing chosen | nothing | **Choose a diet or an allergy, or write a request, or remove this line.** |
 | *Other* diet empty | **Other** in **Diet**, **Which diet?** left empty | **Write which diet, or unselect Other.** |
 | *Other* allergy empty | **Other** in **Allergies**, **Which allergy?** left empty | **Write which allergy, or unselect Other.** |
-| *Other* diet too long | **Other** in **Diet**, 101 characters in **Which diet?** | **Too long: at most 100 characters.** |
-| *Other* allergy too long | **Other** in **Allergies**, 101 characters in **Which allergy?** | **Too long: at most 100 characters.** |
-| Request too long | 301 characters in **Anything else the kitchen should know?** | **Too long: at most 300 characters.** |
 
 **Given**
 
@@ -327,8 +324,30 @@ set.
    shown, and the popup stays open: the line is not closed.
 2. No booking request is sent while the line is wrong.
 3. After the correction, **Done** folds the line and the message goes away.
-4. The longest texts allowed (100 characters for an *Other* diet or allergy, 300
-   for the requests) are accepted and fold normally.
+
+### Part A, the length of the texts
+
+The text fields take no more than their limit, as the menu editor, so a text
+that is too long cannot be typed: only the API can receive one (part B).
+
+**Given**
+
+1. A hiker is logged in and has opened **Check your booking** for a party of two.
+
+**When**
+
+1. The hiker selects **+ Add a guest's needs**, chooses **Other** in **Diet** and
+   in **Allergies**, and types 101 characters in **Which diet?** and in
+   **Which allergy?**, and 301 in **Anything else the kitchen should know?**
+2. The hiker selects **Done**.
+
+**Then**
+
+1. **Which diet?** and **Which allergy?** keep the first 100 characters, and the
+   requests the first 300.
+2. The counter under each field says **100 / 100**, **100 / 100** and
+   **300 / 300**.
+3. These longest texts allowed are accepted: **Done** folds the line.
 
 ### Part B: API validation
 

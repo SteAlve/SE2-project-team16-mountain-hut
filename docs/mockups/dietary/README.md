@@ -85,15 +85,15 @@ The same website in a phone browser, as in MH-01. The dialog becomes a sheet fro
 | Help under the title | Add the needs of the guests who have any. Guests with exactly the same needs share one line: set how many they are. Choosing an allergy tells the kitchen to take special care. (On a phone: "Guests with the same needs share one line. An allergy tells the kitchen to take special care.") |
 | No lines | No dietary needs or allergies for this booking. · **+ Add a guest's needs** · 0 of *N* guests |
 | Group labels | DIET · choose all that apply · at most one of Vegetarian, Vegan, Pescatarian / ALLERGIES · choose all that apply / OTHER REQUESTS · optional · not a diet or an allergy |
-| Other requests field | "Anything else the kitchen should know?", placeholder "e.g. no spicy food, a small portion", helper "Up to 300 characters." |
+| Other requests field | "Anything else the kitchen should know?", placeholder "e.g. no spicy food, a small portion", helper "Up to 300 characters.", and on the right the characters used, "*n* / 300", as in the menu editor. The field takes no more than 300 characters. |
 | Popup | **Add a guest's needs** (from *+ Add a guest's needs*) or **Edit a guest's needs** (from *Edit*). "Guests with exactly the same needs share one line: set how many they are." Buttons: *Cancel*, *Done*. |
 | Line title | "1 guest" / "*K* guests", the same in the folded row |
 | Guests stepper | GUESTS · how many guests have exactly these needs, − *K* + |
 | Counter | *K* of *N* guests (the guests of all the lines) |
 | Every guest is counted | Button and *Guests* + disabled, "*N* of *N* guests · every guest is counted" |
-| *Other* allergy chosen | Field "Which allergy?", placeholder "e.g. sesame, celery, mustard", helper "Up to 100 characters." |
-| *Other* diet chosen | Field "Which diet?", placeholder "e.g. halal, kosher", helper "Up to 100 characters." |
-| A text longer than its limit, on Done or Confirm | The field is marked in red: "Too long: at most 100 characters." (*Other*) or "Too long: at most 300 characters." (*Other requests*). Nothing is sent. |
+| *Other* allergy chosen | Field "Which allergy?", placeholder "e.g. sesame, celery, mustard", helper "Up to 100 characters.", "*n* / 100" on the right. The field takes no more than 100 characters. |
+| *Other* diet chosen | Field "Which diet?", placeholder "e.g. halal, kosher", helper "Up to 100 characters.", "*n* / 100" on the right. The field takes no more than 100 characters. |
+| A text longer than its limit | The fields take no more than their limit, so it cannot be typed or pasted. If one still arrives (the server checks it too), the field is marked in red on Done or Confirm: "Too long: at most 100 characters." (*Other*) or "Too long: at most 300 characters." (*Other requests*). Nothing is sent. |
 | *Other* left empty, on Done or Confirm | Under the field, in red: "Write which allergy, or unselect Other." (or "Write which diet, or unselect Other.") Nothing is sent. |
 | A line with no card and no request, on Done or Confirm | The line is marked the same way. Nothing is sent. |
 | Server saved the booking (`201`) | Table booked, with *Dietary needs · K of N guests* and one card per group of guests with the same needs: ×*count*, the chips, the request in quotes. |

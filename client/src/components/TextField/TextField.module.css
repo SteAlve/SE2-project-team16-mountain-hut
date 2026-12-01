@@ -138,6 +138,28 @@
   color: var(--stone);
 }
 
+/* With maxLength: the note on the left and the characters used on the right, as in TextArea and the menu editor. */
+.footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+}
+
+.footer .helper,
+.footer .error {
+  margin: 0;
+}
+
+.counter {
+  margin: 0 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--stone);
+  white-space: nowrap;
+}
+
 .error {
   color: var(--error);
 }
