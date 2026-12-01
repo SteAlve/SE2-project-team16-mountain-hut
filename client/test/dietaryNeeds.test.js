@@ -15,6 +15,7 @@ import {
   sameRequirements,
   toggleAllergy,
   toggleDiet,
+  tooManyGuests,
   toRequirements,
 } from '../src/lib/dietaryNeeds.js';
 
@@ -183,4 +184,12 @@ test('the text-only requests of a booking are listed once each', () => {
     ]),
     ['High chair', 'Small portion'],
   );
+});
+
+test('the alert of too many guests says how many the needs count and how many the party is (#152)', () => {
+  assert.equal(
+    tooManyGuests(4, 1),
+    'The dietary needs are for 4 guests, more than the 1 person of the party. Remove a line or lower its guests.',
+  );
+  assert.equal(tooManyGuests(5, 3).includes('more than the 3 people of the party'), true);
 });

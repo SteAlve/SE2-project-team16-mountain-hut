@@ -36,19 +36,38 @@
   outline-offset: -2px;
 }
 
+/* The number, which can also be typed (#150): a field drawn as the number between − and +. */
 .value {
-  overflow-wrap: anywhere;
-  word-break: break-all;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 64px;
+  box-sizing: content-box;
+  min-width: 40px;
+  max-width: 20ch;
+  margin: 0;
   padding: 0 12px;
   min-height: 50px;
+  border: 0;
   border-right: 1px solid var(--line);
   border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
+  text-align: center;
   color: var(--ink);
+  appearance: none;
+}
+
+.value:focus {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+}
+
+/* Empty or out of range while it is typed: nothing changes until it is a good number. */
+.invalid {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.invalid:focus {
+  outline-color: var(--error);
 }
