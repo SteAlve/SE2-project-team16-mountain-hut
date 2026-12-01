@@ -318,9 +318,27 @@ async function readFormatted(page, meal, sample) {
 }
 
 async function replaceLastLine(page, field, value) {
-  await field.press('Control+End');
-  await field.press('Shift+Home');
+  // The prefilled menu renders its final plain-text line in a separate div.
+  await field.focus();
+  await field.locator(':scope > div:last-child').selectText();
   await page.keyboard.insertText(value);
+}
+
+async function selectDraftLine(field, text) {
+  // The first line typed into the editor can be a text node directly in the field.
+  await field.evaluate((editable, value) => {
+    const walker = document.createTreeWalker(editable, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && node.textContent !== value) node = walker.nextNode();
+    if (!node) throw new Error(`Could not find draft line: ${value}`);
+
+    editable.focus();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selection = document.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }, text);
 }
 
 async function createFormattedDraft(page, editor, sample) {
@@ -339,12 +357,9 @@ async function createFormattedDraft(page, editor, sample) {
   await field.press('Enter');
   await page.keyboard.insertText(sample.second);
   await button(toolbar, 'Up a level (Shift+Tab)').click();
-  await field.press('Control+Home');
-  await field.press('Shift+End');
+  await selectDraftLine(field, sample.title);
   await button(toolbar, 'Bold (Ctrl+B)').click();
-  await field.press('ArrowDown');
-  await field.press('Home');
-  await field.press('Shift+End');
+  await selectDraftLine(field, sample.note);
   await button(toolbar, 'Italic (Ctrl+I)').click();
 }
 
@@ -801,7 +816,7 @@ for (const variant of ['creation', 'edit', 'back from the selector', 'copied dra
       const draft = `Unsaved draft ${f.token}`;
       await field.fill(draft);
       if (variant === 'back from the selector') {
-        await field.press('Control+a');
+        await field.press('ControlOrMeta+a');
         await button(editor.getByRole('toolbar', { name: 'Format of the menu' }), 'Bold (Ctrl+B)').click();
         const picker = await openSelector(page, editor);
         await button(picker, 'Back').click();
