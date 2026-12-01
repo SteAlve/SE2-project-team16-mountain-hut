@@ -4,7 +4,9 @@
  * `BookingBar` is the bar fixed at the bottom of a phone. The page shows both: CSS picks one.
  * `slot` is the chosen slot or null; without it Review booking is disabled. `isPending` is true
  * while the server says where the party would sit. `canBook` is false for the staff: Review booking
- * stays disabled, because only hikers can book.
+ * stays disabled, because only hikers can book. `menu` is the menu of the chosen time (hooks/useSlotMenus.js):
+ * the card shows it whole; the bar shows it, closed, only on Check availability (`searchRange`), because
+ * on Book a table the page has it under the times.
  */
 import { useLayoutEffect, useRef } from 'react';
 import {
@@ -15,13 +17,15 @@ import {
   toDay,
 } from '../../lib/bookingDates.js';
 import { Button } from '../Button/Button.jsx';
+import { BookingMenu } from '../BookingMenu/BookingMenu.jsx';
+import { MenuCard } from '../MenuCard/MenuCard.jsx';
 import { AvailabilityAnswer } from '../AvailabilityAnswer/AvailabilityAnswer.jsx';
 import { TrailBlaze } from '../TrailBlaze/TrailBlaze.jsx';
 import styles from './BookingSummary.module.css';
 
 const dayLabel = (date, now) => (date === toDay(now) ? `Today, ${formatDay(date)}` : formatDay(date));
 
-export function BookingSummary({ date, slot, partySize, now, isPending, canBook = true, onReview, availability, isAvailable = true, searchRange }) {
+export function BookingSummary({ date, slot, partySize, now, isPending, canBook = true, onReview, availability, isAvailable = true, searchRange, menu }) {
   return (
     <aside className={styles.card} aria-label="Your booking">
       <h2 className={styles.title}>Your booking</h2>
@@ -46,6 +50,7 @@ export function BookingSummary({ date, slot, partySize, now, isPending, canBook 
         </div>}
       </dl>
 
+      {slot && <MenuCard menu={menu} bookable={canBook && slot.bookable} />}
       <AvailabilityAnswer answer={availability} partySize={partySize} />
       {canBook && slot && !searchRange && (
         <p className={styles.note}>
@@ -65,7 +70,7 @@ export function BookingSummary({ date, slot, partySize, now, isPending, canBook 
   );
 }
 
-export function BookingBar({ date, slot, partySize, now, isPending, canBook = true, onReview, availability, isAvailable = true, searchRange }) {
+export function BookingBar({ date, slot, partySize, now, isPending, canBook = true, onReview, availability, isAvailable = true, searchRange, menu }) {
   const barRef = useRef(null);
   useLayoutEffect(() => {
     const bar = barRef.current;
@@ -99,6 +104,7 @@ export function BookingBar({ date, slot, partySize, now, isPending, canBook = tr
               : 'choose a time'}
         </span>
       </div>
+      {slot && searchRange && <BookingMenu key={slot.slotId} menu={menu} bookable={canBook && slot.bookable} />}
       <AvailabilityAnswer answer={availability} partySize={partySize} />
       <Button block disabled={!canBook || !slot || !isAvailable || isPending} onClick={onReview}>
         {isPending ? 'Checking…' : 'Review booking'}

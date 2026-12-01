@@ -8,8 +8,25 @@ import dotDisabled from '../../assets/booking/seat-dot-disabled.svg';
 import { formatTimeRange } from '../../lib/bookingDates.js';
 import styles from './TimeSlot.module.css';
 
+// The time and what its seats say, also on the cards with the menu (TimeSlotWithMenu).
+export function TimeSlotText({ slot: { startsAt, endsAt, bookable, label } }) {
+  return (
+    <>
+      <span className={styles.time}>{formatTimeRange(startsAt, endsAt)}</span>
+      <span className={styles.info}>
+        {bookable ? (
+          <img src={dot} alt="" width="8" height="8" />
+        ) : (
+          <img src={dotDisabled} alt="" width="6" height="6" />
+        )}
+        {label}
+      </span>
+    </>
+  );
+}
+
 export function TimeSlot({ slot, selected, onSelect, allowUnavailable = false }) {
-  const { startsAt, endsAt, bookable, label } = slot;
+  const { bookable } = slot;
   const state = selected ? styles.selected : bookable ? '' : styles.disabled;
   return (
     <button
@@ -20,15 +37,7 @@ export function TimeSlot({ slot, selected, onSelect, allowUnavailable = false })
       className={`${styles.slot} ${state}`}
       onClick={onSelect}
     >
-      <span className={styles.time}>{formatTimeRange(startsAt, endsAt)}</span>
-      <span className={styles.info}>
-        {bookable ? (
-          <img src={dot} alt="" width="8" height="8" />
-        ) : (
-          <img src={dotDisabled} alt="" width="6" height="6" />
-        )}
-        {label}
-      </span>
+      <TimeSlotText slot={slot} />
       {selected && <img src={checkIcon} alt="" width="24" height="24" className={styles.check} />}
     </button>
   );

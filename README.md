@@ -93,7 +93,7 @@ Run these commands in `server`. They use the database of `DATABASE_URL`:
 |---|---|
 | `npm run db:create` | Creates the empty database, if it does not exist. The user of the URL needs the permission to create databases. |
 | `npm run db:migrate` | Applies the migrations not applied yet. Safe to run again. |
-| `npm run db:seed` | Creates the demo accounts ([listed in the Docker demo guide](docs/docker-demo.md#demo-accounts)), the demo tables and the demo slots. Safe to run again. |
+| `npm run db:seed` | Creates the demo accounts ([listed in the Docker demo guide](docs/docker-demo.md#demo-accounts)), the demo tables and the demo slots, most of them with a menu. Safe to run again. |
 | `npm run db:drop` | Deletes every table and all the data, and leaves the database empty. It refuses to run when `NODE_ENV` is `production`. |
 | `npm run db:reset` | `db:drop` and then `db:migrate`: the tables are created again from the migrations. Run `db:seed` after it. |
 

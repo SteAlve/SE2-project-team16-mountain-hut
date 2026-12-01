@@ -1,0 +1,69 @@
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--line);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.arrow {
+  margin-left: 8px;
+  font-size: 10px;
+}
+
+.words,
+.other {
+  margin: 0;
+  font-size: 14px;
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.other {
+  font-style: italic;
+  color: var(--stone);
+}
+
+/* The bar it sits in is fixed at the bottom of the screen: a long menu scrolls inside it. */
+.area {
+  max-height: min(160px, 25dvh);
+  overflow-y: auto;
+}
+
+/* Always visible, so a long menu is seen to scroll. */
+.area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.area::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: #9eaba3;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .area {
+    scrollbar-width: thin;
+    scrollbar-color: #9eaba3 transparent;
+  }
+}

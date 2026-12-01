@@ -1,0 +1,64 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mist);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.area {
+  height: 160px;
+  padding-right: 16px;
+  overflow-y: auto;
+}
+
+/* Always visible, so a long menu is seen to scroll. */
+.area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.area::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: #9eaba3;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .area {
+    scrollbar-width: thin;
+    scrollbar-color: #9eaba3 transparent;
+  }
+}
+
+.area:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.other {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--stone);
+}
+
+@media (max-width: 991.98px) {
+  .card {
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--snow);
+  }
+}

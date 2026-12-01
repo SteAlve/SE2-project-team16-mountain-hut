@@ -4,12 +4,14 @@ import * as bookings from '../src/dao/bookings.js';
 import {
   demoSlots,
   DEMO_HIKERS,
+  DEMO_MENUS,
   DEMO_STAFF,
   DEMO_TABLE_LAYOUTS,
   seedHikers,
   seedSlots,
   seedStaff,
 } from '../scripts/seed.js';
+import { normalizeMenu } from '../src/domain/menu.js';
 import { createHiker } from './helpers/bookingFixtures.js';
 
 const TODAY = '2090-01-10';
@@ -126,5 +128,40 @@ describe('seedSlots', () => {
     } finally {
       await run('DELETE FROM slot WHERE id = $1', [staffSlot.id]);
     }
+  });
+});
+
+describe('the menus of the demo slots', () => {
+  const menuOf = async ({ serviceDate, startsAt }) =>
+    (await get('SELECT menu FROM slot WHERE service_date = $1 AND starts_at = $2', [serviceDate, startsAt])).menu;
+  const withMenu = () => demoSlots(TODAY).find((slot) => slot.menu !== null);
+
+  it('follow the rules of a menu written by the staff', () => {
+    for (const menu of Object.values(DEMO_MENUS).flat().filter(Boolean)) expect(normalizeMenu(menu)).toBe(menu);
+  });
+
+  it('are written once, and some slots are left with none', async () => {
+    const first = await seedSlots(TODAY);
+    for (const slot of demoSlots(TODAY)) expect(await menuOf(slot)).toBe(slot.menu);
+    const written = demoSlots(TODAY).filter((slot) => slot.menu !== null).length;
+    expect(first.menusSeeded).toBe(written);
+    expect(written).toBeLessThan(demoSlots(TODAY).length);
+
+    expect((await seedSlots(TODAY)).menusSeeded).toBe(0);
+  });
+
+  it('do not replace a menu written by the staff', async () => {
+    await seedSlots(TODAY);
+    const { serviceDate, startsAt } = withMenu();
+    await run('UPDATE slot SET menu = $3 WHERE service_date = $1 AND starts_at = $2', [serviceDate, startsAt, 'Staff menu']);
+    await seedSlots(TODAY);
+    expect(await menuOf({ serviceDate, startsAt })).toBe('Staff menu');
+  });
+
+  it('do not depend on the day the seed runs', () => {
+    const menus = new Map(demoSlots(TODAY).map((slot) => [`${slot.serviceDate} ${slot.startsAt}`, slot.menu]));
+    const common = demoSlots('2090-01-11').filter((slot) => menus.has(`${slot.serviceDate} ${slot.startsAt}`));
+    expect(common.length).toBeGreaterThan(0);
+    for (const slot of common) expect(slot.menu).toBe(menus.get(`${slot.serviceDate} ${slot.startsAt}`));
   });
 });
