@@ -76,10 +76,12 @@ export const getStaffSeating = (slotId, partySize) =>
 // { id, date, slotId, partySize, tables }. Rejects with ApiError 404 (no such slot or hiker),
 // 409 code NO_SEATS or TABLES_CHANGED (as POST /api/bookings), 422 (the slot has started, or the
 // hiker already has a booking for it).
-export const createStaffBooking = ({ hikerId, slotId, partySize, tables }) =>
+// `requirements` are the dietary needs of the party, one per guest who has any, as in POST /api/bookings (MH-05,
+// #155); [] when nobody has any.
+export const createStaffBooking = ({ hikerId, slotId, partySize, tables, requirements = [] }) =>
   request('/staff/bookings', {
     method: 'POST',
-    body: JSON.stringify({ hikerId, slotId, partySize, tables }),
+    body: JSON.stringify({ hikerId, slotId, partySize, tables, requirements }),
   });
 
 // The menus of the slots (MH-10). A menu is text with **bold**, *italic*, "- " items and "  - " sub-items.

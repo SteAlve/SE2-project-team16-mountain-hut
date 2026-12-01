@@ -3,12 +3,14 @@
  * people and the tables the server chose. For a hiker account added on the page (`newAccount`), a
  * blue note says where the password was sent. On a phone the details are one line.
  * `saved` is { hiker, date, slot: { startsAt, endsAt }, partySize, tables: [{ tableNumber, seats }],
- * newAccount }. Done calls `onDone`; "+ New reservation" and Esc call `onNew`.
+ * requirements, newAccount }. The dietary needs saved with it, when there are any, are shown as in the confirmation
+ * of the hiker (BookedNeeds, #155). Done calls `onDone`; "+ New reservation" and Esc call `onNew`.
  */
 import { formatDay, formatTime, formatTimeRange, toDay } from '../../lib/bookingDates.js';
 import { hikerName } from '../../lib/hikers.js';
 import { dayLabel, onDay } from '../../lib/staffSlots.js';
 import { Alert } from '../Alert/Alert.jsx';
+import { BookedNeeds } from '../BookedNeeds/BookedNeeds.jsx';
 import { Button } from '../Button/Button.jsx';
 import { Modal } from '../Modal/Modal.jsx';
 import { TableChips } from '../TableChips/TableChips.jsx';
@@ -78,6 +80,8 @@ export function ReservationSavedDialog({ saved, now, onNew, onDone }) {
           </dd>
         </div>
       </dl>
+
+      {saved.requirements?.length > 0 && <BookedNeeds requirements={saved.requirements} partySize={partySize} />}
 
       {newAccount && hiker.email && (
         <Alert variant="info">

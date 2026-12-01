@@ -50,6 +50,21 @@
   color: var(--stone);
 }
 
+/* The badge of step 5, which can be left empty (#155): as "Start from a popular hike" of Register a hike. */
+.optional {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--moss-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--stone);
+}
+
 .step {
   display: flex;
   flex-direction: column;
