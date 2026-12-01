@@ -25,3 +25,12 @@ describe('API app errors', () => {
     });
   });
 });
+
+describe('API app headers', () => {
+  // The answers do not say which framework runs the server (SonarQube S5689).
+  it('does not send the X-Powered-By header', async () => {
+    const response = await request(app).get('/api/does-not-exist');
+
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+});
