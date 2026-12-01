@@ -120,6 +120,7 @@ export function BookTablePage() {
         <main className={styles.done}>
           <BookingTicket
             booking={book.booking}
+            menu={menuOf(book.booking.slot.slotId)}
             firstName={user?.firstName}
             onHome={() => navigate('/')}
             onBookAnother={bookAnother}
@@ -255,6 +256,7 @@ export function BookTablePage() {
         slot={slot}
         partySize={partySize}
         tables={book.tables}
+        menu={slotMenu}
         needs={needs}
         partyHeading={isSearch && book.tables ? seatsAtTables(book.tables) : undefined}
         notice={book.reviewNotice}

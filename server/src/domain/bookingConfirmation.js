@@ -9,9 +9,11 @@
  * What it contains comes from the product owner (issue #24 and MH-03): the reference, the date and
  * time, the party size, the name and the party requirements (MH-05). Table numbers are left out on
  * purpose. Guests with exactly the same needs are shown once, with how many they are, as on the
- * Table booked screen.
+ * Table booked screen. The menu of the time (MH-11) follows, formatted as on the pages, when the hut has
+ * written it: it is the one of the moment of the email, so a note says where the latest one is.
  */
 import { day, moment } from './emailLayout.js';
+import { menuLines, parseMenu } from './menuText.js';
 import { toHourMinute } from './time.js';
 
 const PINE = '#1d4a3a';
@@ -106,11 +108,45 @@ const needsHtml = (groups) => {
               </table>`;
 };
 
+const MENU_NOTE = 'The menu can still change: the latest one is in My bookings.';
+
+const menuText = (menu) => (menu ? ['', 'Menu:', ...menuLines(menu), '', MENU_NOTE] : []);
+
+// Email apps do not draw lists all in the same way: the marks are text, in a column of their own.
+const BULLETS = { item: '&bull;', sub: '&#9702;' };
+const BULLET_STYLE = { item: 'padding:0 8px 6px 0;', sub: 'padding:0 8px 6px 18px;' };
+
+const runsHtml = (runs) => runs.map(({ text, bold, italic }) => {
+  let html = escapeHtml(text);
+  if (italic) html = `<em>${html}</em>`;
+  if (bold) html = `<strong>${html}</strong>`;
+  return html;
+}).join('');
+
+const menuRow = ({ kind, runs }) => {
+  const text = `${FONT}color:${INK};font-size:14px;line-height:20px;`;
+  if (kind === 'blank') return `
+                <tr><td height="8" style="font-size:0;line-height:0;">&nbsp;</td></tr>`;
+  if (kind === 'line') return `
+                <tr><td style="${text}padding:0 0 6px;">${runsHtml(runs)}</td></tr>`;
+  return `
+                <tr><td><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+                  <td valign="top" style="${FONT}color:${STONE};font-size:14px;line-height:20px;${BULLET_STYLE[kind]}">${BULLETS[kind]}</td>
+                  <td style="${text}padding:0 0 6px;">${runsHtml(runs)}</td>
+                </tr></table></td></tr>`;
+};
+
+const menuHtml = (menu) => (menu ? `
+              <h2 style="${FONT}margin:24px 0 8px;color:${INK};font-size:16px;">Menu</h2>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};"><tr><td height="10" style="font-size:0;line-height:0;">&nbsp;</td></tr>${parseMenu(menu).map(menuRow).join('')}
+              </table>
+              <p style="${FONT}margin:4px 0 0;color:${STONE};font-size:13px;line-height:20px;">${MENU_NOTE}</p>` : '');
+
 const blazeBar = (color) => `<td width="28" height="6" style="background:${color};font-size:0;line-height:0;">&nbsp;</td>`;
 
 const SEE_YOU = 'See you at the hut!';
 
-const toHtml = ({ title, intro, rows, needs, end = SEE_YOU }) => `<!doctype html>
+const toHtml = ({ title, intro, rows, needs, menu = null, end = SEE_YOU }) => `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"></head>
 <body style="margin:0;padding:0;background:${MIST};">
@@ -133,7 +169,7 @@ const toHtml = ({ title, intro, rows, needs, end = SEE_YOU }) => `<!doctype html
               <p style="${FONT}margin:0 0 24px;color:${STONE};font-size:15px;line-height:22px;">${intro}</p>
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 ${rows.map(([label, value]) => row(label, value)).join('')}
-              </table>${needsHtml(needs)}
+              </table>${needsHtml(needs)}${menuHtml(menu)}
               <p style="${FONT}margin:24px 0 0;color:${INK};font-size:15px;">${end}</p>
             </td>
           </tr>
@@ -144,7 +180,7 @@ const toHtml = ({ title, intro, rows, needs, end = SEE_YOU }) => `<!doctype html
 </body>
 </html>`;
 
-// The parts both emails share: the rows of the booking and the dietary needs.
+// The parts the emails share: the rows of the booking and the dietary needs.
 const bookingParts = ({ bookingId, firstName, lastName, date, startsAt, endsAt, partySize, requirements = [] }) => {
   const name = `${firstName} ${lastName}`;
   const ref = reference(bookingId);
@@ -163,31 +199,33 @@ const bookingParts = ({ bookingId, firstName, lastName, date, startsAt, endsAt, 
   };
 };
 
-const toText = ({ hello, lead, rows, needs, end = SEE_YOU }) => [
+const toText = ({ hello, lead, rows, needs, menu = null, end = SEE_YOU }) => [
   hello,
   '',
   lead,
   '',
   ...rows.map(([label, value]) => `${label}: ${value}`),
   ...(needs.length ? ['', 'Dietary needs:', ...needsText(needs)] : []),
+  ...menuText(menu),
   '',
   end,
 ].join('\n');
 
 const htmlRows = (rows) => rows.map(([label, value]) => [label, escapeHtml(String(value))]);
 
-export const bookingConfirmationEmail = ({ email, ...booking }) => {
+export const bookingConfirmationEmail = ({ email, menu = null, ...booking }) => {
   const { name, ref, needs, rows } = bookingParts(booking);
 
   return {
     to: email,
     subject: `Your table is booked (${ref})`,
-    text: toText({ hello: `Hello ${name},`, lead: 'Your table is booked. These are the details:', rows, needs }),
+    text: toText({ hello: `Hello ${name},`, lead: 'Your table is booked. These are the details:', rows, needs, menu }),
     html: toHtml({
       title: 'Your table is booked',
       intro: `Hello ${escapeHtml(name)}, here are the details of your booking.`,
       rows: htmlRows(rows),
       needs,
+      menu,
     }),
   };
 };
@@ -197,7 +235,7 @@ export const bookingConfirmationEmail = ({ email, ...booking }) => {
  * clearly that the booking changed, when, and that these details replace the ones of the earlier
  * emails with the same reference. changedAt is the local time of the hut: 'YYYY-MM-DDTHH:MM'.
  */
-export const bookingChangedEmail = ({ email, changedAt, ...booking }) => {
+export const bookingChangedEmail = ({ email, changedAt, menu = null, ...booking }) => {
   const { name, ref, needs, rows } = bookingParts(booking);
   const changedRows = [...rows, ['Changed on', moment(changedAt)]];
   const replaces = `These details replace the ones of the earlier emails for booking ${ref}.`;
@@ -210,19 +248,21 @@ export const bookingChangedEmail = ({ email, changedAt, ...booking }) => {
       lead: `Your booking has changed. ${replaces} The new details:`,
       rows: changedRows,
       needs,
+      menu,
     }),
     html: toHtml({
       title: 'Your booking has changed',
       intro: `Hello ${escapeHtml(name)}, here are the new details of your booking. ${replaces}`,
       rows: htmlRows(changedRows),
       needs,
+      menu,
     }),
   };
 };
 
 /**
  * The email after a hiker cancelled a booking (MH-08): the details of the booking that was
- * cancelled and when. It has no dietary needs: the booking no longer exists. cancelledAt is the local
+ * cancelled and when. It has no dietary needs and no menu: the booking no longer exists. cancelledAt is the local
  * time of the hut: 'YYYY-MM-DDTHH:MM'.
  */
 export const bookingCancelledEmail = ({ email, cancelledAt, ...booking }) => {

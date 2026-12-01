@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Mountain Hut API",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "description": "API endpoints for authentication (with the password reset by email), defining the tables of each slot, repeating a weekly schedule, checking meal-slot availability, booking a table, changing and cancelling a booking, registering a hike, the reservations that the staff makes for a hiker, and the menu of each slot. Authentication uses a server-side session identified by the `sid` cookie. An id that does not exist, in the path or in the body, is a 404; a rule of the hut that is not met is a 422; a request that conflicts with what is stored is a 409. A hiker whose account was created by the staff has `mustChangePassword` true until the first password is changed or reset: meanwhile only `GET /api/auth/me`, `POST /api/auth/change-password` and `POST /api/auth/logout` work for them, and any other request is a 403 with the `code` `PASSWORD_CHANGE_REQUIRED`."
   },
   "paths": {
@@ -631,7 +631,7 @@
     "/api/bookings": {
       "post": {
         "summary": "Book the tables of the preview",
-        "description": "Creates a booking for an authenticated hiker on the tables of the seating preview (`GET /api/slots/{slotId}/seating`). The slot identifies the day and the time of the meal, so the body carries no date. The server works out again where the party would sit now and books the request only if it is exactly that: the same tables with the same seats. Otherwise it answers 409 and books nothing, so a hiker never gets other tables than the ones shown. The `code` of the 409 says why: `NO_SEATS` (choose another slot) or `TABLES_CHANGED` (ask for a new preview). The slot must be at least two hours away (exactly two hours is still allowed; the time of the slot is the local time of the hut). A hiker can have one booking per slot. The body can also carry the dietary needs and allergies of the guests (MH-05): one line per guest, with diets and allergies of the preset lists, an other diet and an other allergy in words, and other requests for the kitchen. They are saved with the booking, in the same transaction. The response says which tables the party got, which are the ones sent, and the saved needs, each with its allergy flag. After the booking is saved, the hiker receives a confirmation email; if the email fails, the booking still stands and the response is the same.",
+        "description": "Creates a booking for an authenticated hiker on the tables of the seating preview (`GET /api/slots/{slotId}/seating`). The slot identifies the day and the time of the meal, so the body carries no date. The server works out again where the party would sit now and books the request only if it is exactly that: the same tables with the same seats. Otherwise it answers 409 and books nothing, so a hiker never gets other tables than the ones shown. The `code` of the 409 says why: `NO_SEATS` (choose another slot) or `TABLES_CHANGED` (ask for a new preview). The slot must be at least two hours away (exactly two hours is still allowed; the time of the slot is the local time of the hut). A hiker can have one booking per slot. The body can also carry the dietary needs and allergies of the guests (MH-05): one line per guest, with diets and allergies of the preset lists, an other diet and an other allergy in words, and other requests for the kitchen. They are saved with the booking, in the same transaction. The response says which tables the party got, which are the ones sent, and the saved needs, each with its allergy flag. After the booking is saved, the hiker receives a confirmation email (with the dietary needs and, when the slot has one, its menu); if the email fails, the booking still stands and the response is the same.",
         "operationId": "createBooking",
         "security": [
           {
@@ -887,7 +887,7 @@
           "Bookings"
         ],
         "summary": "List my bookings",
-        "description": "The bookings of the logged-in hiker from today on (today of the hut, so today's meals are listed even when they have started), in order of day and time. Cancelled bookings are not listed. Each booking says if it can still be changed (`canChange`) and until when (`changeableUntil`): changes close 48 hours before the meal starts, with the exact deadline included (product owner, [issue #43](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/43)).",
+        "description": "The bookings of the logged-in hiker from today on (today of the hut, so today's meals are listed even when they have started), in order of day and time. Cancelled bookings are not listed. Each booking says if it can still be changed (`canChange`) and until when (`changeableUntil`): changes close 48 hours before the meal starts, with the exact deadline included (product owner, [issue #43](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/43)). Each booking comes with the `menu` of its slot, or null when it has none yet (MH-11): when the hut changes the menu, the next list has the new one.",
         "operationId": "listMyBookings",
         "security": [
           {
@@ -941,6 +941,7 @@
                         "hasAllergies": false
                       }
                     ],
+                    "menu": "**Lunch**\n- Barley soup with speck\n- Polenta with venison stew",
                     "canChange": true,
                     "changeableUntil": "2026-11-12T13:00"
                   }
@@ -999,7 +1000,7 @@
           "Bookings"
         ],
         "summary": "Change a booking",
-        "description": "Changes the slot, the party size, the dietary needs of a booking, or some of them (MH-06). Only the hiker who made the booking can change it, when at least 48 hours remain before the booked meal starts. When moving to another slot, both the original and destination slots must start at least 48 hours after the change request; exactly 48 hours is allowed in both checks (product owner, [issue #43](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/43)). A new slot or party size is seated again like a new booking in that slot (product owner, issue #38): the seats of the booking count as free, so it can keep or reuse them, and the server chooses the tables. There is no preview: the change succeeds, or it is refused and nothing changes. A change of the dietary needs only does not check the seats and keeps the tables. After the change, the hiker receives an email \"Your booking has changed\" with the same booking reference, the new details and the moment of the change; it says that it replaces the earlier emails of that booking. If the email fails, the change still stands.",
+        "description": "Changes the slot, the party size, the dietary needs of a booking, or some of them (MH-06). Only the hiker who made the booking can change it, when at least 48 hours remain before the booked meal starts. When moving to another slot, both the original and destination slots must start at least 48 hours after the change request; exactly 48 hours is allowed in both checks (product owner, [issue #43](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/43)). A new slot or party size is seated again like a new booking in that slot (product owner, issue #38): the seats of the booking count as free, so it can keep or reuse them, and the server chooses the tables. There is no preview: the change succeeds, or it is refused and nothing changes. A change of the dietary needs only does not check the seats and keeps the tables. After the change, the hiker receives an email \"Your booking has changed\" with the same booking reference, the new details, the menu of the slot when it has one, and the moment of the change; it says that it replaces the earlier emails of that booking. If the email fails, the change still stands.",
         "operationId": "changeBooking",
         "security": [
           {
@@ -1099,7 +1100,8 @@
                       "otherRequests": "High chair",
                       "hasAllergies": false
                     }
-                  ]
+                  ],
+                  "menu": "**Lunch**\n- Barley soup with speck\n- Polenta with venison stew"
                 }
               }
             }
@@ -1806,7 +1808,7 @@
           "Slots"
         ],
         "summary": "The menu of a slot",
-        "description": "The menu of one slot, as hikers see it on Book a table, Check availability and My bookings (MH-10, MH-11). Public: no login needed. `menu` is null when the slot has no menu yet; the slot can still be booked.",
+        "description": "The menu of one slot, as hikers see it on Book a table and Check availability (MH-10, MH-11). My bookings gets it with each booking (`GET /api/bookings`). Public: no login needed. `menu` is null when the slot has no menu yet; the slot can still be booked.",
         "operationId": "getSlotMenu",
         "parameters": [
           {
@@ -5194,7 +5196,8 @@
           "endsAt",
           "partySize",
           "tables",
-          "requirements"
+          "requirements",
+          "menu"
         ],
         "description": "A booking of the logged-in hiker (MH-06). `canChange` and `changeableUntil` are in the list of `GET /api/bookings`, not in the answer of a change.",
         "properties": {
@@ -5243,6 +5246,12 @@
               "$ref": "#/components/schemas/Requirement"
             },
             "description": "The dietary needs, one line per guest who has any."
+          },
+          "menu": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "The menu of the slot (MH-11), as in `SlotMenu`, or null when it has none yet. Show it escaped (never as HTML)."
           },
           "canChange": {
             "type": "boolean",

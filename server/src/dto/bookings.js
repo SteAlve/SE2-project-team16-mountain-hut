@@ -175,9 +175,9 @@ export const toBookingDto = ({ id, date, slotId, partySize, tables, requirements
   requirements: toRequirementsDto(requirements),
 });
 
-// A booking of the page "My bookings" (MH-06), and the answer of PATCH /api/bookings/:bookingId.
+// A booking of the page "My bookings" (MH-06), with the menu of its slot or null, and the answer of PATCH /api/bookings/:bookingId.
 export const toMyBookingDto = ({
-  id, slotId, date, startsAt, endsAt, partySize, tables, requirements, canChange, changeableUntil,
+  id, slotId, date, startsAt, endsAt, partySize, tables, requirements, menu, canChange, changeableUntil,
 }) => ({
   id,
   slotId,
@@ -187,5 +187,6 @@ export const toMyBookingDto = ({
   partySize,
   tables: toTablesDto(tables),
   requirements: toRequirementsDto(requirements),
+  menu,
   ...(canChange === undefined ? {} : { canChange, changeableUntil }),
 });

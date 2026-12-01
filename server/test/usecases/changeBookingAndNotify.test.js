@@ -9,6 +9,7 @@ const saved = {
   endsAt: '13:00:00',
   partySize: 3,
   requirements: [{ diets: ['VEGAN'], allergies: [] }],
+  menu: '- Barley soup',
 };
 const details = { email: 'mara@example.com', firstName: 'Mara', lastName: 'Rossi' };
 
@@ -55,6 +56,7 @@ describe('changeBooking notification (MH-06)', () => {
     expect(email.text).toContain('Changed on: 1 November 2090, 11:00');
     expect(email.text).toContain('Dietary needs:');
     expect(email.text).toContain('- 1 guest: Diet: Vegan');
+    expect(email.text).toContain('Menu:\n- Barley soup');
   });
 
   it('does not send an email when the change is rejected', async () => {

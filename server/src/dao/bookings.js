@@ -97,7 +97,7 @@ export const hasActiveBooking = async (hikerId, slotId) => {
   return row !== null;
 };
 
-// What the confirmation email needs (MH-03): the hiker and the slot of the booking. No table
+// What the confirmation email needs (MH-03): the hiker and the slot of the booking, with its menu. No table
 // numbers: the product owner does not want them in the email (issue #24).
 // Null when the booking does not exist.
 export const findConfirmationDetails = (bookingId) => get(
@@ -110,7 +110,8 @@ export const findConfirmationDetails = (bookingId) => get(
       slot.service_date::TEXT AS "date",
       slot.starts_at::TEXT AS "startsAt",
       slot.ends_at::TEXT AS "endsAt",
-      booking.party_size AS "partySize"
+      booking.party_size AS "partySize",
+      slot.menu
     FROM booking
     JOIN app_user ON app_user.id = booking.hiker_id
     JOIN slot ON slot.id = booking.slot_id
@@ -271,7 +272,7 @@ export const createWithTableAssignments = async ({
   });
 };
 
-// A booking as the hiker sees it (MH-06): its slot, its tables by number and its dietary needs.
+// A booking as the hiker sees it (MH-06): its slot with its menu, its tables by number and its dietary needs.
 // The id is compared as a BIGINT, as in the slot dao: an id too big for INTEGER is a booking that
 // does not exist, not an "out of range" error.
 const BOOKING_SELECT = `
@@ -284,6 +285,7 @@ const BOOKING_SELECT = `
     slot.service_date::TEXT AS "date",
     slot.starts_at::TEXT AS "startsAt",
     slot.ends_at::TEXT AS "endsAt",
+    slot.menu,
     COALESCE((
       SELECT json_agg(json_build_object('tableNumber', hut_table.table_number, 'seats', booking_table.seat_count)
         ORDER BY hut_table.table_number)

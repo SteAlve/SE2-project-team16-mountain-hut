@@ -11,6 +11,7 @@
  */
 import { useEffect, useState } from 'react';
 import { getSlotMenu } from '../api/slots.js';
+import { menuState } from '../lib/menuStatus.js';
 
 const RETRY_MS = 30 * 1000;
 const LOADING = { status: 'loading', menu: null };
@@ -29,7 +30,7 @@ export function useSlotMenus(slots) {
     ids.split(',').forEach((id) => {
       getSlotMenu(id).then(
         ({ menu }) => {
-          if (active) setMenus((now) => ({ ...now, [id]: menu ? { status: 'set', menu } : { status: 'empty', menu: null } }));
+          if (active) setMenus((now) => ({ ...now, [id]: menuState(menu) }));
         },
         () => {
           if (!active) return;

@@ -2,8 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 6px 0 8px;
   border-top: 1px solid var(--line);
+}
+
+.inBar {
+  padding: 6px 0 8px;
+}
+
+.content {
+  min-width: 0;
 }
 
 .top {
@@ -45,8 +52,8 @@
   color: var(--stone);
 }
 
-/* The bar it sits in is fixed at the bottom of the screen: a long menu scrolls inside it. */
-.area {
+/* The bar is fixed at the bottom of the screen: a long menu scrolls inside it. */
+.inBar .area {
   max-height: min(160px, 25dvh);
   overflow-y: auto;
 }
@@ -65,5 +72,55 @@
   .area {
     scrollbar-width: thin;
     scrollbar-color: #9eaba3 transparent;
+  }
+}
+
+/* In a booking: the label under the day, the words under the details, the button at the end. The
+   open menu starts under the label, in the column of the details. */
+.inCard {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 20px;
+  min-height: 55px;
+  padding: 9px 12px 9px 20px;
+}
+
+.inCard .top {
+  display: contents;
+}
+
+.inCard .label {
+  grid-area: 1 / 1;
+}
+
+.inCard .toggle {
+  grid-area: 1 / 3;
+}
+
+.inCard .content {
+  grid-area: 1 / 2;
+}
+
+.inCard .open {
+  grid-area: 2 / 2 / auto / 4;
+  padding: 0 8px 8px 0;
+}
+
+@media (max-width: 991.98px) {
+  .inCard {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 9px 12px 12px 16px;
+  }
+
+  .inCard .top {
+    display: flex;
+  }
+
+  .inCard .open {
+    padding: 0;
   }
 }

@@ -198,6 +198,7 @@ const toMyBooking = (b) => {
     partySize: b.partySize,
     tables: b.tables,
     requirements: b.requirements,
+    menu: MENUS[slot.meal],
   };
 };
 
