@@ -464,7 +464,11 @@ test.describe('MH-06 — day, time and allocation (Scenarios 2–4)', () => {
     await openBookings(page, t.booking);
     await openEditor(page, t.booking);
     await party(page, 4, 2);
-    await expect(needsSection(page)).toContainText('more than your party: remove a line or lower its guests');
+    // Said once, by the red alert on top of the dialog; the counter under the lines only counts (#152).
+    await expect(editor(page).getByRole('alert').filter({ visible: true }))
+      .toHaveText('The dietary needs are for 3 guests, more than the 2 people of the party. Remove a line or lower its guests.');
+    await expect(needsSection(page)).toContainText('3 of 2');
+    await expect(needsSection(page)).not.toContainText('more than your party');
     await expect(button(editor(page), 'Save changes')).toBeEnabled();
     await button(editor(page), 'Save changes').click();
     await expect(popup(page)).toHaveCount(0); // Every individual line is valid; the total is not.

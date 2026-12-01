@@ -9,6 +9,7 @@
  */
 import { formatDay, formatTimeRange } from '../../lib/bookingDates.js';
 import { bookingNow, bookingReference } from '../../lib/changeBooking.js';
+import { tooManyGuests } from '../../lib/dietaryNeeds.js';
 import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
 import { DayStrip } from '../DayStrip/DayStrip.jsx';
@@ -28,6 +29,9 @@ function footerText({ alert, needsOnly }) {
 export function ChangeBookingDialog({ booking, change, today, onClose, onSave }) {
   const { date, slot, partySize, needs, needsOnly, isPending, alert } = change;
   const seatsChange = 'slotId' in change.changes || 'partySize' in change.changes;
+  // A smaller party than the guests of the dietary needs cannot be saved (#152): the alert is drawn where it is seen
+  // without scrolling, beside the summary on a computer and under the party size on a phone.
+  const tooMany = needs.tooMany && <Alert>{tooManyGuests(needs.counted, partySize)}</Alert>;
 
   return (
     <>
@@ -82,6 +86,7 @@ export function ChangeBookingDialog({ booking, change, today, onClose, onSave })
                   />
                   <span className={styles.hint}>Including you.</span>
                 </div>
+                {tooMany && <div className={styles.onPhone}>{tooMany}</div>}
               </section>
 
               <section className={styles.step}>
@@ -132,6 +137,8 @@ export function ChangeBookingDialog({ booking, change, today, onClose, onSave })
                 </dl>
               </section>
             )}
+
+            {tooMany && <div className={styles.onDesktop}>{tooMany}</div>}
 
             {alert && <Alert>{alert}</Alert>}
 
