@@ -73,7 +73,8 @@ export function BookTablePage() {
     if (params.get('review') !== '1' || resume.current || !isAuthenticated || !canReview) return;
     resume.current = true;
     setParams(withoutReviewFlag(params), { replace: true });
-    book.review();
+    // review() catches its own errors and shows them: nothing to wait for here (SonarQube S9383).
+    void book.review();
   }, [params, setParams, isAuthenticated, canReview, book]);
 
   const goToLogin = () => {
@@ -93,7 +94,7 @@ export function BookTablePage() {
   const handleReview = () => {
     if (!canReview) return;
     if (!isLoading && !isAuthenticated) goToLogin();
-    else book.review();
+    else void book.review();
   };
 
   const handleConfirm = async () => {
