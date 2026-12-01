@@ -3,10 +3,14 @@
  * intervals (MH-09). Each destination interval contains one or more whole seven-day periods.
  * The DAO performs the copy atomically and checks the destination again while it is locked, so a
  * booking arriving after the request was validated still prevents the replacement.
+ * A schedule is copied only into periods that have not started yet (PO, clarification #61): the first day
+ * of every destination is after today at the hut, so its 00:00 is still to come. Otherwise nothing is
+ * copied (#208).
  *
- * Errors: 403 not staff; 400 invalid or empty source period; 409 the destination has active bookings.
+ * Errors: 403 not staff; 400 invalid or empty source period; 409 the destination has active bookings;
+ * 422 WEEK_STARTED a destination period has already started.
  */
-import { ConflictError, ValidationError } from '../domain/errors.js';
+import { ConflictError, UnprocessableError, ValidationError } from '../domain/errors.js';
 import { requireStaff } from './requireStaff.js';
 
 const INVALID_REQUEST_CODES = new Set([
@@ -16,12 +20,20 @@ const INVALID_REQUEST_CODES = new Set([
   'EMPTY_SOURCE_WEEK',
 ]);
 
-export const makeCopyWeeklySchedule = ({ slots }) => async ({
+export const makeCopyWeeklySchedule = ({ slots, clock, hutTimeZone }) => async ({
   user,
   sourceStart,
   destinationIntervals,
 }) => {
   requireStaff(user);
+
+  // The days are 'YYYY-MM-DD' (dto/fields.js requireDate), so they compare as text.
+  const today = clock.today(hutTimeZone);
+  if (destinationIntervals.some((interval) => interval?.from <= today)) {
+    throw new UnprocessableError('A schedule can be copied only into periods that have not started yet.', {
+      code: 'WEEK_STARTED',
+    });
+  }
 
   try {
     return await slots.copyScheduleIntervals({ sourceStart, destinationIntervals });

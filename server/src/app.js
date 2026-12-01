@@ -238,7 +238,7 @@ const staffRouter = makeStaffRouter({
     listStaffPeriodSummaries: makeListStaffPeriodSummaries({ slots }),
   }),
   copyWeeklyScheduleController: makeCopyWeeklyScheduleController({
-    copyWeeklySchedule: makeCopyWeeklySchedule({ slots }),
+    copyWeeklySchedule: makeCopyWeeklySchedule({ slots, clock, hutTimeZone: config.hutTimeZone }),
   }),
   assignTableSetController: makeAssignTableSetController({
     assignTableSet: makeAssignTableSet({ slots, tableSets }),
