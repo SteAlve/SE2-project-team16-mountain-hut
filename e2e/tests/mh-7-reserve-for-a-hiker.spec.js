@@ -206,13 +206,13 @@ const timeChoice = (page, slot = fixture.slot) => page.getByRole('radiogroup', {
 
 async function setPeople(page, count) {
   const people = page.getByRole('group', { name: 'How many people', exact: true });
-  const output = people.getByRole('status'); // The existing <output> stepper uses the implicit status role.
-  const current = Number(await output.innerText());
+  const value = people.getByRole('spinbutton'); // The number of the stepper, which can also be typed (#150).
+  const current = Number(await value.inputValue());
   expect(Number.isSafeInteger(current)).toBe(true);
   for (let n = current; n !== count; n += n < count ? 1 : -1) {
     await people.getByRole('button', { name: n < count ? 'One more' : 'One fewer' }).click();
   }
-  await expect(output).toHaveText(String(count));
+  await expect(value).toHaveValue(String(count));
 }
 async function chooseDayAndPeople(page, count) {
   await expect(dayChoice(page)).toBeEnabled();
@@ -248,7 +248,7 @@ async function expectLocked(page) {
 async function expectChoices(page, person, count, slot = fixture.slot) {
   await expect(summary(page)).toContainText(fullName(person));
   await expect(dayChoice(page, slot)).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('group', { name: 'How many people', exact: true }).getByRole('status')).toHaveText(String(count));
+  await expect(page.getByRole('group', { name: 'How many people', exact: true }).getByRole('spinbutton')).toHaveValue(String(count));
 }
 
 // Pause a real request to observe pending UI; release it unchanged to the actual server.
@@ -670,7 +670,7 @@ test.describe('MH-07 Reserve for a hiker — definition scenarios', () => {
     await expect(timeChoice(page)).toBeDisabled();
     // Assert the capacity facts without requiring one invented explanation sentence.
     await expect(timeChoice(page)).toContainText(/\b8\b/);
-    await expect(page.getByRole('group', { name: 'How many people', exact: true })).toContainText('9');
+    await expect(page.getByRole('group', { name: 'How many people', exact: true }).getByRole('spinbutton')).toHaveValue('9');
     await expect(page.getByText(/not enough|does not fit|cannot fit|can't fit|too (?:many|large)|need.*seats|only.*seats/i).first())
       .toBeVisible();
     await expect(saveButton(page)).toBeDisabled();

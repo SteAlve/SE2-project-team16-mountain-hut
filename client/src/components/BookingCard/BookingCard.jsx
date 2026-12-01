@@ -5,8 +5,10 @@
  * the line under it says when the changes closed. Cancel booking (story MH-08, screen 11) is always open: it calls
  * `onCancel`, and the page asks to confirm.
  * `booking` is an item of GET /api/bookings. On a phone only the first 2 needs are listed, on a
- * computer the first 5; a black +N chip says how many are not.
+ * computer the first 5; a black +N chip says how many are not. It is a button (#154): it shows them all on the card,
+ * also when the booking can no longer be changed, and "Show less" folds them again. Nothing is asked to the server.
  */
+import { useId, useState } from 'react';
 import { bookingChips, bookingRequests } from '../../lib/dietaryNeeds.js';
 import { dayParts, formatTimeRange } from '../../lib/bookingDates.js';
 import { bookingReference, changeLine } from '../../lib/changeBooking.js';
@@ -25,6 +27,9 @@ export function BookingCard({ booking, isPhone, onEdit, onCancel }) {
   const requests = bookingRequests(booking.requirements);
   const hidden = chips.length - max;
   const line = changeLine(booking);
+  const needsId = useId();
+  const [allNeeds, setAllNeeds] = useState(false);
+  const shown = allNeeds ? chips : chips.slice(0, max);
 
   return (
     <li className={styles.card} aria-label={`Booking ${reference}`}>
@@ -50,13 +55,34 @@ export function BookingCard({ booking, isPhone, onEdit, onCancel }) {
 
         {chips.length === 0 && requests.length === 0 && <p className={styles.noNeeds}>No dietary needs</p>}
         {chips.length > 0 && (
-          <ul className={styles.needs} aria-label="Dietary needs">
-            {chips.slice(0, max).map((chip) => (
+          <ul id={needsId} className={styles.needs} aria-label="Dietary needs">
+            {shown.map((chip) => (
               <li key={`${chip.kind}:${chip.name}`}><NeedChip kind={chip.kind} name={chip.name} /></li>
             ))}
             {hidden > 0 && (
               <li>
-                <span className={styles.more} aria-label={`${hidden} more`}>+{hidden}</span>
+                {allNeeds ? (
+                  <button
+                    type="button"
+                    className={styles.less}
+                    aria-expanded="true"
+                    aria-controls={needsId}
+                    onClick={() => setAllNeeds(false)}
+                  >
+                    Show less
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.more}
+                    aria-expanded="false"
+                    aria-controls={needsId}
+                    aria-label={`Show ${hidden} more dietary ${hidden === 1 ? 'need' : 'needs'}`}
+                    onClick={() => setAllNeeds(true)}
+                  >
+                    +{hidden}
+                  </button>
+                )}
               </li>
             )}
           </ul>

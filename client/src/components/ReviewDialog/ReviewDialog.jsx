@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { formatLongDay, formatTimeRange } from '../../lib/bookingDates.js';
+import { tooManyGuests } from '../../lib/dietaryNeeds.js';
 import { seats as seatsLabel } from '../../lib/slotAvailability.js';
 import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
@@ -42,6 +43,8 @@ export function ReviewDialog({ open, date, slot, partySize, tables, needs, notic
             <span className={styles.handle} aria-hidden="true" />
             <h2 id="review-title" className={styles.title}>Check your booking</h2>
             {notice && <Alert variant="info">{notice}</Alert>}
+            {/* Back keeps the lines: a party made smaller after them is told on top (#152). */}
+            {needs.tooMany && <Alert>{tooManyGuests(needs.counted, partySize)}</Alert>}
             <div className={styles.columns}>
               <div className={styles.summary}>
                 <dl className={styles.rows}>
