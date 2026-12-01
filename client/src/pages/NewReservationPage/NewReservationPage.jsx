@@ -6,8 +6,9 @@
  *      shows once to the employee after creation).
  *   2-4. Day, how many people and time, locked until the hiker is chosen. A time can be entered
  *      until it starts.
- *   Then the dietary needs and allergies of the party, optional, as in Check your booking (MH-05, #155): the same
- *   lines (components/DietaryNeeds, the popup GuestNeedsDialog) and the same checks before saving.
+ *   5. The dietary needs and allergies of the party, optional, as in Check your booking (MH-05, #155): the same
+ *      lines (components/DietaryNeeds, the popup GuestNeedsDialog) and the same checks before saving. It is a
+ *      numbered step like the others, with its Optional badge.
  * Save reservation books the tables the server proposes (hooks/useStaffReservation.js), then
  * "Reservation saved" shows them. Done and "+ New reservation" both close it and start again from
  * zero on this page; Done can lead to the list of the reservations once it exists (MH-08).
@@ -203,11 +204,21 @@ function ReservationForm({ onNew }) {
             ))}
           </section>
 
-          {!locked && (
-            <section className={styles.step}>
-              <DietaryNeeds needs={needs} partySize={partySize} disabled={page.isPending} />
-            </section>
-          )}
+          <section className={styles.step}>
+            <StepHeading
+              id="step-needs"
+              number={5}
+              done={!locked}
+              title={
+                <>
+                  Dietary needs and allergies <span className={styles.optional}>Optional</span>
+                </>
+              }
+            />
+            {!locked && (
+              <DietaryNeeds needs={needs} partySize={partySize} disabled={page.isPending} labelledBy="step-needs" />
+            )}
+          </section>
         </div>
 
         <ReservationSummary {...summary} />
