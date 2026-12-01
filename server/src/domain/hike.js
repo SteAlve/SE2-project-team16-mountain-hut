@@ -25,3 +25,9 @@ export const splitLocalDateTime = (localDateTime) => {
   const [date, time] = localDateTime.split('T');
   return { date, time };
 };
+
+// A hike of the list of the active hikes (MH-21): the hike, and the hiker who registered it.
+export const describeActiveHike = (hike, toLocal) => ({
+  ...describeHike(hike, toLocal),
+  hiker: { id: hike.hikerId, firstName: hike.firstName, lastName: hike.lastName },
+});

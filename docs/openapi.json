@@ -2509,13 +2509,34 @@
                     "bookingCount": 0,
                     "canReplace": true,
                     "days": [
-                      { "date": "2026-11-04", "slotCount": 2 },
-                      { "date": "2026-11-05", "slotCount": 0 },
-                      { "date": "2026-11-06", "slotCount": 0 },
-                      { "date": "2026-11-07", "slotCount": 1 },
-                      { "date": "2026-11-08", "slotCount": 0 },
-                      { "date": "2026-11-09", "slotCount": 1 },
-                      { "date": "2026-11-10", "slotCount": 0 }
+                      {
+                        "date": "2026-11-04",
+                        "slotCount": 2
+                      },
+                      {
+                        "date": "2026-11-05",
+                        "slotCount": 0
+                      },
+                      {
+                        "date": "2026-11-06",
+                        "slotCount": 0
+                      },
+                      {
+                        "date": "2026-11-07",
+                        "slotCount": 1
+                      },
+                      {
+                        "date": "2026-11-08",
+                        "slotCount": 0
+                      },
+                      {
+                        "date": "2026-11-09",
+                        "slotCount": 1
+                      },
+                      {
+                        "date": "2026-11-10",
+                        "slotCount": 0
+                      }
                     ]
                   }
                 ]
@@ -4008,6 +4029,111 @@
           }
         }
       }
+    },
+    "/api/staff/hikes/active": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "summary": "List the active hikes",
+        "description": "The hikes in progress of all hikers (MH-21, the page \"Active hikes\"), the soonest expected return first. A hike is active from its planned departure time (the departure instant included): the product owner says a hike is considered started at its planned departure (PO issue 53 of the requirements repository). It stays listed also past its expected return, until it is declared finished (MH-22, another story). Only the staff (an employee or the warden).",
+        "operationId": "listActiveHikes",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active hikes, maybe none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActiveHike"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 12,
+                    "start": "Pian del Re",
+                    "destination": "Passo Alpe Lunga",
+                    "route": "Ridge path, then down the south valley",
+                    "passagePoints": [
+                      "Colle Basso",
+                      "Pian dei Fiori"
+                    ],
+                    "departureAt": "2027-07-17T07:30",
+                    "returnAt": "2027-07-17T17:00",
+                    "hiker": {
+                      "id": 7,
+                      "firstName": "Giulia",
+                      "lastName": "Rossi"
+                    }
+                  },
+                  {
+                    "id": 15,
+                    "start": null,
+                    "destination": "Forcella Alta",
+                    "route": "Two days, sleeping at Bivacco Nord",
+                    "passagePoints": [],
+                    "departureAt": "2027-07-16T09:00",
+                    "returnAt": "2027-07-18T12:00",
+                    "hiker": {
+                      "id": 9,
+                      "firstName": "Paolo",
+                      "lastName": "Greco"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "The request has no valid authenticated session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "UnauthorizedError",
+                  "message": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user is not an employee or the warden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ForbiddenError",
+                  "message": "Only the staff can do this"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "InternalServerError",
+                  "message": "Unexpected error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5320,6 +5446,45 @@
             "example": "2027-07-17T17:00"
           }
         }
+      },
+      "ActiveHike": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Hike"
+          },
+          {
+            "type": "object",
+            "required": [
+              "hiker"
+            ],
+            "properties": {
+              "hiker": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "firstName",
+                  "lastName"
+                ],
+                "description": "The hiker who registered the hike.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "description": "Identifier of the hiker."
+                  },
+                  "firstName": {
+                    "type": "string"
+                  },
+                  "lastName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "description": "A hike in progress, with its hiker (MH-21)."
       }
     }
   },

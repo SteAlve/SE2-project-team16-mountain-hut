@@ -224,7 +224,7 @@ async function chooseTime(page, startsAt) {
 async function party(page, from, to) {
   const group = editor(page).getByRole('group', { name: 'How many people', exact: true });
   for (let i = 0; i < Math.abs(to - from); i += 1) await button(group, to > from ? 'One more' : 'One fewer').click();
-  await expect(group.getByRole('status')).toHaveText(String(to));
+  await expect(group.getByRole('spinbutton')).toHaveValue(String(to));
 }
 async function openNeeds(page, line) {
   await button(editor(page), line ? `Edit line ${line}` : /^\+\s+Add a guest's needs$/).click();
@@ -353,7 +353,7 @@ test.describe('MH-06 — draft dialogs (Scenario 1)', () => {
       await expect(editor(page)).toHaveCount(0);
       await persisted(page, t, t.booking);
       await openEditor(page, t.booking);
-      await expect(editor(page).getByRole('group', { name: 'How many people', exact: true }).getByRole('status')).toHaveText('4');
+      await expect(editor(page).getByRole('group', { name: 'How many people', exact: true }).getByRole('spinbutton')).toHaveValue('4');
       await openNeeds(page, 1);
       await expect(popup(page).getByLabel('Anything else the kitchen should know?', { exact: true })).toHaveValue('');
       await dismissNeeds(page, 'Cancel');
@@ -464,7 +464,11 @@ test.describe('MH-06 — day, time and allocation (Scenarios 2–4)', () => {
     await openBookings(page, t.booking);
     await openEditor(page, t.booking);
     await party(page, 4, 2);
-    await expect(needsSection(page)).toContainText('more than your party: remove a line or lower its guests');
+    // Said once, by the red alert on top of the dialog; the counter under the lines only counts (#152).
+    await expect(editor(page).getByRole('alert').filter({ visible: true }))
+      .toHaveText('The dietary needs are for 3 guests, more than the 2 people of the party. Remove a line or lower its guests.');
+    await expect(needsSection(page)).toContainText('3 of 2');
+    await expect(needsSection(page)).not.toContainText('more than your party');
     await expect(button(editor(page), 'Save changes')).toBeEnabled();
     await button(editor(page), 'Save changes').click();
     await expect(popup(page)).toHaveCount(0); // Every individual line is valid; the total is not.
@@ -485,7 +489,7 @@ test.describe('MH-06 — dietary popup (Scenario 5)', () => {
       await openNeeds(page, variant === 'edit' ? 1 : undefined);
       const guestCount = popup(page).getByRole('group', { name: 'Guests', exact: true });
       await button(guestCount, 'One more').click();
-      await expect(guestCount.getByRole('status')).toHaveText('2');
+      await expect(guestCount.getByRole('spinbutton')).toHaveValue('2');
       const diets = popup(page).getByRole('group', { name: 'Diet', exact: true });
       if (variant === 'add') await button(diets, 'Vegan').click();
       await expect(button(diets, 'Vegan')).toHaveAttribute('aria-pressed', 'true');
@@ -608,7 +612,7 @@ test.describe('MH-06 — refusals and stale editors (Scenario 6)', () => {
       .getByRole('radio', { name: dayName(destination.date), exact: true })).toHaveAttribute('aria-checked', 'true');
     await expect(timeRadio(page, destination.startsAt)).toHaveAttribute('aria-checked', 'true');
     await expect(editor(page).getByRole('group', { name: 'How many people', exact: true })
-      .getByRole('status')).toHaveText(String(t.booking.partySize));
+      .getByRole('spinbutton')).toHaveValue(String(t.booking.partySize));
     await expect(needsSection(page)).toContainText('Vegan');
     expect(await stored(t.booking.id)).toEqual(t.before);
     expect(await stored(otherBooking.id)).toEqual(beforeOther);
@@ -660,7 +664,7 @@ test.describe('MH-06 — refusals and stale editors (Scenario 6)', () => {
     await cardDetails(page, { ...t.booking, partySize: 3 });
     await persisted(page, t, { date: t.meal.date, startsAt: t.meal.startsAt, partySize: 3, requirements: t.booking.requirements });
     await openEditor(page, t.booking);
-    await expect(editor(page).getByRole('group', { name: 'How many people', exact: true }).getByRole('status')).toHaveText('3');
+    await expect(editor(page).getByRole('group', { name: 'How many people', exact: true }).getByRole('spinbutton')).toHaveValue('3');
     await changedEmail(f, t, { ...t.booking, partySize: 3 }, { started, finished: Date.now() });
     // Real-DAO conflict checks are also covered in server/test/dao/bookings.test.js;
     // unlike a response stub, this browser test exercises that path through HTTP.

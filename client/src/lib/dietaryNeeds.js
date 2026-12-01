@@ -44,6 +44,12 @@ export const MAX_REQUESTS_LENGTH = 300;
 // '1 guest', '3 guests'
 export const guests = (n) => `${n} ${n === 1 ? 'guest' : 'guests'}`;
 
+// The red alert on top when the lines count more guests than the party, e.g. after the party got smaller (#152): the
+// booking cannot be confirmed or saved until a line is removed or has fewer guests. It is the only place that says
+// it: the counter under the lines only counts.
+export const tooManyGuests = (counted, partySize) =>
+  `The dietary needs are for ${guests(counted)}, more than the ${partySize} ${partySize === 1 ? 'person' : 'people'} of the party. Remove a line or lower its guests.`;
+
 export const emptyLine = (key) => ({
   key,
   guests: 1,
