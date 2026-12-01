@@ -446,9 +446,6 @@ test.describe('MH-5 Provide party requirements', () => {
       ['nothing chosen', {}, 'Choose a diet or an allergy, or write a request, or remove this line.', {}],
       ['an Other diet that is empty', { diets: ['Other'] }, 'Write which diet, or unselect Other.', { otherDiet: 'vegan-ish' }],
       ['an Other allergy that is empty', { allergies: ['Other'] }, 'Write which allergy, or unselect Other.', { otherAllergy: 'celery' }],
-      ['an Other diet that is too long', { diets: ['Other'], otherDiet: 'd'.repeat(101) }, 'Too long: at most 100 characters.', { otherDiet: 'd'.repeat(100) }],
-      ['an Other allergy that is too long', { allergies: ['Other'], otherAllergy: 'a'.repeat(101) }, 'Too long: at most 100 characters.', { otherAllergy: 'a'.repeat(100) }],
-      ['a request that is too long', { otherRequests: 'r'.repeat(301) }, 'Too long: at most 300 characters.', { otherRequests: 'r'.repeat(300) }],
     ];
 
     for (const [name, line, message, correction] of dataSets) {
@@ -483,6 +480,31 @@ test.describe('MH-5 Provide party requirements', () => {
         expect(bookingRequests).toBe(0);
       });
     }
+
+    // The texts take no more than their limit, and a counter says how many characters are used, as the menu editor.
+    test('the texts stop at their limit, with a counter', async ({ page, request }) => {
+      fixture = await createFixture([2]);
+      const hiker = await createHiker(request);
+
+      await openReview(page, hiker, { people: 2 });
+      const popup = await fillLine(page, {
+        diets: ['Other'],
+        otherDiet: 'd'.repeat(101),
+        allergies: ['Other'],
+        otherAllergy: 'a'.repeat(101),
+        otherRequests: 'r'.repeat(301),
+      });
+      await expect(popup.getByLabel('Which diet?')).toHaveValue('d'.repeat(100));
+      await expect(popup.getByLabel('Which allergy?')).toHaveValue('a'.repeat(100));
+      await expect(popup.getByLabel('Anything else the kitchen should know?')).toHaveValue('r'.repeat(300));
+      await expect(popup.getByText('100 / 100', { exact: true })).toHaveCount(2);
+      await expect(popup.getByText('300 / 300', { exact: true })).toBeVisible();
+
+      // The longest texts allowed fold normally.
+      await popup.getByRole('button', { name: 'Done' }).click();
+      await expect(needsPopup(page)).toHaveCount(0);
+      await expect(rows(page)).toHaveCount(1);
+    });
   });
 
   test.describe('Scenario 6, part B: API validation', () => {
