@@ -2,6 +2,7 @@
  * "Check your booking": the last check before the booking is saved (mockup screens 4 and P3).
  * A dialog on desktop, a sheet from the bottom on a phone. Back (or Esc) keeps every choice.
  * `tables` is [{ tableNumber, seats }], the seating preview: a split party gets a sentence that says why.
+ * `menu` is the menu of the time, { status, menu } (hooks/useSlotMenus.js, MH-11), under the seats.
  * `notice` (optional) is shown on top, e.g. when the tables changed just before confirming.
  * `needs` (hooks/useDietaryNeeds) are the dietary needs of the party (MH-05): on a computer they
  * are the right column, on a phone they follow the summary, right above Confirm booking. Adding or
@@ -15,10 +16,11 @@ import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
 import { DietaryNeeds } from '../DietaryNeeds/DietaryNeeds.jsx';
 import { GuestNeedsDialog } from '../GuestNeedsDialog/GuestNeedsDialog.jsx';
+import { MenuCard } from '../MenuCard/MenuCard.jsx';
 import { PartySeats } from '../PartySeats/PartySeats.jsx';
 import styles from './ReviewDialog.module.css';
 
-export function ReviewDialog({ open, date, slot, partySize, tables, needs, notice, isPending, onBack, onConfirm, partyHeading }) {
+export function ReviewDialog({ open, date, slot, partySize, tables, menu, needs, notice, isPending, onBack, onConfirm, partyHeading }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -69,6 +71,7 @@ export function ReviewDialog({ open, date, slot, partySize, tables, needs, notic
                     over {tables.length} tables.
                   </p>
                 )}
+                <MenuCard menu={menu} bookable />
               </div>
 
               <span className={styles.divider} aria-hidden="true" />

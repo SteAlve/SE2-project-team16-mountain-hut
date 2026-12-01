@@ -1,12 +1,14 @@
 /**
  * "Table booked" (mockup screens 6 and P5): what was booked and, when the server says it, where
  * the party sits. `booking` is { date, partySize, slot: { startsAt, endsAt }, tables?, requirements? },
- * tables as [{ tableNumber, seats }]; the dietary needs (MH-05) are listed when there are any.
+ * tables as [{ tableNumber, seats }]; the dietary needs (MH-05) are listed when there are any. `menu` is the menu of
+ * the time, { status, menu } (hooks/useSlotMenus.js, MH-11), under them.
  */
 import bookedIcon from '../../assets/booking/booked.svg';
 import { formatDay, formatTime, yearOf } from '../../lib/bookingDates.js';
 import { BookedNeeds } from '../BookedNeeds/BookedNeeds.jsx';
 import { Button } from '../Button/Button.jsx';
+import { MenuCard } from '../MenuCard/MenuCard.jsx';
 import styles from './BookingTicket.module.css';
 
 const tableNames = (tables) =>
@@ -14,7 +16,7 @@ const tableNames = (tables) =>
     ? `table ${tables[0].tableNumber}`
     : `tables ${tables.slice(0, -1).map((t) => t.tableNumber).join(', ')} and ${tables.at(-1).tableNumber}`;
 
-export function BookingTicket({ booking, firstName, onHome, onBookAnother }) {
+export function BookingTicket({ booking, menu, firstName, onHome, onBookAnother }) {
   const { date, partySize, slot, tables, requirements } = booking;
   const hasNeeds = requirements?.length > 0;
   return (
@@ -51,6 +53,10 @@ export function BookingTicket({ booking, firstName, onHome, onBookAnother }) {
       </dl>
 
       {hasNeeds && <BookedNeeds requirements={requirements} partySize={partySize} />}
+
+      <div className={styles.menu}>
+        <MenuCard menu={menu} bookable={false} />
+      </div>
 
       <div className={styles.perforation} aria-hidden="true" />
 

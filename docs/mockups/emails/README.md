@@ -1,4 +1,4 @@
-# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-20)
+# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-11, MH-20)
 
 Mockup of the emails QUOTA sends to a hiker:
 
@@ -11,10 +11,11 @@ Mockup of the emails QUOTA sends to a hiker:
 
 All use the same layout.
 
-**Figma (source of truth):** page *Emails* (all the emails, from MH-03 to MH-20) in [Mountain Hut – Mockups (Team 16)](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=406-877). The emails use two components from the *Components* page:
+**Figma (source of truth):** page *Emails* (all the emails, from MH-03 to MH-20) in [Mountain Hut – Mockups (Team 16)](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=406-877). The emails use three components from the *Components* page:
 
 - **Email / Header:** the pine band with the trail blaze, the QUOTA wordmark and the hut.
 - **Email / Row:** a detail line, with the label on the left and the value on the right.
+- **Email / Menu:** the menu of the time (MH-11), formatted, with a note under it.
 
 Each email is shown inside a generic email app: subject, sender, recipient. The app around it is not part of the design. Only the white card is what QUOTA sends.
 
@@ -24,6 +25,7 @@ Each email is shown inside a generic email app: subject, sender, recipient. The 
 |---|---|
 | MH-03, [#24](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/24) | The confirmation has the booking reference, name, date, time and party size. Table numbers are left out on purpose. |
 | MH-05 | When the booking has dietary needs, the confirmation lists them after the rows (see [Dietary needs](#dietary-needs-mh-05)). |
+| MH-11, team decision | The confirmation and the email of a changed booking have the menu of the time, when the hut has written it (see [The menu of the time](#the-menu-of-the-time-mh-11)). The cancellation has no menu. |
 | MH-06, team decision confirmed by the product owner | A saved change to a booking (day, time, party size or dietary needs) is emailed to the hiker, with the new details of the booking. A failed change sends no email ([hiker booking page mockup](../hiker-booking-page/README.md)). |
 | MH-08, team decision confirmed by the product owner | A confirmed cancellation is emailed to the hiker, who can cancel at any time. |
 | MH-07 | The hiker can recover the password by email. The email has a link to *Choose a new password* ([login mockup](../login/README.md), screen 12). |
@@ -71,11 +73,11 @@ The emails share one layout, and the confirmation already uses it in [`server/sr
 | 5 | Hiker account | ![Hiker account on a phone](phone/05-hiker-account.png) |
 | 6 | Hike registered | ![Hike registered on a phone](phone/06-hike-registered.png) |
 
-The changed-booking email (3) and the hiker account email (5) are longer than the others, so their screens are taller: 1280 × 949 and 390 × 1000 for email 3, 1280 × 840 and 390 × 888 for email 5. The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071.
+Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071.
 
 ## 1. Booking confirmation (MH-03)
 
-It is sent when a booking is saved. The mockup is the email the server sends for a booking without dietary needs: the same texts, rows, colours and sizes.
+It is sent when a booking is saved. The mockup is the email the server sends for a booking without dietary needs, at a time with a menu: the same texts, rows, colours and sizes.
 
 It is also sent for a reservation entered by an employee ([MH-07](../reservation-for-a-hiker/README.md)), at *Save reservation*, when the hiker has an email. A new hiker with a full profile has already had the hiker account email (email 5) at *Add hiker*. A temporary hiker has no email, so no email is sent.
 
@@ -103,12 +105,22 @@ Date: 17 July 2027
 Time: 13:00–14:00
 Party size: 4
 
+Menu:
+Lunch
+- Barley soup with speck
+- Polenta with
+  - venison stew
+  - porcini mushrooms (vegetarian)
+- Apple strudel
+
+The menu can still change: the latest one is in My bookings.
+
 See you at the hut!
 ```
 
 ### Dietary needs (MH-05)
 
-The MH-05 backend is on `dev`: when the booking has dietary needs, the confirmation lists them after the rows, before "See you at the hut!". Guests with exactly the same needs are shown once, with how many they are, as on the *Table booked* screen of MH-05. A booking without needs has no such part, as in the images above.
+The MH-05 backend is on `dev`: when the booking has dietary needs, the confirmation lists them after the rows, before the menu and "See you at the hut!". Guests with exactly the same needs are shown once, with how many they are, as on the *Table booked* screen of MH-05. A booking without needs has no such part, as in the images above.
 
 **HTML:**
 
@@ -128,6 +140,22 @@ Dietary needs:
 
 See you at the hut!
 ```
+
+### The menu of the time (MH-11)
+
+When the hut has written the menu of the time, the confirmation has it after the rows and the dietary needs, before "See you at the hut!". A booking whose time has no menu yet has no such part. The menu is the one of the moment the email is sent: the hut can still change it, and then no email is sent, so a note says where the latest one is.
+
+**HTML:**
+
+| Part | Text |
+|---|---|
+| Title | **Menu**: bold, 16 px, `ink`, with 24 px above and 8 px below. |
+| Menu | Under a 1 px `line` border, the menu as the staff wrote it: 14 px, `ink`, with bold, italic, `•` for an item and `◦` for a sub-item, in `stone`. The marks are text in a column of their own, because email apps do not all draw lists in the same way. |
+| Note | The menu can still change: the latest one is in My bookings. 13 px, `stone`. |
+
+**Plain text:** the title *Menu:*, the lines of the menu without bold and italic (an item starts with `- `, a sub-item with two spaces and `- `), an empty line and the note, as above.
+
+The staff types the menu: it is escaped in the HTML, like the name.
 
 ## 2. Password reset (MH-07)
 
@@ -185,6 +213,7 @@ The details are the new ones: they replace those of the earlier emails of the sa
 | Text | Hello *first name last name*, here are the new details of your booking. These details replace the ones of the earlier emails for booking *QUOTA-00042*. |
 | Rows | Booking reference · Name · Date · Time · Party size, as in the confirmation, then **Changed on** (*14 July 2027, 11:20*) |
 | Dietary needs | When the booking has dietary needs, the same part as in the confirmation ([Dietary needs](#dietary-needs-mh-05)): the title, then one line per group of guests. A booking without needs has no such part. |
+| Menu | When the hut has written the menu of the new time, the same part as in the confirmation ([The menu of the time](#the-menu-of-the-time-mh-11)). |
 | End | See you at the hut! |
 
 **Plain text:**
@@ -204,6 +233,16 @@ Changed on: 14 July 2027, 11:20
 Dietary needs:
 - 1 guest: Allergies: Peanuts · Diet: Vegan
 
+Menu:
+Lunch
+- Barley soup with speck
+- Polenta with
+  - venison stew
+  - porcini mushrooms (vegetarian)
+- Apple strudel
+
+The menu can still change: the latest one is in My bookings.
+
 See you at the hut!
 ```
 
@@ -211,7 +250,7 @@ See you at the hut!
 
 Confirming in the *Cancel this booking?* dialog sends this email ([hiker booking page mockup](../hiker-booking-page/README.md), screens 9 and 10). The hiker can cancel at any time, so it has no deadline. It has the same layout, sender and colours as the other emails.
 
-The rows are those of the booking that was cancelled. There are no dietary needs in it: the booking no longer exists.
+The rows are those of the booking that was cancelled. There are no dietary needs and no menu in it: the booking no longer exists.
 
 **Subject:** `Your booking has been cancelled (QUOTA-00042)`
 

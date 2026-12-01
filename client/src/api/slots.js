@@ -12,3 +12,7 @@ export const getSlots = () => request('/slots');
 // Rejects with ApiError 404 (no such slot), 409 code NO_SEATS (the party does not fit), 422 (booking closed).
 export const getSeating = (slotId, partySize) =>
   request(`/slots/${encodeURIComponent(slotId)}/seating?partySize=${encodeURIComponent(partySize)}`);
+
+// The menu of one slot (MH-10, MH-11), as the staff wrote it. Resolves to { slotId, date, startsAt, endsAt, menu };
+// menu is null when the slot has none yet. Rejects with ApiError 404 (no such slot).
+export const getSlotMenu = (slotId) => request(`/slots/${encodeURIComponent(slotId)}/menu`);

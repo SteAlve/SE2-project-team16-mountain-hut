@@ -1,0 +1,9 @@
+/* The box of the menu of the staff dialog; a long menu scrolls inside it. */
+.box {
+  composes: box from '../ShowMenuDialog/ShowMenuDialog.module.css';
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+}
