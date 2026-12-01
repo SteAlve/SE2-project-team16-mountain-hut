@@ -4,6 +4,8 @@
  * edited is shown in a popup over the dialog (components/GuestNeedsDialog), rendered by the dialog.
  * `needs` is what hooks/useDietaryNeeds returns; `disabled` while the booking is being sent;
  * Each folded line shows its chips and, under them, its other requests (#151), so all of it can be read without Edit.
+ * `labelledBy` is the id of a heading the page draws itself (New reservation: the numbered step 5, #155): then the
+ * section has no title of its own.
  */
 import removeIcon from '../../assets/dietary/remove.svg';
 import { guests, lineChips } from '../../lib/dietaryNeeds.js';
@@ -49,7 +51,7 @@ function FoldedLine({ line, number, invalid, disabled, onOpen, onRemove }) {
   );
 }
 
-export function DietaryNeeds({ needs, partySize, disabled }) {
+export function DietaryNeeds({ needs, partySize, disabled, labelledBy }) {
   const { lines, counted, tooMany, errors } = needs;
   const free = Math.max(partySize - counted, 0);
 
@@ -63,11 +65,13 @@ export function DietaryNeeds({ needs, partySize, disabled }) {
   );
 
   return (
-    <section className={styles.needs} aria-labelledby="needs-title">
-      <div className={styles.head}>
-        <h3 id="needs-title" className={styles.title}>Dietary needs and allergies</h3>
-        <span className={styles.optional}>Optional</span>
-      </div>
+    <section className={styles.needs} aria-labelledby={labelledBy ?? 'needs-title'}>
+      {!labelledBy && (
+        <div className={styles.head}>
+          <h3 id="needs-title" className={styles.title}>Dietary needs and allergies</h3>
+          <span className={styles.optional}>Optional</span>
+        </div>
+      )}
       <p className={styles.help}>
         <span className={styles.wide}>
           Add the needs of the guests who have any. Guests with exactly the same needs share one line:

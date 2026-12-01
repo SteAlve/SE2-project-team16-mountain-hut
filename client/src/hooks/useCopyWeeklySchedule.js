@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { copyWeeklySchedule, getStaffPeriodSummaries } from '../api/staff.js';
 import { daysBetween, nextDays } from '../lib/bookingDates.js';
+import { bookedMeanwhileAlert } from '../lib/copyWeek.js';
 
 const INITIAL_DESTINATION_WEEKS = 4;
 const GENERIC_ERROR = 'Something went wrong on our side. Try again in a minute.';
@@ -80,15 +81,18 @@ export function useCopyWeeklySchedule({ sourceStart, onNeedsLogin, enabled = tru
       return { ok: true, result };
     } catch (error) {
       if (error.status === 409) {
+        // The periods chosen that cannot be replaced any more: the alert names them (#185).
+        let booked = [];
         try {
           const refreshed = await requestPeriods(visibleDestinationWeeks);
           setPeriods(refreshed);
           const replaceable = new Set(refreshed.filter((period) => period.canReplace).map((period) => period.from));
+          booked = refreshed.filter((period) => selected.includes(period.from) && !replaceable.has(period.from));
           setSelected((current) => current.filter((from) => replaceable.has(from)));
         } catch (reloadError) {
           if (reloadError.status === 401) onNeedsLogin();
         }
-        setAlert('A selected continuation period now has a booking. Nothing was copied.');
+        setAlert(bookedMeanwhileAlert(booked));
       } else if (error.status === 400) {
         setAlert(error.message);
       } else if (error.status === 401) {
@@ -100,7 +104,7 @@ export function useCopyWeeklySchedule({ sourceStart, onNeedsLogin, enabled = tru
     } finally {
       setIsPending(false);
     }
-  }, [onNeedsLogin, requestPeriods, selectedPeriods, sourceStart, visibleDestinationWeeks]);
+  }, [onNeedsLogin, requestPeriods, selected, selectedPeriods, sourceStart, visibleDestinationWeeks]);
 
   return {
     periods,

@@ -1,15 +1,15 @@
 /**
  * Copy the seven-day schedule beginning on the selected carousel day (MH-09).
  * The hook owns API calls; this component only renders the selection and confirmation steps.
+ * The texts are in lib/copyWeek.js (the mockup's, with "period" as on the page, #185).
  */
 import { useState } from 'react';
 import { formatDay } from '../../lib/bookingDates.js';
+import { count, LOCKED_REASON, periodLabel, replaceLine } from '../../lib/copyWeek.js';
 import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
 import { Modal } from '../Modal/Modal.jsx';
 import styles from './CopyWeekDialog.module.css';
-
-const periodLabel = ({ from, to }) => `${formatDay(from)} – ${formatDay(to)}`;
 
 export function CopyWeekDialog({
   open,
@@ -41,11 +41,12 @@ export function CopyWeekDialog({
   };
 
   const sourceDays = source?.days ?? [];
+  const emptyPeriods = selectedPeriods.filter((period) => period.slotCount === 0).length;
 
   return (
     <Modal
       open={open}
-      title={step === 'choose' ? 'Copy this week' : `Replace the slots of ${selectedPeriods.length} period${selectedPeriods.length === 1 ? '' : 's'}?`}
+      title={step === 'choose' ? 'Copy this week' : `Replace the slots of ${count(selectedPeriods.length, 'period')}?`}
       titleId="copy-week-title"
       wide
       isPending={isPending}
@@ -66,7 +67,7 @@ export function CopyWeekDialog({
             Cancel
           </Button>
           <Button type="submit" size="small" disabled={isPending || !source || source.slotCount === 0 || selectedPeriods.length === 0}>
-            {isPending ? 'Copying…' : `Copy to ${selectedPeriods.length} period${selectedPeriods.length === 1 ? '' : 's'}`}
+            {isPending ? 'Copying…' : `Copy to ${count(selectedPeriods.length, 'period')}`}
           </Button>
         </>
       )}
@@ -77,11 +78,11 @@ export function CopyWeekDialog({
         <div className={styles.confirmation}>
           {selectedPeriods.filter((period) => period.slotCount > 0).map((period) => (
             <p key={period.from}>
-              <strong>{periodLabel(period)}</strong> has {period.slotCount} slot{period.slotCount === 1 ? '' : 's'} and no bookings. They will be deleted and replaced.
+              <strong>{periodLabel(period)}</strong> {replaceLine(period, source)}
             </p>
           ))}
-          {selectedPeriods.some((period) => period.slotCount === 0) && (
-            <p>{selectedPeriods.filter((period) => period.slotCount === 0).length} selected period{selectedPeriods.filter((period) => period.slotCount === 0).length === 1 ? ' is' : 's are'} empty, so nothing is replaced there.</p>
+          {emptyPeriods > 0 && (
+            <p>{count(emptyPeriods, 'selected period')} {emptyPeriods === 1 ? 'is' : 'are'} empty, so nothing is replaced there.</p>
           )}
         </div>
       ) : periods === null ? (
@@ -91,7 +92,7 @@ export function CopyWeekDialog({
           <section className={styles.source} aria-label="Source period">
             <div className={styles.sectionTitle}>
               <strong>Period to copy</strong>
-              <span>{source.slotCount} slots</span>
+              <span>{count(source.slotCount, 'slot')}</span>
             </div>
             <div className={styles.sourceDays}>
               <strong>{periodLabel(source)}</strong>
@@ -116,11 +117,11 @@ export function CopyWeekDialog({
                 const checked = selected.includes(period.from);
                 const disabled = !period.canReplace;
                 const reason = period.bookingCount > 0
-                  ? `${period.bookingCount} booking${period.bookingCount === 1 ? '' : 's'} — cannot be replaced.`
+                  ? LOCKED_REASON
                   : checked && period.slotCount > 0
-                    ? `${period.slotCount} slot${period.slotCount === 1 ? '' : 's'} will be replaced by this copy.`
+                    ? `${count(period.slotCount, 'slot')} will be replaced by this copy.`
                     : period.slotCount > 0
-                      ? `No bookings. ${period.slotCount} slot${period.slotCount === 1 ? '' : 's'} can be replaced.`
+                      ? `No bookings. ${count(period.slotCount, 'slot')} can be replaced.`
                       : 'Nothing to replace.';
                 return (
                   <label key={period.from} className={`${styles.period} ${disabled ? styles.locked : ''} ${checked ? styles.checked : ''}`}>
@@ -129,7 +130,9 @@ export function CopyWeekDialog({
                       <strong>{periodLabel(period)}</strong>
                       <small className={checked && period.slotCount > 0 ? styles.replace : ''}>{reason}</small>
                     </span>
-                    <span className={styles.slotCount}>{period.bookingCount > 0 ? `${period.bookingCount} bookings` : `${period.slotCount} slots`}</span>
+                    <span className={styles.slotCount}>
+                      {period.bookingCount > 0 ? count(period.bookingCount, 'booking') : count(period.slotCount, 'slot')}
+                    </span>
                   </label>
                 );
               })}
