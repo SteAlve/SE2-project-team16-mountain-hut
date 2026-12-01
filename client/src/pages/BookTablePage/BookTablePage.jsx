@@ -44,7 +44,10 @@ export function BookTablePage() {
   const needs = useDietaryNeeds(partySize);
   // The server refuses a booking by the staff (403): say it now, not at Confirm.
   const isStaff = STAFF_ROLES.includes(user?.role);
-  const seatingAnswer = usePublicAvailability(slot, partySize, book.updateSlots);
+  // The answer of the seats (MH-04, "Available · 2 + 3 seats") belongs to the search from the home page, for any user.
+  // Book a table opened directly (MH-01) asks for the tables only at Review booking, as its mockup: the summary says
+  // "Tables: chosen for you", and a time that can be picked can be reviewed (#153).
+  const seatingAnswer = usePublicAvailability(isSearch ? slot : null, partySize, book.updateSlots);
   const searchMessage = !book.isLoading && !book.loadError && isSearch && !slot
     ? book.matchingCount === 0
       ? book.overlappingCount === 0
@@ -53,7 +56,8 @@ export function BookTablePage() {
       : { status: 'choice', message: `${book.matchingCount} overlapping ${book.matchingCount === 1 ? 'slot is' : 'slots are'} currently bookable for ${partySize} people. Choose one to check availability.` }
     : null;
   const availability = seatingAnswer ?? searchMessage;
-  const canReview = !isLoading && !isStaff && availability?.status === 'available' && !availability.isRefreshing;
+  const checked = isSearch ? availability?.status === 'available' && !availability.isRefreshing : Boolean(slot?.bookable);
+  const canReview = !isLoading && !isStaff && checked;
   const resume = useRef(false);
   useEffect(() => {
     if (params.get('review') !== '1' || resume.current || !isAuthenticated || !canReview) return;
