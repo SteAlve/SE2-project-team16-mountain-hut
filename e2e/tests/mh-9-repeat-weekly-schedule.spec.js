@@ -409,6 +409,12 @@ test.describe('MH-09 Repeat a weekly schedule', () => {
       },
     });
     await expectApiErrorCode(overlap, 'OVERLAPPING_WEEKS');
+    // A period that has already started cannot be a destination (PO clarification #61, #208).
+    const started = await page.request.post('/api/staff/slots/copy-week', {
+      data: { sourceStart: '2020-01-06', destinationIntervals: [{ from: '2020-01-13', to: '2020-01-19' }] },
+    });
+    expect(started.status()).toBe(422);
+    await expect(started.json()).resolves.toMatchObject({ code: 'WEEK_STARTED' });
   });
 
   test('keeps the copy flow staff-only', async ({ page }) => {
