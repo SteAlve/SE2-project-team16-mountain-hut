@@ -111,3 +111,8 @@ export const getPreviousMenus = ({ exceptSlotId, search, limit, offset }) => {
   query.set('offset', offset);
   return request(`/staff/menus?${query}`);
 };
+
+// The active hikes of all hikers (MH-21): started (departure passed) and not finished, by expected return, the soonest
+// first. Resolves to [{ id, start, destination, route, passagePoints, departureAt, returnAt, hiker: { id, firstName,
+// lastName } }], the times 'YYYY-MM-DDTHH:MM' in the hut's time and `start` null for the hut.
+export const listActiveHikes = () => request('/staff/hikes/active');
