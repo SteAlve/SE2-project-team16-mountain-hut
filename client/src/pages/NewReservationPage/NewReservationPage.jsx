@@ -87,7 +87,7 @@ function ReservationForm({ onNew }) {
   // A line that cannot be sent opens with its problem marked; more guests than the party stop the saving, and the
   // summary says why, also on a phone, where it is the bar at the bottom.
   const saveReservation = () => {
-    if (needs.check()) page.save(needs.requirements);
+    if (needs.check()) void page.save(needs.requirements);
   };
 
   const summary = {
