@@ -1,0 +1,31 @@
+/* The rest of the layout is the one of My hikes (MyHikesPage.module.css). */
+
+/* The count, and under it the time of the last update with Refresh, on the right of the title. */
+.status {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.count,
+.updated {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  color: var(--pine);
+}
+
+.refresh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 991.98px) {
+  .status {
+    align-items: flex-start;
+  }
+}
