@@ -21,16 +21,17 @@ registration (MH-28), maps and GPX (MH-29), and staff management and
 completion (MH-30) have separate scope. This page is a read-only view sorted
 by expected return, with the identifying information shown in the mockup.
 
-> **Implementation note:** PR #170 merged the Active hikes mockup into `dev`
-> at `2a6ddbc`. The reviewed QA baseline includes the MH-20 registration API
-> from PRs #168 and #174. Frontend PR #183 at `58b9d63` supplies the hiker
-> registration and **My hikes** flow and was open at review, as were MH-20
-> test PR #180 and definition PR #186. The inspected revisions have no
-> staff Active hikes page, staff listing endpoint or completion field.
-> The current `GET /api/hikes` is the signed-in hiker's own list.
-> The scenarios require the MH-21 frontend and backend, plus MH-20
-> registration integration for Scenario 3. Review the integrated
-> implementation before writing the Playwright tests.
+> **Implementation note.** The QA baseline includes the merged MH-21 backend
+> (PR #189) and its unit and integration tests (PR #205). The staff endpoint
+> `GET /api/staff/hikes/active` returns one entry per active hike without
+> deduplicating hikers. It orders by `return_at, id`, both ascending, so
+> equal expected returns are ordered deterministically by hike ID.
+> The QA baseline also includes the MH-20 registration API (PRs #168 and
+> #174), frontend for registration and **My hikes** (PR #183), backend tests
+> (PR #180) and E2E definition (PR #186). All are merged.
+> The MH-21 staff frontend (PR #219) has merged into `dev` and is pending
+> promotion to `qa`. Review the integrated page and API before writing the
+> Playwright tests.
 
 ## Frontend contract for E2E testability
 
@@ -50,9 +51,9 @@ and accessible controls from the integrated application when writing tests.
 1. Each card identifies the hiker, destination, route description, planned
    departure and expected return. Both times include the day and time in the
    hut time zone, including a return on another day.
-2. Sort by the full expected return date and time, earliest first. Use
-   distinct return instants in ordering fixtures because the mockup leaves
-   tie-breaking unspecified.
+2. Sort by the full expected return date and time, earliest first. Keep
+   distinct return instants in the existing E2E ordering fixtures. The API
+   breaks ties by hike ID, as covered by the backend tests.
 3. The mockup labels the populated list's count **N hikers on a hike**.
    Use distinct owners with one active hike each for count checks. The
    phone export omits the count. Whether it appears on mobile remains a
@@ -93,10 +94,11 @@ and accessible controls from the integrated application when writing tests.
    to ask for the list. The server clock determines eligibility.
 2. Active means started and unfinished. The expected return determines
    sort order and does not complete or remove a hike. Earlier-day departures
-   are eligible. The reviewed MH-20 schema has no completion marker.
-   The mockup's `finished_at` is a proposal for later integration. If a
-   marker exists when MH-21 is integrated, verify the read contract before
-   implementation. The act of completing a hike stays in MH-22.
+   are eligible. The QA schema has no completion marker, so the endpoint
+   currently selects hikes with `departure_at <= now`. The mockup's
+   `finished_at` is a proposal for later integration. Verify the read
+   contract if a completion marker is introduced before test implementation.
+   The act of completing a hike stays in MH-22.
 3. Consecutive registrations for one hiker are valid in MH-20. If an earlier
    hike is still unfinished at the next departure, both registrations could
    match the active rule. Whether the count means distinct hikers or active
@@ -170,8 +172,9 @@ Run no-registration, future-only and mixed variants independently.
    The server clock is controllable. Use a picker-representable future
    departure T in the hut time zone, a later expected return, and an
    identifiable route with ordered passage points.
-2. A separate owner already has an active hike with a later expected return.
-   Keep browser polling from intervening between manual observations.
+2. Seed a separate owner's already-active comparison hike directly in the
+   dedicated E2E database with a later expected return. Keep browser polling
+   from intervening between manual observations.
 
 **When**
 
@@ -350,24 +353,26 @@ independently. Use a separate employee context for session expiration.
 1. In the four role variants, check navigation and open the integrated
    **Active hikes** route directly. For staff, also open it through the
    navigation link.
-2. In those variants, call the integrated MH-21 list endpoint from the
-   same browser context. Use the actual route and response contract.
+2. In each variant, call `GET /api/staff/hikes/active` from the same browser
+   context and record the status and response body.
 3. For session expiration, load **Active hikes** successfully as the
    employee. Remove that test account's session in the test database
    using the MH-08 fixture pattern. Keep the browser session cookie
    and page in place, then select **Refresh** before the next poll and
-   capture the real response.
+   capture the real `GET /api/staff/hikes/active` response.
 
 **Then**
 
 1. The employee and warden can open the same read-only page and see the
-   authorized list. Both API responses expose the same authorized data.
+   authorized list. Both API responses return HTTP 200 and expose the same
+   authorized data.
 2. The hiker and visitor have no staff navigation link. Direct access is
    denied or redirected according to the integrated role and login
    behavior. The page exposes no private hike or owner information.
-3. Both unauthorized API requests are denied without disclosing the
+3. The authenticated hiker's API request returns HTTP 403. The unauthenticated
+   visitor's API request returns HTTP 401. Neither response discloses the
    active list, private route details or hiker names.
-4. After session invalidation, **Refresh** receives a real `401` without
+4. After session invalidation, **Refresh** receives a real HTTP 401 without
    private data. The UI follows the integrated authentication contract.
    The unauthenticated context loses access to the previously loaded
    list, including its count, names and routes. The retained-list
@@ -382,25 +387,33 @@ independently. Use a separate employee context for session expiration.
    all hikers and includes historical starts, so unrelated historical
    registrations would affect its counts. Clean up fixture-owned hikes
    before their users.
-2. Use the configured `HUT_TIME_ZONE` (default `Europe/Rome`). Use hut-local
+2. MH-20 rejects departures before the current server minute. Seed
+   already-started hikes directly in the dedicated E2E database, including
+   fixtures added during a scenario. Follow the MH-07/MH-08 patterns for
+   isolation and cleanup and the MH-20 hike fixture for direct inserts.
+   This applies to all already-started hikes, including the comparison
+   hikes in Scenarios 3 and 4, Hike A in Scenario 5 and the recovery fixture
+   in Scenario 7. Register the hike whose activation is under test in
+   Scenario 3 through the real MH-20 form while its departure is still future.
+3. Use the configured `HUT_TIME_ZONE` (default `Europe/Rome`). Use hut-local
    dates and times with `clock.at` and compare the resulting instants.
    Use a fixed reference instant or server-relative fixtures safely away
    from boundaries for non-boundary scenarios. Keep same-day,
    previous-day and next-day fixtures explicit.
-3. Existing hike use cases receive the server clock from `server/src/clock.js`.
+4. The hike use cases receive the server clock from `server/src/clock.js`.
    The Playwright launcher starts a separate server process with the real
    clock. Scenarios 3 and 4 require an authoritative server clock that can
    be set and held at exact instants until each response completes. Set
    the initial test time before authenticating. Use the backend injection
-   seam for precise server checks once the list exists. Full browser
-   coverage depends on control of the running test server.
-4. For polling, install the browser clock before the integrated scheduler
+   seam for precise server checks. Full browser coverage depends on control
+   of the running test server.
+5. For polling, install the browser clock before the integrated scheduler
    starts. Advance its timers deterministically and control the backend
    instant separately, or use a synchronized test mechanism controlling
    both. Browser time alone cannot move the backend clock. Use real
    persisted hikes and real list responses for eligibility and polling
    assertions.
-5. Wait for real request completion or visible state changes. Do not wait
+6. Wait for real request completion or visible state changes. Do not wait
    five real minutes or use fixed sleeps. Use accessible roles and labels
    scoped to each card. Use API or database reads to complement browser
    assertions. Limit request interception to failure simulation and
@@ -414,8 +427,12 @@ independently. Use a separate employee context for session expiration.
 - PO replies on [route details (#49)](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/49#issuecomment-7124880279),
   [required times (#51)](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/51#issuecomment-7158697428)
   and [activation and completion (#53)](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53#issuecomment-7159297552).
-- [Merged MH-21 mockup PR #170](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/170)
-  and [reviewed Active hikes mockup with desktop and phone screens](https://github.com/SteAlve/SE2-project-team16-mountain-hut/blob/2a6ddbc0aaa24ce429d1cbeb8eeaad82ba41927f/docs/mockups/active-hikes/README.md).
+- [Current Active hikes mockup with desktop and phone screens](../mockups/active-hikes/README.md),
+  [merged mockup PR #170](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/170)
+  and [PR #190 with custom starts and updated screens 01 and 03](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/190).
+- [MH-21 backend PR #189](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/189),
+  [backend tests PR #205](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/205)
+  and [staff frontend PR #219](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/219).
 - [QA registration mockup](../mockups/register-a-hike/README.md),
   [MH-20 frontend PR #183](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/183)
   and [reviewed registration mockup](https://github.com/SteAlve/SE2-project-team16-mountain-hut/blob/58b9d63819e1efed5ff798e9ee7c263d1f4ae303/docs/mockups/register-a-hike/README.md).
@@ -429,5 +446,6 @@ independently. Use a separate employee context for session expiration.
   [MH-06 clock scenarios](MH-6-change-booking-e2e-scenarios.md).
 - [Server clock](../../server/src/clock.js), [Playwright server launcher](../../e2e/start-server.js),
   [E2E environment setup](../../README.md),
-  [MH-07 authentication and fixture patterns](../../e2e/tests/mh-7-reserve-for-a-hiker.spec.js)
-  and [MH-08 error handling](../../e2e/tests/mh-8-cancel-booking.spec.js).
+  [MH-07 authentication and fixture patterns](../../e2e/tests/mh-7-reserve-for-a-hiker.spec.js),
+  [MH-08 error handling](../../e2e/tests/mh-8-cancel-booking.spec.js)
+  and [MH-20 hike fixtures](../../e2e/tests/mh-20-register-a-hike.spec.js).
