@@ -138,8 +138,9 @@ export function needChips({ diets = [], otherDiet = null, allergies = [], otherA
 
 export const lineChips = (line) => needChips(toRequirement(line));
 
+// Diets and allergies are text keys: sort them as text (SonarQube S2871).
 const sameNeedsKey = ({ diets = [], otherDiet = null, allergies = [], otherAllergy = null, otherRequests = null }) =>
-  JSON.stringify([[...diets].sort(), otherDiet ?? null, [...allergies].sort(), otherAllergy ?? null, otherRequests ?? null]);
+  JSON.stringify([[...diets].sort((a, b) => a.localeCompare(b)), otherDiet ?? null, [...allergies].sort((a, b) => a.localeCompare(b)), otherAllergy ?? null, otherRequests ?? null]);
 
 // The saved requirements as the confirmation shows them: guests with exactly the same needs
 // share one group, in the order of their first guest. [{ count, chips, request }]
