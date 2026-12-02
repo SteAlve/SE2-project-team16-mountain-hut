@@ -44,6 +44,12 @@ export const MAX_REQUESTS_LENGTH = 300;
 // '1 guest', '3 guests'
 export const guests = (n) => `${n} ${n === 1 ? 'guest' : 'guests'}`;
 
+// The red alert on top when the lines count more guests than the party, e.g. after the party got smaller (#152): the
+// booking cannot be confirmed or saved until a line is removed or has fewer guests. It is the only place that says
+// it: the counter under the lines only counts.
+export const tooManyGuests = (counted, partySize) =>
+  `The dietary needs are for ${guests(counted)}, more than the ${partySize} ${partySize === 1 ? 'person' : 'people'} of the party. Remove a line or lower its guests.`;
+
 export const emptyLine = (key) => ({
   key,
   guests: 1,
@@ -132,8 +138,9 @@ export function needChips({ diets = [], otherDiet = null, allergies = [], otherA
 
 export const lineChips = (line) => needChips(toRequirement(line));
 
+// Diets and allergies are text keys: sort them as text (SonarQube S2871).
 const sameNeedsKey = ({ diets = [], otherDiet = null, allergies = [], otherAllergy = null, otherRequests = null }) =>
-  JSON.stringify([[...diets].sort(), otherDiet ?? null, [...allergies].sort(), otherAllergy ?? null, otherRequests ?? null]);
+  JSON.stringify([[...diets].sort((a, b) => a.localeCompare(b)), otherDiet ?? null, [...allergies].sort((a, b) => a.localeCompare(b)), otherAllergy ?? null, otherRequests ?? null]);
 
 // The saved requirements as the confirmation shows them: guests with exactly the same needs
 // share one group, in the order of their first guest. [{ count, chips, request }]

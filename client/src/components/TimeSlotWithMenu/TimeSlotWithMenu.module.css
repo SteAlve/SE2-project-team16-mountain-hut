@@ -1,0 +1,113 @@
+/* The card looks like a TimeSlot; the button of the time covers it all, under Show menu. */
+.card:has(.choose:disabled):hover {
+  border-color: var(--input-border);
+}
+
+.choose {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: inherit;
+}
+
+.choose::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  content: '';
+}
+
+.choose:focus-visible {
+  outline: none;
+}
+
+.choose:focus-visible::after {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.66px;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.words,
+.other {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.other {
+  font-style: italic;
+  color: var(--stone);
+}
+
+.show {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* A larger area for the finger, without moving the text. */
+.show::after {
+  position: absolute;
+  inset: -6px -10px;
+  content: '';
+}
+
+.show:hover {
+  color: var(--pine);
+}
+
+.show:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.unavailable .words,
+.unavailable .show {
+  color: var(--stone);
+}

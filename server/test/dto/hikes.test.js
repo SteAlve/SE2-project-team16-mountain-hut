@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRegisterHike, toHikeDto } from '../../src/dto/hikes.js';
+import { parseRegisterHike, toActiveHikeDto, toHikeDto } from '../../src/dto/hikes.js';
 import { ValidationError } from '../../src/domain/errors.js';
 
 const valid = {
@@ -83,5 +83,15 @@ describe('hike DTOs', () => {
   it('maps the saved hike to the API DTO, without the fields only the email needs', () => {
     const hike = { ...valid, id: 12 };
     expect(toHikeDto({ ...hike, registeredAt: '2090-07-17T12:01' })).toEqual(hike);
+  });
+
+  it('maps an active hike to the API DTO, with only the id and the name of the hiker (MH-21)', () => {
+    const hike = { ...valid, id: 12 };
+    const hiker = { id: 7, firstName: 'Anna', lastName: 'Rossi' };
+    expect(toActiveHikeDto({
+      ...hike,
+      registeredAt: '2090-07-17T12:01',
+      hiker: { ...hiker, email: 'anna@example.com', role: 'HIKER' },
+    })).toEqual({ ...hike, hiker });
   });
 });

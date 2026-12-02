@@ -5,6 +5,7 @@ import {
   requireObject,
   requirePositiveInteger,
   requirePositiveIntegerText,
+  requireText,
   requireTime,
   toHourMinute,
 } from '../../src/dto/fields.js';
@@ -89,5 +90,17 @@ describe('toHourMinute', () => {
     expect(toHourMinute('12:00:00')).toBe('12:00');
     expect(toHourMinute('09:05:30')).toBe('09:05');
     expect(toHourMinute('12:00')).toBe('12:00');
+  });
+});
+
+describe('requireText', () => {
+  it('returns the text without the spaces around it', () => {
+    expect(requireText({ firstName: '  Anna ' }, 'firstName')).toBe('Anna');
+  });
+
+  // A line break could forge lines in a log (SonarQube S5145, log injection).
+  it('refuses a text on more than one line', () => {
+    expect(() => requireText({ firstName: 'Anna\nERROR: fake line' }, 'firstName')).toThrow(ValidationError);
+    expect(() => requireText({ firstName: 'Anna\rB' }, 'firstName')).toThrow('firstName must be on one line');
   });
 });
