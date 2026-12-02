@@ -10,6 +10,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from './hooks/AuthProvider.js';
 import { ROLES, STAFF_ROLES } from './lib/roles.js';
 import { bookingRouteKey } from './lib/availabilitySearch.js';
+import { ActiveHikesPage } from './pages/ActiveHikesPage/ActiveHikesPage.jsx';
 import { AppLayout } from './pages/AppLayout/AppLayout.jsx';
 import { BookTablePage } from './pages/BookTablePage/BookTablePage.jsx';
 import { ChangePasswordPage } from './pages/ChangePasswordPage/ChangePasswordPage.jsx';
@@ -76,6 +77,15 @@ export default function App() {
               element={
                 <RequireRole roles={STAFF_ROLES} page="enter a reservation" denied={<StaffOnlyPage />}>
                   <NewReservationPage />
+                </RequireRole>
+              }
+            />
+            {/* The active hikes of all hikers (MH-21): the employee and the warden. */}
+            <Route
+              path="/hikes/active"
+              element={
+                <RequireRole roles={STAFF_ROLES} page="see the active hikes" denied={<StaffOnlyPage />}>
+                  <ActiveHikesPage />
                 </RequireRole>
               }
             />

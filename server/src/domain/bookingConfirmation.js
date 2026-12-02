@@ -60,7 +60,8 @@ const groupNeeds = (requirements) => {
   const groups = new Map();
   for (const line of requirements) {
     const key = JSON.stringify([
-      [...line.diets].sort(), line.otherDiet, [...line.allergies].sort(), line.otherAllergy, line.otherRequests,
+      // Diets and allergies are text keys: sort them as text (SonarQube S2871).
+      [...line.diets].sort((a, b) => a.localeCompare(b)), line.otherDiet, [...line.allergies].sort((a, b) => a.localeCompare(b)), line.otherAllergy, line.otherRequests,
     ]);
     const group = groups.get(key) ?? { ...line, guests: 0 };
     group.guests += 1;

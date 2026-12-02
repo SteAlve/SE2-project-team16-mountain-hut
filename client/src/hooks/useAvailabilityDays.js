@@ -8,7 +8,8 @@ export function useAvailabilityDays() {
     let active = true;
     getSlots().then(
       (slots) => {
-        if (active) setState({ days: [...new Set(slots.map(({ date }) => date))].sort(), isLoading: false, error: null });
+        // Dates as 'YYYY-MM-DD' sort as text (SonarQube S2871).
+        if (active) setState({ days: [...new Set(slots.map(({ date }) => date))].sort((a, b) => a.localeCompare(b)), isLoading: false, error: null });
       },
       () => {
         if (active) setState({ days: [], isLoading: false, error: 'Unable to load meal times. Please try again.' });
