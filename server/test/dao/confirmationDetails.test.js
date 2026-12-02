@@ -41,6 +41,7 @@ describe('findConfirmationDetails', () => {
       startsAt: '12:30:00',
       endsAt: '14:00:00',
       partySize: 3,
+      menu: null,
     });
   });
 
@@ -58,6 +59,14 @@ describe('findConfirmationDetails', () => {
     const second = await book(dinner, 2, [{ tableId: dinner.tableIds[0], seatCount: 2 }]);
 
     expect(await bookings.findConfirmationDetails(second.id)).toMatchObject({ startsAt: '19:00:00', partySize: 2 });
+  });
+
+  it('gives the menu of the slot (MH-11)', async () => {
+    const slot = await createSlot();
+    const booking = await book(slot, 1, [{ tableId: slot.tableIds[0], seatCount: 1 }]);
+    await run('UPDATE slot SET menu = $2, menu_saved_at = now() WHERE id = $1', [slot.slotId, '- Soup']);
+
+    expect(await bookings.findConfirmationDetails(booking.id)).toMatchObject({ menu: '- Soup' });
   });
 
   it('gives null for a booking that does not exist', async () => {

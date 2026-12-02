@@ -14,13 +14,14 @@ export const createBooking = ({ slotId, partySize, tables, requirements = [] }) 
   request('/bookings', { method: 'POST', body: JSON.stringify({ slotId, partySize, tables, requirements }) });
 
 // The bookings of the logged-in hiker from today on, not cancelled, in order of day and time. Resolves to
-// [{ id, slotId, date, startsAt, endsAt, partySize, tables, requirements, canChange, changeableUntil }].
+// [{ id, slotId, date, startsAt, endsAt, partySize, tables, requirements, menu, canChange, changeableUntil }];
+// menu is the menu of the time, or null (MH-11).
 // Rejects with ApiError 401 (not logged in) or 403 (not a hiker).
 export const listMyBookings = () => request('/bookings');
 
 // Changes a booking (MH-06): `changes` has at least one of slotId, partySize and requirements; what is not
 // sent stays as it is, and the server chooses the tables. Resolves to the booking as it is now
-// { id, slotId, date, startsAt, endsAt, partySize, tables, requirements } (without canChange).
+// { id, slotId, date, startsAt, endsAt, partySize, tables, requirements, menu } (without canChange).
 // Rejects with ApiError 400, 401, 403, 404 (no such booking or slot), 409 with code NO_SEATS (the party does not
 // fit) or BOOKING_CHANGED (changed at the same moment), 422 (changes closed, already booked, no tables, too many needs).
 export const changeBooking = (bookingId, changes) =>

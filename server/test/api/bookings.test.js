@@ -352,6 +352,20 @@ describe('GET /api/bookings (MH-06)', () => {
     tableAssignments: [{ tableId: slot.tableIds[0], seatCount: 1 }],
   });
 
+  it('gives the menu of the slot with each booking, null when there is none (MH-11)', async () => {
+    const owner = await loggedIn('my-bookings.menu@example.com');
+    const { id } = await get('SELECT id FROM app_user WHERE email = $1', ['my-bookings.menu@example.com']);
+    const lunch = await createSlot({ date: '2090-11-20', startsAt: '12:00', endsAt: '13:00', seats: [2] });
+    const dinner = await createSlot({ date: '2090-11-20', startsAt: '19:00', endsAt: '20:00', seats: [2] });
+    await run('UPDATE slot SET menu = $2, menu_saved_at = now() WHERE id = $1', [lunch.slotId, '- Soup']);
+    await inDb(lunch, id);
+    await inDb(dinner, id);
+
+    const { body } = await owner.get('/api/bookings').expect(200);
+
+    expect(body.map(({ startsAt, menu }) => [startsAt, menu])).toEqual([['12:00', '- Soup'], ['19:00', null]]);
+  });
+
   it('returns an empty list when the hiker has no bookings', async () => {
     const owner = await loggedIn('my-bookings.empty@example.com');
 

@@ -2,6 +2,8 @@
  * A labelled input with a helper text or, when `error` is set, an error message below it.
  * `revealable` adds the eye button that shows or hides a password (login, screens 1-4).
  * `search` adds the magnifier on the left (Figma "Search icon", Find the hiker of MH-07).
+ * With `maxLength` the field takes no more characters, and a counter under it on the right shows the characters used
+ * ("120 / 300"), as TextArea and the menu editor of MH-10.
  * Any other prop (name, type, value, onChange, autoComplete...) goes to the <input>.
  */
 import { useId, useState } from 'react';
@@ -14,6 +16,12 @@ export function TextField({ label, required, helper, error, placeholder, reveala
   const noteId = `${id}-note`;
   const note = error ?? helper;
   const [shown, setShown] = useState(false);
+  const used = String(inputProps.value ?? '').length;
+  const noteLine = note && (
+    <p id={noteId} className={error ? styles.error : styles.helper}>
+      {note}
+    </p>
+  );
 
   return (
     <div
@@ -66,10 +74,15 @@ export function TextField({ label, required, helper, error, placeholder, reveala
           </button>
         )}
       </div>
-      {note && (
-        <p id={noteId} className={error ? styles.error : styles.helper}>
-          {note}
-        </p>
+      {inputProps.maxLength ? (
+        <div className={styles.footer}>
+          {noteLine}
+          <p className={styles.counter} aria-label={`${used} of ${inputProps.maxLength} characters`}>
+            {used} / {inputProps.maxLength}
+          </p>
+        </div>
+      ) : (
+        noteLine
       )}
     </div>
   );

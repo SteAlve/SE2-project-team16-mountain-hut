@@ -117,6 +117,16 @@ describe('POST /api/staff/slots/copy-week', () => {
     expect(response.body).toMatchObject({ error: 'ValidationError' });
   });
 
+  it('answers 422 WEEK_STARTED for a destination that has already started', async () => {
+    const employee = await loggedIn(`copy-api-started-${randomUUID()}@example.com`);
+    const response = await employee.post('/api/staff/slots/copy-week').send({
+      sourceStart: '2020-01-06',
+      destinationIntervals: [{ from: '2020-01-13', to: '2020-01-19' }],
+    });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ error: 'UnprocessableError', code: 'WEEK_STARTED' });
+  });
+
   it('answers 409 when a destination has a booking', async () => {
     const employee = await loggedIn(`copy-api-conflict-${randomUUID()}@example.com`);
     await createSlot({ date: '2090-12-02' });

@@ -2,27 +2,32 @@
  * BOOK A TABLE (story MH-01, mockup docs/mockups/booking): the hiker chooses the day, how many
  * they are and a time, checks the booking and confirms it. In the check the hiker can also give
  * the dietary needs and allergies of the party (MH-05, mockup docs/mockups/dietary).
+ * Each time shows the first words of its menu, and the chosen one its whole menu (MH-11, mockup
+ * docs/mockups/meal-details).
  * The availability is public; booking needs a logged-in hiker. A visitor who is not logged in
  * chooses first and is sent to the login at Review booking, with `state: { from, page }`; the
  * choices travel in the URL of `from` (?date=&people=&slot=), so they are still there after the login.
  * An employee or the warden is told on arrival that only hikers can book, and Review booking is off.
  * The navbar and Log out come from AppLayout.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert } from '../../components/Alert/Alert.jsx';
 import { BookingBar, BookingSummary } from '../../components/BookingSummary/BookingSummary.jsx';
 import { Button } from '../../components/Button/Button.jsx';
 import { BookingTicket } from '../../components/BookingTicket/BookingTicket.jsx';
 import { DayStrip } from '../../components/DayStrip/DayStrip.jsx';
+import { MenuCard } from '../../components/MenuCard/MenuCard.jsx';
 import { PeopleStepper } from '../../components/PeopleStepper/PeopleStepper.jsx';
+import { ReadMenuDialog } from '../../components/ReadMenuDialog/ReadMenuDialog.jsx';
 import { ReviewDialog } from '../../components/ReviewDialog/ReviewDialog.jsx';
 import { StepHeading } from '../../components/StepHeading/StepHeading.jsx';
-import { TimeSlot } from '../../components/TimeSlot/TimeSlot.jsx';
+import { TimeSlotWithMenu } from '../../components/TimeSlotWithMenu/TimeSlotWithMenu.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useBookTable } from '../../hooks/useBookTable.js';
 import { useDietaryNeeds } from '../../hooks/useDietaryNeeds.js';
 import { usePublicAvailability } from '../../hooks/usePublicAvailability.js';
+import { useSlotMenus } from '../../hooks/useSlotMenus.js';
 import { formatTime, toDay } from '../../lib/bookingDates.js';
 import { readBookingSearch, withoutReviewFlag } from '../../lib/availabilitySearch.js';
 import { seatsAtTables } from '../../lib/slotAvailability.js';
@@ -40,11 +45,19 @@ export function BookTablePage() {
   const { from, to, isSearch } = initial;
   const book = useBookTable(initial);
   const { date, slot, partySize, now } = book;
+  const menuOf = useSlotMenus(book.slots);
+  const slotMenu = slot ? menuOf(slot.slotId) : null;
+  // The time whose whole menu is open in the dialog: opening it chooses nothing.
+  const [readingId, setReadingId] = useState(null);
+  const reading = book.slots.find((s) => s.slotId === readingId) ?? null;
   // Kept outside the dialog: Back and a failed booking keep the lines.
   const needs = useDietaryNeeds(partySize);
   // The server refuses a booking by the staff (403): say it now, not at Confirm.
   const isStaff = STAFF_ROLES.includes(user?.role);
-  const seatingAnswer = usePublicAvailability(slot, partySize, book.updateSlots);
+  // The answer of the seats (MH-04, "Available · 2 + 3 seats") belongs to the search from the home page, for any user.
+  // Book a table opened directly (MH-01) asks for the tables only at Review booking, as its mockup: the summary says
+  // "Tables: chosen for you", and a time that can be picked can be reviewed (#153).
+  const seatingAnswer = usePublicAvailability(isSearch ? slot : null, partySize, book.updateSlots);
   const searchMessage = !book.isLoading && !book.loadError && isSearch && !slot
     ? book.matchingCount === 0
       ? book.overlappingCount === 0
@@ -53,7 +66,8 @@ export function BookTablePage() {
       : { status: 'choice', message: `${book.matchingCount} overlapping ${book.matchingCount === 1 ? 'slot is' : 'slots are'} currently bookable for ${partySize} people. Choose one to check availability.` }
     : null;
   const availability = seatingAnswer ?? searchMessage;
-  const canReview = !isLoading && !isStaff && availability?.status === 'available' && !availability.isRefreshing;
+  const checked = isSearch ? availability?.status === 'available' && !availability.isRefreshing : Boolean(slot?.bookable);
+  const canReview = !isLoading && !isStaff && checked;
   const resume = useRef(false);
   useEffect(() => {
     if (params.get('review') !== '1' || resume.current || !isAuthenticated || !canReview) return;
@@ -94,6 +108,11 @@ export function BookTablePage() {
     book.back();
   };
 
+  const chooseReadTime = () => {
+    book.chooseSlot(reading.slotId);
+    setReadingId(null);
+  };
+
   const bookAnother = () => {
     needs.reset();
     book.startOver();
@@ -105,6 +124,7 @@ export function BookTablePage() {
         <main className={styles.done}>
           <BookingTicket
             booking={book.booking}
+            menu={menuOf(book.booking.slot.slotId)}
             firstName={user?.firstName}
             onHome={() => navigate('/')}
             onBookAnother={bookAnother}
@@ -179,12 +199,14 @@ export function BookTablePage() {
             {book.slots.length > 0 ? (
               <div className={styles.slots} role="radiogroup" aria-labelledby="step-time">
                 {book.slots.map((s) => (
-                  <TimeSlot
+                  <TimeSlotWithMenu
                     key={s.slotId}
                     slot={s}
+                    menu={menuOf(s.slotId)}
                     selected={slot?.slotId === s.slotId}
                     allowUnavailable={isSearch}
                     onSelect={() => book.chooseSlot(s.slotId)}
+                    onShowMenu={() => setReadingId(s.slotId)}
                   />
                 ))}
               </div>
@@ -192,6 +214,8 @@ export function BookTablePage() {
               <p className={styles.hint}>{book.loadError ? 'Meal times could not be loaded.' : date ? 'No times on this day.' : 'Choose a day first.'}</p>
             )}
           </section>
+
+          {slot && !isSearch && <MenuCard menu={slotMenu} bookable={!isStaff && slot.bookable} className={styles.phoneMenu} />}
         </div>
 
         <BookingSummary
@@ -204,6 +228,7 @@ export function BookTablePage() {
           availability={availability}
           searchRange={isSearch ? `${from} to ${to}` : null}
           isAvailable={Boolean(canReview)}
+          menu={slotMenu}
           onReview={handleReview}
         />
       </main>
@@ -218,7 +243,15 @@ export function BookTablePage() {
         availability={availability}
         searchRange={isSearch ? `${from} to ${to}` : null}
         isAvailable={Boolean(canReview)}
+        menu={slotMenu}
         onReview={handleReview}
+      />
+
+      <ReadMenuDialog
+        slot={reading}
+        menu={reading && menuOf(reading.slotId)}
+        onChoose={chooseReadTime}
+        onClose={() => setReadingId(null)}
       />
 
       <ReviewDialog
@@ -227,6 +260,7 @@ export function BookTablePage() {
         slot={slot}
         partySize={partySize}
         tables={book.tables}
+        menu={slotMenu}
         needs={needs}
         partyHeading={isSearch && book.tables ? seatsAtTables(book.tables) : undefined}
         notice={book.reviewNotice}

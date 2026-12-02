@@ -152,7 +152,8 @@ async function createTableSetInPage(page, name, tables) {
   await expect(dialog).toBeHidden();
 }
 
-async function addSlotInPage(page, { day, startsAt, endsAt, tables }) {
+// Fills Add a slot and sends it: the dialog closes when the slot is saved, and stays open when it is refused.
+async function submitSlotInPage(page, { day, startsAt, endsAt, tables }) {
   await page.getByRole('button', { name: '+ Add a slot' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add a slot' });
   await dialog.getByRole('textbox', { name: 'Day', exact: true }).fill(day);
@@ -164,6 +165,15 @@ async function addSlotInPage(page, { day, startsAt, endsAt, tables }) {
     await pickTableSet(dialog, tables);
   }
   await dialog.getByRole('button', { name: 'Add slot' }).click();
+  return dialog;
+}
+
+// Adds a slot that has not started yet. The page then goes on to Write the menu (MH-10), which is skipped here.
+async function addSlotInPage(page, slot) {
+  const dialog = await submitSlotInPage(page, slot);
+  const menuDialog = page.getByRole('dialog', { name: 'Write the menu' });
+  await menuDialog.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(menuDialog).toBeHidden();
   return dialog;
 }
 
@@ -422,7 +432,7 @@ test.describe('MH-2 Define tables and slots', () => {
       await createSlotInDb(day, '12:00', '13:00');
       await openSlotsPage(page);
 
-      const dialog = await addSlotInPage(page, { day, startsAt: '12:00', endsAt: '14:00', tables: null });
+      const dialog = await submitSlotInPage(page, { day, startsAt: '12:00', endsAt: '14:00', tables: null });
 
       await expect(dialog.getByText(`A slot starting at 12:00 already exists on ${dayLabel(day)}.`)).toBeVisible();
       await expect(dialog.getByText('Already used.')).toBeVisible();
@@ -435,7 +445,7 @@ test.describe('MH-2 Define tables and slots', () => {
       await createSlotInDb(day, '12:00', '13:00');
       await openSlotsPage(page);
 
-      const dialog = await addSlotInPage(page, { day, startsAt: '12:30', endsAt: '13:30', tables: null });
+      const dialog = await submitSlotInPage(page, { day, startsAt: '12:30', endsAt: '13:30', tables: null });
 
       await expect(dialog.getByText(
         `This slot overlaps the slot from 12:00 to 13:00 on ${dayLabel(day)}. The day was reloaded: choose times that do not overlap.`,

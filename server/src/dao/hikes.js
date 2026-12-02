@@ -62,3 +62,29 @@ export const findByHiker = (hikerId) => all(
   `,
   [hikerId],
 );
+
+// The active hikes of all hikers (MH-21): the ones whose departure is not after `now`, with the name
+// of the hiker, the soonest expected return first. A hike is started at its planned departure time
+// (product owner, PO issue 53 of the requirements repository), the departure instant included. It
+// stays active also past its expected return: declaring it finished is MH-22, which adds its
+// condition here.
+export const findActive = (now) => all(
+  `
+    SELECT
+      hike.id,
+      hike.start_point AS "start",
+      hike.destination,
+      hike.route,
+      hike.passage_points AS "passagePoints",
+      hike.departure_at AS "departureAt",
+      hike.return_at AS "returnAt",
+      hiker.id AS "hikerId",
+      hiker.first_name AS "firstName",
+      hiker.last_name AS "lastName"
+    FROM hike
+    JOIN app_user AS hiker ON hiker.id = hike.hiker_id
+    WHERE hike.departure_at <= $1
+    ORDER BY hike.return_at, hike.id
+  `,
+  [now],
+);

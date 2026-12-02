@@ -73,3 +73,9 @@ export function parseRegisterHike(body) {
 export const toHikeDto = ({ id, start, destination, route, passagePoints, departureAt, returnAt }) => ({
   id, start, destination, route, passagePoints, departureAt, returnAt,
 });
+
+// An active hike as the API shows it (MH-21): the hike, and the hiker who registered it.
+export const toActiveHikeDto = ({ hiker, ...hike }) => ({
+  ...toHikeDto(hike),
+  hiker: { id: hiker.id, firstName: hiker.firstName, lastName: hiker.lastName },
+});

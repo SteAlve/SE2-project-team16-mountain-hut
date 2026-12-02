@@ -156,3 +156,19 @@
   align-items: center;
   gap: 12px;
 }
+
+/* The alert of too many guests (#152): beside the summary on a computer, under the party size on a phone. */
+.onPhone {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .onDesktop {
+    display: none;
+  }
+
+  .onPhone {
+    display: block;
+    margin-top: 12px;
+  }
+}
