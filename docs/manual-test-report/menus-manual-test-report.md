@@ -10,10 +10,10 @@ The checks were based on the [MH-10 E2E scenarios](../e2e-definitions/MH-10-defi
 
 | Run details         | Value                                                                                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date                | 1 December 2026                                                                                                                                                                            |
-| Tester              | Audenino Paolo<Name Surname></name>                                                                                                                                                         |
-| Task                | [polito-se2-26-16.youtrack.cloud/agiles/204-3/current?a=204-3%2Fcurrent&amp;issue=MH-192](https://polito-se2-26-16.youtrack.cloud/agiles/204-3/current?a=204-3%2Fcurrent&issue=MH-192)       |
-| Branch / commit     | `<qa>` / `<e2de246>`                                                                                                                                                                   |
+| Date                | 1 December 2026                                                                                                                                                                            |
+| Tester              | Audenino Paolo                                                                                                                                                         |
+| Task                | [https://polito-se2-26-16.youtrack.cloud/issue/MH-192](https://polito-se2-26-16.youtrack.cloud/issue/MH-192)       |
+| Branch / commit     | `qa` / `e2de246`                                                                                                                                                                  |
 | Environment         | Local QUOTA deployment using Docker Compose, built from the source (`docker compose up --build`)                                                                                          |
 | Application         | `http://localhost:3001` (frontend and API)                                                                                                                                                |
 | Browser             | Google Chrome with DevTools                                                                                                                                                                 |
@@ -24,6 +24,16 @@ The checks were based on the [MH-10 E2E scenarios](../e2e-definitions/MH-10-defi
 ## Method and test data
 
 The tester used the real running frontend and backend. Chrome DevTools **Network → Fetch/XHR** was used to observe `PUT /api/staff/slots/{slotId}/menu`, `DELETE /api/staff/slots/{slotId}/menu`, `GET /api/staff/menus` and `GET /api/slots/{slotId}/menu`, and to verify that cancelling, going back or failing validation sends no write request. The **Elements** panel was used to check that bold and italic text and the nested lists are real `strong`, `em`, `ul` and `li` elements. Persistence was checked by refreshing **Slots & tables** and opening the slot again.
+
+| Source day | Slots (times · table set · seats) |
+| --- | --- |
+| Wed 2 Dec (D+1) | S1: 12:00–13:00 · Demo Compact · 20 seats<br>S2: 13:00–14:00 · Demo Balanced · 27 seats<br>S3: 19:00–21:00 · Demo Mixed · 35 seats|
+| Thu 3 Dec (D+2) | S4: 12:00–13:00 · Demo Compact · 20 seats<br>S5: 13:00–14:00 · Demo Balanced · 27 seats<br>S6: 19:00–21:00 · Demo Mixed · 35 seats |
+
+| Meal | Menu |
+| :--- | :--- |
+| M-A (S1) | **cena demo**<br>- **antipasti**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ vitello tonnato<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ prosciutto e melone<br>- **primi**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ pasta al pesto<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ agnolotti<br>- **secondi**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ grigliata mista<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ fritto misto alla piemontese |
+| M-B (S2) | **cena demo**<br>- **antipasti**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ vitello tonnato<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ prosciutto e melone<br>- **primi**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ pasta al pesto<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ agnolotti<br>- **secondi**<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ grigliata mista<br>&nbsp;&nbsp;&nbsp;&nbsp;◦ fritto misto alla piemontese |
 
 ## Test day and slots
 
@@ -88,7 +98,7 @@ The seed creates demo slots on the days 1, 2, 4, 5, 7, 9, 10, 12, 13, 15, 16, 18
 | MH10-M28 | On an empty slot, select **Save menu** with the editor empty.                     | The field turns red with "Write the menu, or start from a previous one."; no `PUT` is sent; the slot still has no menu after F5.  | ✅     |                                                                                                                                         |
 | MH10-M29 | Same with only spaces and empty lines.                                                  | Same message; no `PUT`.                                                                                                           | ✅     |                                                                                                                                         |
 | MH10-M30 | Same with a **List** with an empty item, and with bold turned on but no text.     | Same message; no `PUT`.                                                                                                           | ✅     |                                                                                                                                         |
-| MH10-M31 | Paste a text of **2001** characters (snippet) and select **Save menu**.     | The counter shows `2001 / 2000` in red; "The menu can be at most 2000 characters."; no `PUT`; the slot is still empty after F5. | ⚠️   | should be changed to truncate to 2000 character and not use the error message anymore like done in previous fixes with other text boxes |
+| MH10-M31 | Paste a text of **2001** characters (snippet) and select **Save menu**.     | The counter shows `2001 / 2000` in red; "The menu can be at most 2000 characters."; no `PUT`; the slot is still empty after F5. | ✅   |  |
 | MH10-M32 | Paste a text of exactly **2000** characters (snippet) and save.                   | The counter shows `2000 / 2000`; the `PUT` returns **200**; the menu reopens complete, ending with the `Z`.             | ✅     |                                                                                                                                         |
 | MH10-M33 | On a slot with a menu, open **Edit menu**, clear the whole text and save.         | The "Write the menu, or start from a previous one." message; no `PUT`; after refresh the original menu is intact.                 | ✅     |                                                                                                                                         |
 | MH10-M34 | On a slot with a menu, replace the text with 2001 characters and save.                  | The length message; no `PUT`; after F5 the original menu is intact.                                                               | ✅     |                                                                                                                                         |
@@ -124,8 +134,8 @@ The seed creates demo slots on the days 1, 2, 4, 5, 7, 9, 10, 12, 13, 15, 16, 18
 
 ## Not covered
 
-- **Exact start boundary and a running server clock:** whether the UI locks at the exact millisecond of the start (E2E Scenarios 9 and 10) cannot be reproduced by hand; M54 – M58 use a slot that starts a few minutes later. The exact boundary is covered by the backend unit and API tests.
-- **Empty previous-menu history:** the editor without **Start from a previous menu** needs a database with no menu at all; <say if you ran it on a fresh `db:reset` database, otherwise leave this line>.
+- **Exact start boundary and a running server clock:** whether the UI locks at the exact millisecond of the start cannot be reproduced by hand;
+- **Empty previous-menu history:** the editor without **Start from a previous menu** needs a database with no menu at all;
 - **Menus and *Copy this week* (MH-09):** whether a weekly copy carries the menus (product owner [#55](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/55)) belongs to the MH-09 report.
 - **Comparison of menus on the time cards (MH-11)** is a different story.
 
@@ -133,7 +143,7 @@ The seed creates demo slots on the days 1, 2, 4, 5, 7, 9, 10, 12, 13, 15, 16, 18
 
 | ID   | Observation                                                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| O-01 | on MH-10-M31: the counter should be changed to truncate to 2000 character and not use the error message anymore like done in previous fixes with other text boxes (dietary needs) |
+| O-01 | on MH-10-M31: the counter should be changed to truncate to 2000 character and not use the error message anymore like done in previous fixes with other text boxes (dietary needs) |
 
 ## Sources
 
