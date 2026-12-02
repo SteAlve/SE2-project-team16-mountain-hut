@@ -24,13 +24,14 @@ export const PAGES = Object.freeze({
   reservations: { path: '/reservations/new', label: 'Reservations' },
   bookings: { path: '/bookings', label: 'My bookings' },
   hikes: { path: '/hikes', label: 'My hikes' },
+  activeHikes: { path: '/hikes/active', label: 'Active hikes' },
 });
 
 // Only the pages that exist so far: later stories add theirs.
 export const NAV_PAGES = Object.freeze({
   [ROLES.HIKER]: [PAGES.hut, PAGES.book, PAGES.bookings, PAGES.hikes],
-  [ROLES.EMPLOYEE]: [PAGES.hut, PAGES.slots, PAGES.reservations],
-  [ROLES.WARDEN]: [PAGES.hut, PAGES.slots, PAGES.reservations],
+  [ROLES.EMPLOYEE]: [PAGES.hut, PAGES.slots, PAGES.reservations, PAGES.activeHikes],
+  [ROLES.WARDEN]: [PAGES.hut, PAGES.slots, PAGES.reservations, PAGES.activeHikes],
 });
 
 export const START_PAGE = Object.freeze({
