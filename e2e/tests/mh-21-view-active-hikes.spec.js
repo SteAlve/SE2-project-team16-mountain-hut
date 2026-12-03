@@ -29,14 +29,19 @@ const MY_API = '/api/hikes';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const POLL = 5 * MINUTE;
-const REAL_TIME_MARGIN = 30_000;
-const TRANSITION_TIMEOUT = 75_000;
-const POLLING_TIMEOUT = 120_000;
+const SLOWMO = Number(process.env.PW_SLOWMO ?? 0);
+const SLOWMO_PER_WINDOW = 15 * SLOWMO;
+const REAL_TIME_MARGIN = 30_000 + SLOWMO_PER_WINDOW;
+// Budget one extended window for S3/S4 or two for S5, plus slowed actions outside those windows.
+const TRANSITION_TIMEOUT = 75_000 + SLOWMO_PER_WINDOW + 50 * SLOWMO;
+const POLLING_TIMEOUT = 120_000 + 2 * SLOWMO_PER_WINDOW + 25 * SLOWMO;
 const LOADING = 'Loading the active hikes…';
 const EMPTY = 'No active hikes.';
 const ERROR = 'Something went wrong on our side. Try again in a minute.';
 const UPDATE = /^Updated \d\d:\d\d$/;
 const COUNT = /^\d+ hikers? on a hike$/;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 let pool;
 let passwordHash;
@@ -247,10 +252,8 @@ async function assertList(page, expected) {
 const noError = (page) => expect(main(page).getByRole('alert')).toHaveCount(0);
 const assertUpdated = (page, time) => expect(text(main(page), UPDATE)).toHaveText(`Updated ${local(time).slice(11)}`);
 function dayText(date) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short',
-  }).formatToParts(new Date(`${date}T12:00:00Z`));
-  return parts.filter(({ type }) => type !== 'literal').map(({ value }) => value).join(' ');
+  const day = new Date(`${date}T00:00:00Z`);
+  return `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
 }
 
 async function assertEndpoints(card, h) {
