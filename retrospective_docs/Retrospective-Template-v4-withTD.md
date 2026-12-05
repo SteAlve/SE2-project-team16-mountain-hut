@@ -1,20 +1,13 @@
-TEMPLATE FOR RETROSPECTIVE (Team ##)
+TEMPLATE FOR RETROSPECTIVE (Team 16)
 =====================================
 
-The retrospective should include _at least_ the following
-sections:
-
-- [process measures](#process-measures)
-- [quality measures](#quality-measures)
-- [general assessment](#assessment)
-
-## PROCESS MEASURES 
+## PROCESS MEASURES
 
 ### Macro statistics
 
-- Number of stories committed vs done :
-- Total points committed vs done :
-- Nr of hours planned vs spent (as a team) :
+- Number of stories committed vs done: **5 / 5**
+- Total points committed vs done: **20 / 20**
+- Nr of hours planned vs spent (as a team): **96h 00m / TBD**
 
 **Remember**  a story is done ONLY if it fits the Definition of Done:
 
@@ -25,42 +18,52 @@ sections:
 - backend: more than 80% coverage on SonarQube
 - frontend: written report for manual tests
 
-> Please refine your DoD 
-
 ### Detailed statistics
 
-| Story  | # Tasks | Points | Hours est. | Hours actual |
-|--------|---------|--------|------------|--------------|
-| _#0_   |         |    -   |            |              |
-| n      |         |        |            |              |
+| Story                            | # Tasks | Points | Hours est. | Hours actual |
+| -------------------------------- | ------- | ------ | ---------- | ------------ |
+| #0 - Uncategorized               | 14      | -      | 35h 00m    | TBD          |
+| MH-09 - Repeat a weekly schedule | 10      | 5      | 10h 15m    | 12h 50m      |
+| MH-10 - Define menus             | 12      | 5      | 14h 45m    | 15h 00m      |
+| MH-11 - View meal details        | 7       | 2      | 7h 15m     | 7h 10m       |
+| MH-20 - Register a hike           | 13      | 5      | 16h 00m    | 15h 05m      |
+| MH-21 - View active hikes         | 10      | 3      | 12h 45m    | 12h 30m      |
+| **Total**                        | **66**  | **20** | **96h 00m**| **TBD**      |
    
-
-> place technical tasks corresponding to story `#0` and leave out story points (not applicable in this case)
 
 - Hours per task <span style="color:red">per person</span> (average, standard deviation)
 - Total task estimation error ratio: sum of total hours estimation / sum of total hours spent -1
 
   
-## QUALITY MEASURES 
+## QUALITY MEASURES
 
 - Unit Testing:
-  - Total hours estimated
-  - Total hours spent
-  - Nr of automated unit test cases 
-  - Coverage (if available)
+  - Total hours estimated: **3h 00m**
+  - Total hours spent: **3h 05m**
+  - Nr of automated unit test cases: **851**
+  - Coverage: **97.56% lines, 97.45% statements, 94.97% branches, 98.56% functions**
+
 - Integration testing:
-  - Total hours estimated
-  - Total hours spent
+  - Total hours estimated: **3h 00m**
+  - Total hours spent: **3h 25m**
+
 - E2E testing:
-  - Total hours estimated
-  - Total hours spent
-- Code review: 
-  - Total hours estimated 
-  - Total hours spent
+  - Total hours estimated: **7h 15m**
+  - Total hours spent: **9h 30m**
+
+- Code review:
+  - Total hours estimated: **12h 30m**
+  - Total hours spent: **11h 10m**
+
 - Technical Debt management:
-  - Strategy adopted (summary)
-  - Total hours estimated estimated at sprint planning
-  - Total hours spent
+  - Strategy adopted: Technical debt was addressed according to a defined order of priority: security first, followed by reliability and maintainability.
+
+    During Sprint 3, we addressed security issues, resolved eight bugs, and accepted 18 code smells whose resolution cost exceeded the expected benefits. These decisions, along with identified false positives, were documented in SonarQube.
+
+    The final Quality Gate passed, with A ratings for security, reliability, and maintainability, zero vulnerabilities, zero bugs, 97% coverage, and 0.4% code duplication.
+
+  - Total hours estimated at sprint planning: **2h 00m**
+  - Total hours spent: **1h 50m**
   
 
 
