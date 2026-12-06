@@ -68,16 +68,16 @@ For additional analysis of the sprint performance and workflow, see [Sprint 3 Ag
 
 ### What caused errors in estimation?
 
-- We improved our estimation accuracy compared to the previous sprint. Estimation errors were limited to isolated cases involving individual tasks rather than a general problem with our estimation process.
-- Some bug-fixing tasks were underestimated because identifying and resolving specific issues required more time than expected.
-- Code reviews were overestimated for some user stories. However, we intentionally kept the original estimates to maintain a time buffer for unexpected issues. When this extra time was not needed, we used it to address bugs and work on additional tasks.
+- Overall, our estimates were accurate, and we did not make significant estimation errors. The only noticeable exception was one bug-fixing task, which was underestimated because identifying and resolving the issue required more time than expected.
+- The remaining small deviations depended on individual tasks and were not predictable in advance: some were caused by fixes requested during code reviews, others by tasks that turned out to be easier or harder than expected.
+- The main issue that affected our plans was not an estimation error: for personal reasons, one team member could only work during the first week of the sprint and used up all their planned hours earlier than expected. As a result, their tasks for the second week had to be reassigned to other team members, which forced us to revise the sprint plan.
 
 ### What lessons did we learn in this sprint?
 
-- Reducing the number of stories developed in parallel during the first week allowed us to enter the second week with a more manageable workload, improving team coordination and reducing the risk of delays.
+- In previous sprints, we usually started working on all the stories in parallel during the first week. In this sprint, we instead worked on only three stories in parallel during the first week. This allowed us to enter the second week with a more manageable workload, improving team coordination and reducing the risk of delays.
 - Keeping a reasonable time buffer proved useful for managing unexpected issues and additional tasks without affecting the overall sprint plan.
-- We learned the importance of flexibility in task assignment and effective communication. One of our six team members was unavailable during the second week of the sprint. We successfully adapted our organization and redistributed the remaining tasks among the available team members.
-- Despite this temporary unavailability, frequent Scrum meetings and the retrospective meeting were regularly conducted with five out of six team members, ensuring effective communication, coordination, and progress monitoring.
+- The change in the sprint plan described above taught us the importance of flexibility in task assignment and effective communication: we quickly adapted our organization and redistributed the remaining tasks among the other five team members.
+- Even during the second week, frequent Scrum meetings and the retrospective meeting were regularly conducted with five out of six team members, ensuring effective communication, coordination, and progress monitoring.
 
 ### Which improvement goals from the previous retrospective were achieved?
 
@@ -97,6 +97,6 @@ All improvement goals from the previous retrospective were achieved.
 
 ### One thing we are proud of as a team
 
-We are proud of our team organization, collaboration, and time management. Despite the temporary unavailability of one team member during the second week, we successfully redistributed the workload, managed unexpected issues, and addressed bugs while maintaining effective teamwork.
+We are proud of our team organization, collaboration, and time management. Even with a smaller team in the second week, we successfully redistributed the workload, managed unexpected issues, and addressed bugs while maintaining effective teamwork.
 
 Throughout the sprint, we maintained good communication, supported each other, and showed flexibility in managing tasks and code reviews. Our willingness to help each other and our ability to adapt to unexpected situations demonstrated strong team cohesion and allowed us to work effectively towards our common goals.
