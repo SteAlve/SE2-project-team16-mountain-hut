@@ -1,6 +1,6 @@
-# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-11, MH-20)
+# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-11, MH-20, MH-24)
 
-Mockup of the emails QUOTA sends to a hiker:
+Mockup of the emails QUOTA sends:
 
 - **Booking confirmation** (MH-03). The server already sends it.
 - **Password reset.** The MH-07 clarifications say that "the hiker can recover their password via email".
@@ -8,10 +8,11 @@ Mockup of the emails QUOTA sends to a hiker:
 - **Booking cancelled** (MH-08). Sent when the hiker confirms the cancellation.
 - **Hiker account** (MH-07). When an employee adds a hiker with a full profile, the server sends the generated password to the hiker with this email and shows it once to the employee in the account-created confirmation.
 - **Hike registered** (MH-20). Sent when a hiker registers a hike.
+- **Overdue hiker** (MH-24). Sent to the warden when a hiker has not ended a hike in time. The other emails go to the hiker.
 
 All use the same layout.
 
-**Figma (source of truth):** page *Emails* (all the emails, from MH-03 to MH-20) in [Mountain Hut – Mockups (Team 16)](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=406-877). The emails use three components from the *Components* page:
+**Figma (source of truth):** page *Emails* (all the emails, from MH-03 to MH-24) in [Mountain Hut – Mockups (Team 16)](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=406-877). The emails use three components from the *Components* page:
 
 - **Email / Header:** the pine band with the trail blaze, the QUOTA wordmark and the hut.
 - **Email / Row:** a detail line, with the label on the left and the value on the right.
@@ -33,6 +34,8 @@ Each email is shown inside a generic email app: subject, sender, recipient. The 
 | Login, screen 11 | A reset email is sent only if the email has an account. The page answers the same in both cases, so nobody can find out which emails are registered. |
 | MH-07, team decision | When an employee adds a hiker with a full profile, the server generates the password, sends it with the hiker account email and returns it once to the creating staff member for the account-created confirmation. The server keeps only its hash after creation. |
 | MH-20, team decision (not yet confirmed by the product owner) | A registered hike is emailed to the hiker, with its start, destination, route, passage points and times. A refused registration (missing information, overlap) sends no email ([register a hike mockup](../register-a-hike/README.md)). |
+| Story MH-24 | A hike not ended 2 hours after its expected return time raises a notification, then a new one every hour until 6 hours. Each notification is a pop-up on the web page and an email to the warden ([overdue hikers mockup](../overdue-hikers/README.md)). |
+| MH-24, team decision (not yet confirmed by the product owner) | The hours are counted from the expected return time (+2, +3, +4, +5, +6). One email per hiker per notification. A failed email is sent again at the next check. |
 | Server | Sender: `QUOTA <no-reply@quota.example>` (`MAIL_FROM` in `server/src/config.js`). Every email has an HTML version, with tables and inline styles because that is what email apps support, and a plain text version for the apps that do not show HTML. |
 
 ## How they look
@@ -61,6 +64,8 @@ The emails share one layout, and the confirmation already uses it in [`server/sr
 | 4 | Booking cancelled | ![Booking cancelled](04-booking-cancelled.png) |
 | 5 | Hiker account | ![Hiker account](05-hiker-account.png) |
 | 6 | Hike registered | ![Hike registered](06-hike-registered.png) |
+| 7 | Overdue hiker | ![Overdue hiker](07-overdue-hiker.png) |
+| 8 | Overdue hiker, last alert | ![Overdue hiker, last alert](08-overdue-hiker-last-alert.png) |
 
 ### On a phone
 
@@ -72,8 +77,10 @@ The emails share one layout, and the confirmation already uses it in [`server/sr
 | 4 | Booking cancelled | ![Booking cancelled on a phone](phone/04-booking-cancelled.png) |
 | 5 | Hiker account | ![Hiker account on a phone](phone/05-hiker-account.png) |
 | 6 | Hike registered | ![Hike registered on a phone](phone/06-hike-registered.png) |
+| 7 | Overdue hiker | ![Overdue hiker on a phone](phone/07-overdue-hiker.png) |
+| 8 | Overdue hiker, last alert | ![Overdue hiker, last alert on a phone](phone/08-overdue-hiker-last-alert.png) |
 
-Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071.
+Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071. The overdue hiker emails (7 and 8) are 1280 × 1087 and 390 × 1174.
 
 ## 1. Booking confirmation (MH-03)
 
@@ -360,16 +367,55 @@ Have a good hike!
 
 The name comes from the account and the other texts are typed by the hiker (start, destination, route, passage points): they are escaped in the HTML, like the name in the confirmation.
 
+## 7. Overdue hiker (MH-24)
+
+It is sent to the warden 2 hours after the expected return time of a hike that has not been ended, then every hour until 6 hours: at most five emails for one hike. Each email leaves together with the pop-up of the web page ([overdue hikers mockup](../overdue-hikers/README.md)). Once the hike is ended (MH-22), no more emails are sent. It has the same layout, sender and colours as the other emails. Images 7 and 8 are the same email: image 8 is the last one, at 6 hours.
+
+**Subject:** `Overdue hiker: Luca Bianchi (2 h late)`; at 6 hours `Last alert: Luca Bianchi (6 h late)`
+
+**HTML:**
+
+| Part | Text |
+|---|---|
+| Title | *first name last name* is *N* hours late |
+| Text | The hike has not been marked as ended. |
+| Rows | Hiker · **Start** (*Rifugio Alpe Lunga* for a hike from the hut) · **Destination** · **Route** · **Departure** (*17 July 2027, 08:00*) · **Expected return** (*17 July 2027, 15:30*) |
+| Passage points | As in the hike email (email 6): the title, then one row *In order*. A hike without passage points has no such part. |
+| End | At 2, 3, 4 and 5 hours: "Next alert in 1 hour if the hike is still open." At 6 hours: "This is the last alert for this hike." |
+
+**Plain text:**
+
+```
+Luca Bianchi is 2 hours late.
+
+The hike has not been marked as ended.
+
+Hiker: Luca Bianchi
+Start: Rifugio Alpe Lunga
+Destination: Lago Chiaretto
+Route: Via the Chiaretto lake
+Departure: 17 July 2027, 08:00
+Expected return: 17 July 2027, 15:30
+
+Passage points, in order:
+- Colle Basso
+
+Next alert in 1 hour if the hike is still open.
+```
+
+The name comes from the account and the other texts are typed by the hiker: they are escaped in the HTML, as in the hike email.
+
 ## Left out on purpose
 
 - Other emails, such as the waiting list (MH-16). They are added with their stories.
 - An email to the staff when a booking is changed or cancelled. No story asks for it.
 - An email to the hut when a hike is registered. No story asks for it.
-- The emails of the late and overdue hikes (MH-24, MH-26) and of a hike that is completed or updated (MH-22, MH-27). They are added with their stories.
+- The emails of the late hikes (MH-26) and of a hike that is completed or updated (MH-22, MH-27). They are added with their stories.
 
 ## Open questions
 
 - **The address in the links** (`https://quota.example/...`) is a placeholder. The real one comes from the deployment settings.
 - **The hike email** is a team decision: the MH-20 specifications do not ask for it. It is confirmed, or removed, with the answer of the product owner ([register a hike mockup](../register-a-hike/README.md), open questions).
+- **The overdue hiker email.** The story does not say what it contains, nor whether several overdue hikers get one email each or a single summary ([overdue hikers mockup](../overdue-hikers/README.md), open questions).
 
 Sample data (names, emails, reference, date, password) is invented for the mockup.
