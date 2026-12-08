@@ -38,7 +38,7 @@ Everything shown comes from the story or from the product owner's answers. Nothi
 ## The flow
 
 1. **My hikes** (screen 1) lists the hikes to come and in progress, by departure date, then **Finished hikes**. Each hike shows its status. A hike in progress has **End hike**, a planned hike has **Cancel hike**.
-2. **End hike** opens the dialog **End your hike?** (screen 2) with two choices, one under the other: **I'm back safely** ("I went on the hike and I am back.") and **I didn't leave** ("I never set off."). Pressing a choice finishes the hike: there is no other confirmation. **Not now** closes the dialog and nothing changes.
+2. **End hike** opens the dialog **End your hike?** (screen 2) with two choices, one under the other: **I'm back safely** ("I went and I am back.") and **I didn't leave** ("I never set off."). Pressing a choice finishes the hike: there is no other confirmation. **Not now** closes the dialog and nothing changes.
 3. While the request is sent, the choice pressed says *Saving…* and the rest of the dialog is disabled (state *Saving*).
 4. After **I'm back safely**, the dialog closes and a blue note says *Welcome back!* (screen 3). The hike moves to *Finished hikes* as **Completed**, with the time it was marked. It leaves [Active hikes](../active-hikes/README.md) at the next refresh of that page.
 5. After **I didn't leave**, the dialog closes and a blue note says the hike is ended and the hut will not wait (screen 9). The hike moves to *Finished hikes* as **Completed**, because its departure time had passed (#53).
@@ -50,9 +50,9 @@ Everything shown comes from the story or from the product owner's answers. Nothi
 
 | # | When | What the hiker sees | What happens |
 |---|---|---|---|
-| 6 | The server answers with an error, or the network is down. | *End your hike?* stays open with a red note above the two choices: "Your hike is not ended yet: something went wrong on our side. Choose again in a minute. If it keeps failing, tell the hut staff." *Cancel this hike?* shows "Your hike is not cancelled yet: something went wrong on our side. Try again in a minute. If it keeps failing, tell the hut staff that you are not leaving." and its confirm button becomes **Try again**. | Nothing is saved: the hike stays In progress (or Planned) on the list. Pressing a choice again (or *Try again*) sends the request again; *Not now* / *Keep the hike* closes the dialog. The note tells the hiker to tell the staff, because the hut still expects them. |
-| 7 | The hike was already finished, e.g. from the phone while this page was open on the computer (`409`). | The dialog shows a blue note, not a red one: "This hike is already finished (Sat 17 Jul · 15:12), maybe from another device. Nothing else to do." Only **Close** is left. For a cancelled hike: "This hike is already cancelled (…)". | Nothing changes: the hike was already finished. *Close* closes the dialog and reloads the list, where the hike is under *Finished hikes*. |
-| 8 | *Cancel hike* is confirmed after the departure time, e.g. the dialog was opened at 07:29 and confirmed at 07:31 for a departure at 07:30. | No dialog error. The blue note on the page says: "Your hike to Passo Alpe Lunga had already started at 07:30, so it is marked as completed, not cancelled. The hut knows that no follow-up is needed." | The hike is finished, as asked, but it had started: the server records it as **Completed**. |
+| 6 | The server answers with an error, or the network is down. | *End your hike?* stays open with a red note above the two choices: "Your hike is not ended yet: something went wrong on our side, try again." *Cancel this hike?* shows "Your hike is not cancelled yet: something went wrong on our side, try again." and its confirm button becomes **Try again**. | Nothing is saved: the hike stays In progress (or Planned) on the list. Pressing a choice again (or *Try again*) sends the request again; *Not now* / *Keep the hike* closes the dialog. |
+| 7 | The hike was already finished, e.g. from the phone while this page was open on the computer (`409`). | The dialog shows a blue note, not a red one: "This hike is already finished (Sat 17 Jul · 15:12)." Only **Close** is left. For a cancelled hike: "This hike is already cancelled (…)". | Nothing changes: the hike was already finished. *Close* closes the dialog and reloads the list, where the hike is under *Finished hikes*. |
+| 8 | *Cancel hike* is confirmed after the departure time, e.g. the dialog was opened at 07:29 and confirmed at 07:31 for a departure at 07:30. | No dialog error. The blue note on the page says: "Your hike to Passo Alpe Lunga had already started, so it is completed, not cancelled." | The hike is finished, as asked, but it had started: the server records it as **Completed**. |
 | – | The hike does not exist or belongs to another hiker (`404`). | The red note of screen 6 with "This hike cannot be found. Reload the page." and only **Close**. | Nothing changes. It can happen only with a request built by hand: the page shows only the hiker's own hikes. |
 | – | The hiker is no longer logged in (`401`). | The login page (login mockup, screen 4). | Nothing changes. After logging in, the hiker goes back to *My hikes*. |
 
@@ -95,18 +95,18 @@ The cancellation, *I didn't leave* and the other errors are the same as on a com
 | Part | Rule |
 |---|---|
 | Status | **PLANNED** (white with a border), **IN PROGRESS** (dark green), **COMPLETED** (light green), **CANCELLED** (grey, destination crossed out). |
-| Footer, Planned | "Not leaving? Cancel the hike, so the hut does not wait for you." Button **Cancel hike** (outline). |
-| Footer, In progress | "Back from the hike, or did not leave at all? End the hike, so nobody waits for you." Button **End hike** (primary). |
-| Footer, Completed | "Marked as completed on *Sat 17 Jul · 15:12*." No button. |
-| Footer, Cancelled | "Cancelled on *Thu 15 Jul · 20:05*, before the departure." No button. |
+| Footer, Planned | "Not leaving? Cancel the hike." Button **Cancel hike** (outline). |
+| Footer, In progress | "Back, or never left? End the hike." Button **End hike** (primary). |
+| Footer, Completed | "Completed on *Sat 17 Jul · 15:12*." No button. |
+| Footer, Cancelled | "Cancelled on *Thu 15 Jul · 20:05*." No button. |
 | The rest | As in MH-20: day, destination, route, departure, return, planned route. |
 
 ### My hikes
 
 | Part | Rule |
 |---|---|
-| Order | First the Planned and In progress hikes, by departure date. Then the heading **Finished hikes** ("Completed and cancelled hikes, the most recent first.") and the finished hikes, by departure date, the most recent first. |
-| Subtitle | "Your hikes by departure date. Finished hikes are listed at the end." |
+| Order | First the Planned and In progress hikes, by departure date. Then the heading **Finished hikes** ("Most recent first.") and the finished hikes, by departure date, the most recent first. |
+| Subtitle | "Your hikes, by departure date." (as in MH-20) |
 | No finished hikes | The heading *Finished hikes* is not shown. |
 | Status | Worked out when the page loads. A planned hike whose departure passes while the page is open still shows *Cancel hike* until the page is reloaded; the server then decides (screen 8). |
 
@@ -126,14 +126,15 @@ The cancellation, *I didn't leave* and the other errors are the same as on a com
 
 | When | What the hiker sees |
 |---|---|
-| *Good to know* | Back from your hike? Press End hike and tell the hut you are safe. · Not leaving? Cancel the hike before it starts. After the departure time, press End hike and choose I didn't leave. · A finished hike cannot be reopened. If your plans change, register a new one. · This helps the hut, but it does not replace rescue services. |
-| End your hike? | **End your hike?** "Tell the hut how it went: your hike to *Passo Alpe Lunga* ends and no follow-up is needed. This cannot be undone." Choices: **I'm back safely** "I went on the hike and I am back." · **I didn't leave** "I never set off." Button: *Not now*. |
-| Cancel this hike? | **Cancel this hike?** "Your hike to *Cima Rossa* has not started yet (departure *Sun 25 Jul · 06:30*). The hut will not wait for you. This cannot be undone: if you change your mind, register a new hike." Buttons: *Keep the hike*, *Cancel hike*. |
-| Back safely | Blue note: "Welcome back! Your hike to *Passo Alpe Lunga* is marked as completed. The hut knows that no follow-up is needed." |
-| Didn't leave | Blue note: "Your hike to *Passo Alpe Lunga* is ended: the hut will not wait for you. Register a new hike if you set off later." |
-| Cancelled | Blue note: "Your hike to *Cima Rossa* is cancelled. The hut will not wait for you." |
-| Started meanwhile | Blue note: "Your hike to *Passo Alpe Lunga* had already started at *07:30*, so it is marked as completed, not cancelled. The hut knows that no follow-up is needed." |
+| *Good to know* | Back from your hike? Press End hike. · Not leaving? Cancel the hike, or end it if it has started. · A finished hike cannot be reopened. · This helps the hut, but it does not replace rescue services. |
+| End your hike? | **End your hike?** "Tell the hut how your hike to *Passo Alpe Lunga* went. This cannot be undone." Choices: **I'm back safely** "I went and I am back." · **I didn't leave** "I never set off." Button: *Not now*. |
+| Cancel this hike? | **Cancel this hike?** "Your hike to *Cima Rossa* (*Sun 25 Jul · 06:30*) will be cancelled. This cannot be undone." Buttons: *Keep the hike*, *Cancel hike*. |
+| Back safely | Blue note: "Welcome back! Your hike to *Passo Alpe Lunga* is completed." |
+| Didn't leave | Blue note: "Your hike to *Passo Alpe Lunga* is ended." |
+| Cancelled | Blue note: "Your hike to *Cima Rossa* is cancelled." |
+| Started meanwhile | Blue note: "Your hike to *Passo Alpe Lunga* had already started, so it is completed, not cancelled." |
 | Errors | See [Errors](#errors). |
+| Style | Short sentences: one idea each, no explanations the hiker does not need. |
 | Year | As in MH-20: a day in another year shows the year. |
 
 ## Left out on purpose
