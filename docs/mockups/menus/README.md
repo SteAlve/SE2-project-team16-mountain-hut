@@ -43,7 +43,7 @@ MH-11 builds on these screens: the first words of each menu on the time cards of
    - the sub-item button (or Tab, in a list) moves an item one level in; the up-a-level button (or Shift+Tab) moves it back out. Two levels are enough: items and sub-items;
    - the button of the format where the cursor is looks pressed.
 
-   The writing area keeps its height: a long menu scrolls inside it. Under the field, on the right, a counter shows the characters used, `N / 2000`.
+   The writing area keeps its height: a long menu scrolls inside it, and it follows the cursor, so the line being written stays in sight. Under the field, on the right, a counter shows the characters used, `N / 2000`. The field takes no more than 2000 characters, as the other text fields: at the limit nothing more can be typed, a pasted text is cut to what fits, and a format or a new item that would go past it is not applied.
 
    There is no separate title field: a menu that needs a title gets it in the editor, as its first line in bold (for example **Dinner – three courses**, screens 3 and 4). Being the first line, the title is also what the first words show on the slot, in the previous menus and on *My bookings*.
 5. **Start from a previous menu.** *Choose a menu* opens the menus already written for other slots, newest first (screen 3). The same text is listed once, with the last slot it was given to. On the left, each menu shows its slot and its first two lines, so it can be recognised; *Search the menus* finds a dish or a day, and *Show older menus* loads more. On the right, the **preview** shows the chosen menu whole, formatted as hikers see it (bold, italic, items and sub-items); a long menu scrolls inside the preview. On a phone there is no room for two columns: tapping a menu opens it inside its card, formatted, and the sheet scrolls (phone screen 3). *Use this menu* copies it into the editor and replaces what was there; *Back* returns to the editor as it was.
@@ -101,7 +101,7 @@ The same website in a phone browser. Below 992 px (react-bootstrap `lg`) the dia
 | Field | Required | Rule | Message |
 |---|---|---|---|
 | Menu | yes | at least one visible character: spaces, empty lines and empty list items alone count as empty | Write the menu, or start from a previous one. |
-| Menu | yes | at most 2000 characters (the counter turns red past it, and *Save menu* shows the message) | The menu can be at most 2000 characters. |
+| Menu | yes | at most 2000 characters: the field takes no more. If a longer menu still arrives (the server checks it too), the counter turns red and *Save menu* shows the message | The menu can be at most 2000 characters. |
 
 The error looks like the other field errors (screen 8): the field turns red and the message is right under it. The rules are checked in the browser before sending and again by the server (`400` if they fail).
 

@@ -8,6 +8,7 @@
  *   menuSummary(text)    the first words on one line: "Lunch · Barley soup · Apple strudel"
  *   menuLength(text)     the characters, counted as the server counts them (code points)
  *   checkMenu(text)      the message under the field when the menu cannot be saved, or null
+ *   clipText(text, room) the first `room` characters of a text (code points), for the editor to insert
  *   menuToHtml(text)     the HTML the editor opens with
  *   domToMenu(root)      the text of what is in the editor (a DOM node, read through childNodes only)
  */
@@ -29,6 +30,8 @@ export function normalizeMenu(text) {
 }
 
 export const menuLength = (text) => [...normalizeMenu(text)].length;
+
+export const clipText = (text, room) => [...text].slice(0, Math.max(room, 0)).join('');
 
 // What is left once the formatting marks and the spaces are taken away (as the server checks it).
 const visibleText = (text) => text

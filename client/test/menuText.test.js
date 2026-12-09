@@ -4,6 +4,7 @@ import {
   MENU_EMPTY_MESSAGE,
   MENU_TOO_LONG_MESSAGE,
   checkMenu,
+  clipText,
   domToMenu,
   menuLength,
   menuSummary,
@@ -64,6 +65,14 @@ test('a menu with no visible text, or too long, cannot be saved', () => {
   assert.equal(checkMenu('x'.repeat(2001)), MENU_TOO_LONG_MESSAGE);
   assert.equal(checkMenu('x'.repeat(2000)), null);
   assert.equal(menuLength('\n\n🍲 soup  \n'), 6);
+});
+
+test('a text is cut to the characters that still fit, counted as code points', () => {
+  assert.equal(clipText('soup', 10), 'soup');
+  assert.equal(clipText('soup', 2), 'so');
+  assert.equal(clipText('🍲🍲🍲', 2), '🍲🍲');
+  assert.equal(clipText('soup', 0), '');
+  assert.equal(clipText('soup', -3), '');
 });
 
 test('the editor opens with escaped HTML', () => {
