@@ -478,6 +478,30 @@ test('S2 — staff saves and reopens emphasis and nested lists made with the too
   await assertFormatted(await selectBookingMenu(hiker, target), sample);
 });
 
+test('S2 — the writing area scrolls to keep the line being written in sight', async ({ scenario: f }) => {
+  const target = await createSlot(f);
+  const page = await staff(f);
+  await chooseStaffDay(page, target.date);
+  const editor = await openEditor(page, target);
+  const field = textbox(editor);
+  await enterLines(page, editor, Array.from({ length: 30 }, (_, i) => `Dish ${i + 1}`));
+  await expect(field.getByText('Dish 30', { exact: true })).toBeInViewport({ ratio: 1 });
+  // A new empty line at the bottom, then a line typed key by key.
+  await field.press('Enter');
+  await expect(field.locator('div').last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.type('Apple strudel');
+  await expect(field.getByText('Apple strudel', { exact: true })).toBeInViewport({ ratio: 1 });
+  // The same in a list.
+  await field.press('Enter');
+  await button(editor.getByRole('toolbar', { name: 'Format of the menu' }), 'List').click();
+  for (let i = 1; i <= 5; i += 1) {
+    await page.keyboard.type(`Dessert ${i}`);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.type('Coffee');
+  await expect(field.getByText('Coffee', { exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test('S3 — employee changes one dish in a prefilled formatted menu', async ({ scenario: f }) => {
   const original = formatted(f.token);
   const target = await createSlot(f, { menu: original.menu });
@@ -771,9 +795,7 @@ const invalidDrafts = [
   { title: 'whitespace-only creation', lines: ['   ', '  '], error: EMPTY_ERROR },
   { title: 'an empty bullet', lines: [], format: 'List', error: EMPTY_ERROR },
   { title: 'formatting with no visible text', lines: [], format: 'Bold (Ctrl+B)', error: EMPTY_ERROR },
-  { title: '2001 code points on creation', lines: [`${BOUNDARY}X`], error: LENGTH_ERROR, length: 2001 },
   { title: 'an empty edit', editing: true, lines: [], error: EMPTY_ERROR },
-  { title: 'a 2001-code-point edit', editing: true, lines: [`${BOUNDARY}X`], error: LENGTH_ERROR, length: 2001 },
 ];
 
 for (const { title, lines, format, error, length = 0, editing = false } of invalidDrafts) {
@@ -821,6 +843,42 @@ test('S7 — a normalized menu of exactly 2000 Unicode code points is saved in f
   await readPlain(page, target, BOUNDARY);
   await assertMenu(page.request, target, BOUNDARY);
 });
+
+for (const editing of [false, true]) {
+  test(`S7 — the editor takes no more than 2000 code points (${editing ? 'edit' : 'creation'})`, async ({ scenario: f }) => {
+    const original = editing ? `Original dinner ${f.token}` : null;
+    const target = await createSlot(f, { menu: original });
+    const page = await staff(f);
+    await chooseStaffDay(page, target.date);
+    const editor = await openEditor(page, target, editing);
+    await enterLines(page, editor, [`${BOUNDARY}X`]);
+    await expect(textbox(editor)).toHaveAccessibleDescription(/2000 \/ 2000$/);
+    await expect(textbox(editor)).toHaveText(BOUNDARY);
+    await page.keyboard.type('Y');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Y');
+    await expect(textbox(editor)).toHaveText(BOUNDARY);
+    // Bold would add its marks past the limit: it is not applied.
+    await textbox(editor).press('ControlOrMeta+a');
+    await button(editor, 'Bold (Ctrl+B)').click();
+    await expect(textbox(editor).locator('b, strong')).toHaveCount(0);
+    await expect(textbox(editor)).toHaveAccessibleDescription(/2000 \/ 2000$/);
+    // A pasted text is cut to what fits.
+    await textbox(editor).press('ArrowRight');
+    for (let i = 0; i < 3; i += 1) await textbox(editor).press('Backspace');
+    await textbox(editor).evaluate((field) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', '12345');
+      field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    });
+    const menu = `${'a'.repeat(1997)}123`;
+    await expect(textbox(editor)).toHaveText(menu);
+    await expect(textbox(editor)).toHaveAccessibleDescription(/2000 \/ 2000$/);
+    await expect(editor.getByText(LENGTH_ERROR, { exact: true })).toHaveCount(0);
+    await saveMenu(page, editor, target, menu);
+    await assertMenu(page.request, target, menu);
+  });
+}
 
 for (const variant of ['creation', 'edit', 'back from the selector', 'copied draft', 'delete confirmation']) {
   test(`S8 — leaving the flow (${variant}) preserves the original saved state`, async ({ scenario: f }) => {
