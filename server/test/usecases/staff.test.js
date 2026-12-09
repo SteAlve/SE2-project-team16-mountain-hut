@@ -12,6 +12,8 @@ const hiker = { id: 3, role: 'HIKER' };
 
 const lunch = { tableSetId: 3, name: 'Lunch', tables: [{ tableNumber: 2, capacity: 4 }, { tableNumber: 1, capacity: 6 }] };
 const described = { ...lunch, tables: [{ tableNumber: 1, capacity: 6 }, { tableNumber: 2, capacity: 4 }], totalSeats: 10 };
+// The set as a slot shows it (MH-12): each table with its booked seats, none here.
+const slotSet = { ...described, tables: described.tables.map((table) => ({ ...table, bookedSeats: 0 })) };
 
 // In-memory daos. `calls` says what was written.
 function setup({ sets = [lunch], slots = [] } = {}) {
@@ -31,6 +33,7 @@ function setup({ sets = [lunch], slots = [] } = {}) {
   const slotDao = {
     findById: async (id) => slotRows.find((slot) => slot.slotId === id) ?? null,
     findBetween: async (from, to) => slotRows.filter((slot) => slot.serviceDate >= from && slot.serviceDate <= to),
+    findBookedSeatsBetween: async () => [],
     insert: async (input) => {
       calls.push(['insertSlot', input]);
       if (slotRows.some((slot) => slot.serviceDate === input.serviceDate && slot.startsAt === input.startsAt)) return null;
@@ -116,7 +119,7 @@ describe('createStaffSlot', () => {
   it('creates a slot with a table set and answers with it', async () => {
     const t = setup();
     expect(await makeCreateStaffSlot(t)({ ...input, tableSetId: 3 })).toEqual({
-      slotId: 100, date: '2026-10-28', startsAt: '12:00', endsAt: '13:00', tableSet: described, totalSeats: 10, menu: null,
+      slotId: 100, date: '2026-10-28', startsAt: '12:00', endsAt: '13:00', tableSet: slotSet, totalSeats: 10, bookedSeats: 0, freeSeats: 10, menu: null,
     });
     expect(t.calls).toEqual([['insertSlot', { serviceDate: '2026-10-28', startsAt: '12:00', endsAt: '13:00', tableSetId: 3 }]]);
   });
@@ -152,7 +155,7 @@ describe('listStaffSlots', () => {
     });
     const list = await makeListStaffSlots(t)({ user: employee, from: '2026-10-01', to: '2026-10-31' });
     expect(list.map((slot) => [slot.slotId, slot.totalSeats])).toEqual([[1, 10], [2, 0]]);
-    expect(list[0].tableSet).toEqual(described);
+    expect(list[0].tableSet).toEqual(slotSet);
     expect(list[1].tableSet).toBeNull();
   });
 

@@ -4801,6 +4801,8 @@
           "endsAt",
           "tableSet",
           "totalSeats",
+          "bookedSeats",
+          "freeSeats",
           "menu"
         ],
         "properties": {
@@ -4829,15 +4831,25 @@
             "nullable": true,
             "allOf": [
               {
-                "$ref": "#/components/schemas/TableSet"
+                "$ref": "#/components/schemas/StaffSlotTableSet"
               }
             ],
-            "description": "The table set of the slot, or null if it has none yet."
+            "description": "The table set of the slot, each table with its booked seats in this slot, or null if it has none yet."
           },
           "totalSeats": {
             "type": "integer",
             "minimum": 0,
             "description": "Seats of the slot: 0 when it has no table set."
+          },
+          "bookedSeats": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "MH-12: seats booked in the slot, the sum of the booked seats of its tables. 0 when it has no table set."
+          },
+          "freeSeats": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "MH-12: seats still free in the slot (totalSeats minus bookedSeats). 0 when it has no table set or it is full."
           },
           "menu": {
             "type": "string",
@@ -5510,6 +5522,46 @@
           }
         ],
         "description": "A hike in progress, with its hiker (MH-21)."
+      },
+      "StaffSlotTable": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Table"
+          },
+          {
+            "type": "object",
+            "required": [
+              "bookedSeats"
+            ],
+            "properties": {
+              "bookedSeats": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "MH-12: seats booked on this table in this slot, by bookings that are not cancelled (made by a hiker or by the staff). At most its capacity."
+              }
+            }
+          }
+        ]
+      },
+      "StaffSlotTableSet": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TableSet"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tables": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/StaffSlotTable"
+                },
+                "description": "The tables of the set, in order of number, each with its booked seats in this slot."
+              }
+            }
+          }
+        ]
       }
     }
   },
