@@ -4,7 +4,8 @@
  * now() is the current instant; after(ms) is the instant ms milliseconds from now;
  * at(date, time, timeZone) is the instant of a wall-clock time in a time zone;
  * today(timeZone) is the day as 'YYYY-MM-DD' in a time zone;
- * localDateTime(instantMs, timeZone) writes an instant as 'YYYY-MM-DDTHH:MM' in a time zone.
+ * localDateTime(instantMs, timeZone) writes an instant as 'YYYY-MM-DDTHH:MM' in a time zone;
+ * startOfMinute(instantMs) is the instant with the seconds dropped, as the times of a hike have none.
  *
  * Why at(): a slot is stored as a date and a time with no time zone (the local time of the hut),
  * while now() is an instant. To compare them (booking closes 2 hours before the meal) the time of
@@ -55,6 +56,10 @@ export const clock = {
       month: '2-digit',
       day: '2-digit',
     }).format(new Date());
+  },
+
+  startOfMinute(instantMs) {
+    return new Date(Math.floor(instantMs / 60000) * 60000);
   },
 
   localDateTime(instantMs, timeZone) {

@@ -61,6 +61,7 @@ import { makeChangeBookingAndNotify } from './usecases/changeBookingAndNotify.js
 import { makeCancelBooking } from './usecases/cancelBooking.js';
 import { makeCancelBookingAndNotify } from './usecases/cancelBookingAndNotify.js';
 import { makeListMyBookings } from './usecases/listMyBookings.js';
+import { makeFinishHike } from './usecases/finishHike.js';
 import { makeListActiveHikes } from './usecases/listActiveHikes.js';
 import { makeListMyHikes } from './usecases/listMyHikes.js';
 import { makeRegisterHike } from './usecases/registerHike.js';
@@ -97,6 +98,7 @@ import {
   makeListMyBookingsController,
 } from './controllers/bookings.js';
 import {
+  makeFinishHikeController,
   makeListActiveHikesController,
   makeListMyHikesController,
   makeRegisterHikeController,
@@ -204,13 +206,15 @@ const bookingsRouter = makeBookingsRouter({
   requireAuth,
 });
 
-// the hikes that a hiker registers before leaving (MH-20)
+// the hikes that a hiker registers before leaving (MH-20) and finishes (MH-22)
 const registerHike = makeRegisterHike({ hikes, clock, hutTimeZone: config.hutTimeZone });
 const registerHikeAndNotify = makeRegisterHikeAndNotify({ registerHike, mailer });
 const listMyHikes = makeListMyHikes({ hikes, clock, hutTimeZone: config.hutTimeZone });
+const finishHike = makeFinishHike({ hikes, clock, hutTimeZone: config.hutTimeZone });
 const hikesRouter = makeHikesRouter({
   registerHikeController: makeRegisterHikeController({ registerHikeAndNotify }),
   listMyHikesController: makeListMyHikesController({ listMyHikes }),
+  finishHikeController: makeFinishHikeController({ finishHike }),
   requireAuth,
 });
 

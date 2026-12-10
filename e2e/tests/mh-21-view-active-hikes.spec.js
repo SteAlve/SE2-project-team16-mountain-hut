@@ -209,6 +209,18 @@ async function json(response, status = 200) {
   return response.json();
 }
 
+// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
+// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
+// compare the hike as before.
+const withoutState = (value) => {
+  const one = ({ status, finishedAt, ...hike }) => {
+    expect(finishedAt).toBeNull();
+    expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
+    return hike;
+  };
+  return Array.isArray(value) ? value.map(one) : one(value);
+};
+
 async function login(page, user) {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill(user.email);
@@ -436,7 +448,7 @@ async function registerThroughForm(page, h) {
     await dialog.getByRole('textbox', { name: `Passage point ${i + 1}`, exact: true }).fill(point);
   }
   const [response] = await Promise.all([responseFor(page, MY_API, 'POST'), button(dialog, 'Register hike').click()]);
-  const saved = await json(response, 201);
+  const saved = withoutState(await json(response, 201));
   expect(saved).toEqual({ id: expect.any(Number), ...h });
   await expect(dialog).toBeHidden();
   return saved;
@@ -476,7 +488,7 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
       departure, start: 'Pian del Re', passagePoints: ['Colle Basso', 'Pian dei Fiori'],
     }, owner);
     const [myHikes] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
-    expect(await json(myHikes)).toEqual([starting, saved]);
+    expect(withoutState(await json(myHikes))).toEqual([starting, saved]);
     const startingPoints = await myHikePassages(hikerPage, starting);
     const before = await stored(f);
     expect(before).toHaveLength(3);
@@ -504,7 +516,7 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
     expect(await refresh(page)).toEqual([active, comparison]);
     await assertList(page, [active, comparison]);
     const [reloaded] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
-    expect(await json(reloaded)).toEqual([starting, saved]);
+    expect(withoutState(await json(reloaded))).toEqual([starting, saved]);
     expect(await myHikePassages(hikerPage, saved)).toEqual(futurePoints);
     expect(await myHikePassages(hikerPage, starting)).toEqual(startingPoints);
     expect(await stored(f)).toEqual(before);

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Mountain Hut API",
-    "version": "1.21.0",
+    "version": "1.22.0",
     "description": "API endpoints for authentication (with the password reset by email), defining the tables of each slot, repeating a weekly schedule, checking meal-slot availability, booking a table, changing and cancelling a booking, registering a hike, the reservations that the staff makes for a hiker, and the menu of each slot. Authentication uses a server-side session identified by the `sid` cookie. An id that does not exist, in the path or in the body, is a 404; a rule of the hut that is not met is a 422; a request that conflicts with what is stored is a 409. A hiker whose account was created by the staff has `mustChangePassword` true until the first password is changed or reset: meanwhile only `GET /api/auth/me`, `POST /api/auth/change-password` and `POST /api/auth/logout` work for them, and any other request is a 403 with the `code` `PASSWORD_CHANGE_REQUIRED`."
   },
   "paths": {
@@ -1372,7 +1372,7 @@
           "Hikes"
         ],
         "summary": "Register a hike",
-        "description": "A hiker registers a planned hike before leaving (MH-20), so that the hut has the information if the hiker does not come back as expected. A hike has a `start`, a `destination` (a name), a `route` (a text description, for example \"via the Chiaretto lake\"), the `passagePoints` between the start and the destination, in the order of the route and optional, and the planned `departureAt` and the expected `returnAt`. The `start` is optional: without it the hike starts at the hut, where a hike usually starts (a team decision: the product owner lists only the destination, the route and the passage points). The two times are the local date and time of the hut (`YYYY-MM-DDTHH:MM`, the same as the rest of the API) and the return must be after the departure. A hiker can register more than one hike, but the times of two hikes of the same hiker cannot overlap: a hike that starts when the other ends is fine. The departure cannot be in the past, since the hike is registered before leaving; the times have no seconds, so a departure in the current minute is accepted. A hike is considered started at its departure time ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)). After the hike is saved, the hiker receives an email with its details; if the email fails, the hike stands and the response is the same. A refused registration saves nothing and sends no email. Only a hiker can register a hike.",
+        "description": "A hiker registers a planned hike before leaving (MH-20), so that the hut has the information if the hiker does not come back as expected. A hike has a `start`, a `destination` (a name), a `route` (a text description, for example \"via the Chiaretto lake\"), the `passagePoints` between the start and the destination, in the order of the route and optional, and the planned `departureAt` and the expected `returnAt`. The `start` is optional: without it the hike starts at the hut, where a hike usually starts (a team decision: the product owner lists only the destination, the route and the passage points). The two times are the local date and time of the hut (`YYYY-MM-DDTHH:MM`, the same as the rest of the API) and the return must be after the departure. A hiker can register more than one hike, but the times of two hikes of the same hiker cannot overlap: a hike that starts when the other ends is fine. A hike takes the time from its departure to its expected return, or to the moment it was finished when that came first (MH-22): a cancelled hike takes none, so its time can be used again. The departure cannot be in the past, since the hike is registered before leaving; the times have no seconds, so a departure in the current minute is accepted. A hike is considered started at its departure time ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)). After the hike is saved, the hiker receives an email with its details; if the email fails, the hike stands and the response is the same. A refused registration saves nothing and sends no email. Only a hiker can register a hike.",
         "operationId": "registerHike",
         "security": [
           {
@@ -1406,7 +1406,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Hike"
+                  "$ref": "#/components/schemas/MyHike"
                 },
                 "example": {
                   "id": 12,
@@ -1418,7 +1418,9 @@
                     "Pian dei Fiori"
                   ],
                   "departureAt": "2027-07-17T07:30",
-                  "returnAt": "2027-07-17T17:00"
+                  "returnAt": "2027-07-17T17:00",
+                  "finishedAt": null,
+                  "status": "PLANNED"
                 }
               }
             }
@@ -1486,7 +1488,7 @@
             }
           },
           "409": {
-            "description": "The times overlap another hike of the same hiker, so nothing is saved. The `code` is `HIKE_OVERLAP` and `details.hike` says which hike is in the way, so the client can name it.",
+            "description": "The times overlap another hike of the same hiker, so nothing is saved. A finished hike takes only the time until it was finished, and a cancelled one takes none (MH-22). The `code` is `HIKE_OVERLAP` and `details.hike` says which hike is in the way, so the client can name it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1528,7 +1530,7 @@
           "Hikes"
         ],
         "summary": "List my hikes",
-        "description": "The hikes of the logged-in hiker (MH-20, the page \"My hikes\"), in order of departure. All of them, the past ones too: a hike has no status here (marking a hike as finished is another story). Only a hiker has hikes.",
+        "description": "The hikes of the logged-in hiker (MH-20, the page \"My hikes\"), in order of departure. All of them, the past ones too, each with its `status` at the moment of the request and, once finished, `finishedAt` (MH-22): the page splits them into In progress, Planned and Finished (completed and cancelled). Only a hiker has hikes.",
         "operationId": "listMyHikes",
         "security": [
           {
@@ -1543,10 +1545,34 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Hike"
+                    "$ref": "#/components/schemas/MyHike"
                   }
                 },
                 "example": [
+                  {
+                    "id": 9,
+                    "start": null,
+                    "destination": "Cima Rossa",
+                    "route": "Normal route, same way back",
+                    "passagePoints": [
+                      "Bivacco Nord"
+                    ],
+                    "departureAt": "2027-07-12T06:30",
+                    "returnAt": "2027-07-12T15:00",
+                    "finishedAt": "2027-07-11T20:05",
+                    "status": "CANCELLED"
+                  },
+                  {
+                    "id": 10,
+                    "start": null,
+                    "destination": "Passo Alpe Lunga",
+                    "route": "Ridge path, then down the south valley",
+                    "passagePoints": [],
+                    "departureAt": "2027-07-14T07:30",
+                    "returnAt": "2027-07-14T17:00",
+                    "finishedAt": "2027-07-14T15:12",
+                    "status": "COMPLETED"
+                  },
                   {
                     "id": 11,
                     "start": null,
@@ -1554,7 +1580,9 @@
                     "route": "Via the Chiaretto lake and back",
                     "passagePoints": [],
                     "departureAt": "2027-07-15T08:00",
-                    "returnAt": "2027-07-15T16:30"
+                    "returnAt": "2027-07-15T16:30",
+                    "finishedAt": null,
+                    "status": "IN_PROGRESS"
                   },
                   {
                     "id": 12,
@@ -1566,7 +1594,9 @@
                       "Pian dei Fiori"
                     ],
                     "departureAt": "2027-07-17T07:30",
-                    "returnAt": "2027-07-17T17:00"
+                    "returnAt": "2027-07-17T17:00",
+                    "finishedAt": null,
+                    "status": "PLANNED"
                   }
                 ]
               }
@@ -1596,6 +1626,155 @@
                 "example": {
                   "error": "ForbiddenError",
                   "message": "Only hikers have hikes"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "InternalServerError",
+                  "message": "Unexpected error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hikes/{hikeId}/finish": {
+      "post": {
+        "tags": [
+          "Hikes"
+        ],
+        "summary": "Finish a hike",
+        "description": "A hiker finishes one of their own hikes (MH-22, mockup \"Confirm safe arrival\"): \"I'm back safely\", \"I didn't leave\" and \"Cancel hike\" all call this. The request has no body. The server decides from the minute in which it receives the request (the seconds are dropped, as in every time of a hike), not from the button pressed: a hike finished before its planned departure is `CANCELLED`, one finished at or after it is `COMPLETED`. A hike is considered started at its planned departure time, and a hiker who decides not to leave can declare it finished, even before it starts ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)); a hike finished after its departure is completed also when the hiker did not leave. Finishing cannot be undone and nothing is emailed. A finished hike leaves the list of the active hikes (`GET /api/staff/hikes/active`) and no longer takes the time that is left: a new hike can be registered for it (a cancelled hike takes none). Only the hiker who registered the hike can finish it; finishing a hike for a hiker is the staff's story (MH-30).",
+        "operationId": "finishHike",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hikeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Identifier of the hike.",
+            "example": 12
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hike is finished. The answer is the hike, with its `status` (`COMPLETED`, or `CANCELLED` when it was finished before its departure) and `finishedAt`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyHike"
+                },
+                "example": {
+                  "id": 12,
+                  "start": "Pian del Re",
+                  "destination": "Passo Alpe Lunga",
+                  "route": "Ridge path, then down the south valley",
+                  "passagePoints": [
+                    "Colle Basso",
+                    "Pian dei Fiori"
+                  ],
+                  "departureAt": "2027-07-17T07:30",
+                  "returnAt": "2027-07-17T17:00",
+                  "finishedAt": "2027-07-17T15:12",
+                  "status": "COMPLETED"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `hikeId` is not a positive integer, or the request has a body with fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ValidationError",
+                  "message": "hikeId must be a positive integer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The request has no valid authenticated session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "UnauthorizedError",
+                  "message": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user is not a hiker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ForbiddenError",
+                  "message": "Only hikers can finish a hike"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The hike does not exist or is not of this hiker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "NotFoundError",
+                  "message": "Hike 12 not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The hike was already finished, so nothing changed. The `code` is `HIKE_ALREADY_FINISHED` and `details.hike` says how and when it was finished (`status` and `finishedAt`), so the page can tell the hiker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ConflictError",
+                  "code": "HIKE_ALREADY_FINISHED",
+                  "message": "Your hike to Passo Alpe Lunga is already completed (2027-07-17T15:12)",
+                  "details": {
+                    "hike": {
+                      "destination": "Passo Alpe Lunga",
+                      "departureAt": "2027-07-17T07:30",
+                      "returnAt": "2027-07-17T17:00",
+                      "status": "COMPLETED",
+                      "finishedAt": "2027-07-17T15:12"
+                    }
+                  }
                 }
               }
             }
@@ -4053,7 +4232,7 @@
           "Staff"
         ],
         "summary": "List the active hikes",
-        "description": "The hikes in progress of all hikers (MH-21, the page \"Active hikes\"), the soonest expected return first. A hike is active from its planned departure time (the departure instant included): the product owner says a hike is considered started at its planned departure (PO issue 53 of the requirements repository). It stays listed also past its expected return, until it is declared finished (MH-22, another story). Only the staff (an employee or the warden).",
+        "description": "The hikes in progress of all hikers (MH-21, the page \"Active hikes\"), the soonest expected return first. A hike is active from its planned departure time (the departure instant included): the product owner says a hike is considered started at its planned departure (PO issue 53 of the requirements repository). It stays listed also past its expected return, until its hiker finishes it (MH-22): a finished hike, completed or cancelled, is not listed. Only the staff (an employee or the warden).",
         "operationId": "listActiveHikes",
         "security": [
           {
@@ -4284,13 +4463,14 @@
               "MENU_FORMAT",
               "MENU_LOCKED",
               "DEPARTURE_IN_PAST",
-              "WEEK_STARTED"
+              "WEEK_STARTED",
+              "HIKE_ALREADY_FINISHED"
             ],
-            "description": "Present on some 400, 403, 409 and 422 answers only, so the client can tell the cases apart. 409: `NO_SEATS` the party does not fit in the free seats of the slot (choose another slot); `TABLES_CHANGED` the party still fits, but not at the tables sent (ask for a new preview); `BOOKING_CHANGED` another change of the same booking was saved at the same moment (reload the booking and try again). `SLOT_OVERLAP` the new slot overlaps another slot of that day (choose other times); `WEEK_HAS_BOOKINGS` the destination schedule cannot be replaced because it contains an active booking. Cancelled bookings do not count for this code and are deleted with replaced destination slots. `HIKE_OVERLAP` the hike overlaps another hike of the same hiker (choose other times). 403: `PASSWORD_CHANGE_REQUIRED` the user has to change the password first (`POST /api/auth/change-password`). 422: `RESET_LINK_NOT_VALID` the link of a password reset email does not work any more; `MENU_LOCKED` the slot has started, so its menu can no longer be written, changed or deleted (`PUT` and `DELETE /api/staff/slots/{slotId}/menu`); `WEEK_STARTED` a destination of a weekly schedule copy has already started, so nothing is copied (`POST /api/staff/slots/copy-week`). 400 on a menu (`PUT /api/staff/slots/{slotId}/menu`): `MENU_EMPTY` the menu has no visible text; `MENU_TOO_LONG` it has more than 2000 characters; `MENU_FORMAT` it uses a format the editor does not write. 400 on a hike (`POST /api/hikes`): `DEPARTURE_IN_PAST` the departure is before the current minute at the hut. 400 on a weekly schedule copy (`POST /api/staff/slots/copy-week`): `INVALID_DESTINATION_INTERVAL` a destination interval does not start on a later continuation period or is not a whole number of seven-day periods; `OVERLAPPING_WEEKS` the selected periods overlap; `EMPTY_SOURCE_WEEK` the source period contains no slots."
+            "description": "Present on some 400, 403, 409 and 422 answers only, so the client can tell the cases apart. 409: `NO_SEATS` the party does not fit in the free seats of the slot (choose another slot); `TABLES_CHANGED` the party still fits, but not at the tables sent (ask for a new preview); `BOOKING_CHANGED` another change of the same booking was saved at the same moment (reload the booking and try again). `SLOT_OVERLAP` the new slot overlaps another slot of that day (choose other times); `WEEK_HAS_BOOKINGS` the destination schedule cannot be replaced because it contains an active booking. Cancelled bookings do not count for this code and are deleted with replaced destination slots. `HIKE_OVERLAP` the hike overlaps another hike of the same hiker (choose other times). `HIKE_ALREADY_FINISHED` the hike was finished before, by the hiker (`POST /api/hikes/{hikeId}/finish`), so nothing changed. 403: `PASSWORD_CHANGE_REQUIRED` the user has to change the password first (`POST /api/auth/change-password`). 422: `RESET_LINK_NOT_VALID` the link of a password reset email does not work any more; `MENU_LOCKED` the slot has started, so its menu can no longer be written, changed or deleted (`PUT` and `DELETE /api/staff/slots/{slotId}/menu`); `WEEK_STARTED` a destination of a weekly schedule copy has already started, so nothing is copied (`POST /api/staff/slots/copy-week`). 400 on a menu (`PUT /api/staff/slots/{slotId}/menu`): `MENU_EMPTY` the menu has no visible text; `MENU_TOO_LONG` it has more than 2000 characters; `MENU_FORMAT` it uses a format the editor does not write. 400 on a hike (`POST /api/hikes`): `DEPARTURE_IN_PAST` the departure is before the current minute at the hut. 400 on a weekly schedule copy (`POST /api/staff/slots/copy-week`): `INVALID_DESTINATION_INTERVAL` a destination interval does not start on a later continuation period or is not a whole number of seven-day periods; `OVERLAPPING_WEEKS` the selected periods overlap; `EMPTY_SOURCE_WEEK` the source period contains no slots."
           },
           "details": {
             "type": "object",
-            "description": "Present on some answers only, with data the client can show. 409 `SLOT_OVERLAP`: `slot`, the times of the slot in the way. 409 `HIKE_OVERLAP`: `hike`, the hike in the way.",
+            "description": "Present on some answers only, with data the client can show. 409 `SLOT_OVERLAP`: `slot`, the times of the slot in the way. 409 `HIKE_OVERLAP`: `hike`, the hike in the way. 409 `HIKE_ALREADY_FINISHED`: `hike`, the hike that was finished, with its `status` and `finishedAt`.",
             "properties": {
               "slot": {
                 "type": "object",
@@ -4332,6 +4512,21 @@
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
                     "example": "2027-07-15T16:30"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "COMPLETED",
+                      "CANCELLED"
+                    ],
+                    "description": "Only with `HIKE_ALREADY_FINISHED`: how the hike was finished.",
+                    "example": "COMPLETED"
+                  },
+                  "finishedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+                    "description": "Only with `HIKE_ALREADY_FINISHED`: when the hike was finished, the local date and time of the hut.",
+                    "example": "2027-07-17T15:12"
                   }
                 }
               }
@@ -5483,6 +5678,41 @@
             "example": "2027-07-17T17:00"
           }
         }
+      },
+      "MyHike": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Hike"
+          },
+          {
+            "type": "object",
+            "required": [
+              "finishedAt",
+              "status"
+            ],
+            "properties": {
+              "finishedAt": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+                "description": "The minute the hike was finished: the local date and time of the hut. null while it is not finished.",
+                "example": "2027-07-17T15:12"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PLANNED",
+                  "IN_PROGRESS",
+                  "COMPLETED",
+                  "CANCELLED"
+                ],
+                "description": "Worked out when the answer is made, from the times of the hike and from `finishedAt`. `PLANNED`: the departure has not been reached and the hike is not finished. `IN_PROGRESS`: the departure has been reached (the departure instant included, issue #53) and the hike is not finished; it stays in progress also past its expected return. `COMPLETED`: finished at or after its departure. `CANCELLED`: finished before its departure.",
+                "example": "COMPLETED"
+              }
+            }
+          }
+        ],
+        "description": "A hike of the logged-in hiker, with its status and the moment it was finished (MH-20, MH-22)."
       },
       "ActiveHike": {
         "allOf": [
