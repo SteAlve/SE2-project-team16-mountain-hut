@@ -7,7 +7,7 @@
  * has another table set.
  */
 import { ConflictError, NotFoundError } from '../domain/errors.js';
-import { describeStaffSlot, describeTableSet } from '../domain/tableSets.js';
+import { bookedSeatsBySlot, describeStaffSlot, describeTableSet } from '../domain/tableSets.js';
 import { requireStaff } from './requireStaff.js';
 
 export const makeAssignTableSet = ({ slots, tableSets }) => async ({ user, slotId, tableSetId }) => {
@@ -26,5 +26,9 @@ export const makeAssignTableSet = ({ slots, tableSets }) => async ({ user, slotI
     }
   }
 
-  return describeStaffSlot(slot, describeTableSet(tableSet));
+  // MH-12: only a slot that had this set already can have bookings.
+  const booked = slot.tableSetId === tableSetId
+    ? bookedSeatsBySlot(await slots.findBookedSeatsBySlot(slotId)).get(slot.slotId)
+    : undefined;
+  return describeStaffSlot(slot, describeTableSet(tableSet), booked);
 };

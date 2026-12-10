@@ -10,14 +10,15 @@
  * return is after the departure, and the times of the hike do not overlap another hike of the same
  * hiker (a hike that starts when another ends is fine).
  *
- * Returns the hike as the API shows it, with `registeredAt` (the local time of the hut) for the email.
+ * Returns the hike as the API shows it (with its status, MH-22: Planned, or In progress when the hiker leaves
+ * now), with `registeredAt` (the local time of the hut) for the email.
  *
  * Errors: 403 the user is not a hiker; 400 the departure is in the past (code DEPARTURE_IN_PAST) or
  * the return is not after the departure; 409 the times overlap another hike of the hiker (code HIKE_OVERLAP, with the hike in
  * the way as details).
  */
 import { ConflictError, ForbiddenError, ValidationError } from '../domain/errors.js';
-import { describeHike, splitLocalDateTime } from '../domain/hike.js';
+import { describeHike, describeMyHike, splitLocalDateTime } from '../domain/hike.js';
 import { ROLES } from '../domain/roles.js';
 
 const MINUTE_MS = 60 * 1000;
@@ -58,6 +59,6 @@ export const makeRegisterHike = ({ hikes, clock, hutTimeZone }) => {
     });
     if (saved === null) throw await overlapError({ hikerId: user.id, departureAt: departure, returnAt: back });
 
-    return { ...describeHike(saved, toLocal), registeredAt: toLocal(saved.createdAt) };
+    return { ...describeMyHike(saved, toLocal, clock.now()), registeredAt: toLocal(saved.createdAt) };
   };
 };
