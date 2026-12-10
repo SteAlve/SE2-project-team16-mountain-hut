@@ -144,7 +144,7 @@ On a phone the sheet scrolls and the list grows with it.
 
 These belong to other stories or were not asked for:
 
-- Marking a hike as completed (MH-22) and updating the route or the return time (MH-27).
+- Marking a hike as completed (MH-22, see the [confirm safe arrival mockup](../confirm-safe-arrival/README.md)) and updating the route or the return time (MH-27).
 - A button to cancel a hike. A hike is considered started at its planned departure time, and a hiker who decides not to leave declares it finished with MH-22, even before it starts ([#53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)). So there is no cancel on *My hikes*.
 - The automatic start of a hike at the departure time (MH-21).
 - The employee view of the active hikes (MH-21).

@@ -1,14 +1,14 @@
 /**
  * DTO of the hikes (MH-20): validates the body of POST /api/hikes (wrong input throws a
- * ValidationError, 400) and shapes the hikes that go out. The start is optional: without it the hike
- * starts at the hut, and it goes out as null.
+ * ValidationError, 400), reads the id of POST /api/hikes/:hikeId/finish and shapes the hikes that go out.
+ * The start is optional: without it the hike starts at the hut, and it goes out as null.
  *
  * The departure and the return are the local date and time of the hut: 'YYYY-MM-DDTHH:MM'. Whether
  * the return is after the departure and whether the hike overlaps another one are rules of the hut:
  * the use case decides.
  */
 import { ValidationError } from '../domain/errors.js';
-import { rejectUnknownFields, requireDate, requireObject, requireTime } from './fields.js';
+import { rejectUnknownFields, requireDate, requireObject, requirePositiveIntegerText, requireTime } from './fields.js';
 
 const MAX_START_LENGTH = 100;
 const MAX_DESTINATION_LENGTH = 100;
@@ -69,9 +69,28 @@ export function parseRegisterHike(body) {
   };
 }
 
+// POST /api/hikes/:hikeId/finish: the id of the hike is in the path. The request has no body: nothing, null or
+// an empty object are fine, any field is refused.
+export function parseFinishHike(params, body) {
+  const hikeId = requirePositiveIntegerText(params?.hikeId, 'hikeId');
+  if (body !== undefined && body !== null) {
+    requireObject(body);
+    rejectUnknownFields(body, []);
+  }
+  return { hikeId };
+}
+
 // A hike as the API shows it (the use cases already wrote the times as the local time of the hut).
 export const toHikeDto = ({ id, start, destination, route, passagePoints, departureAt, returnAt }) => ({
   id, start, destination, route, passagePoints, departureAt, returnAt,
+});
+
+// A hike of the hiker as the API shows it (MH-20, MH-22): the hike, its status (PLANNED, IN_PROGRESS, COMPLETED
+// or CANCELLED) and the moment it was finished, null while it is not.
+export const toMyHikeDto = ({ status, finishedAt, ...hike }) => ({
+  ...toHikeDto(hike),
+  finishedAt,
+  status,
 });
 
 // An active hike as the API shows it (MH-21): the hike, and the hiker who registered it.

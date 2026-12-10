@@ -179,6 +179,17 @@ function payload(h) {
   };
 }
 const dto = (h) => ({ ...payload(h), start: payload(h).start ?? null });
+// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
+// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
+// compare the hike as before.
+const withoutState = (value) => {
+  const one = ({ status, finishedAt, ...hike }) => {
+    expect(finishedAt).toBeNull();
+    expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
+    return hike;
+  };
+  return Array.isArray(value) ? value.map(one) : one(value);
+};
 const startText = (h) => h.start === null ? HUT : h.start;
 
 async function stored(owner) {
@@ -245,7 +256,7 @@ async function load(page, reload = false) {
   const response = await answer;
   expect(response.status(), await response.text()).toBe(200);
   await expect(page.getByRole('heading', { name: 'My hikes', exact: true })).toBeVisible();
-  return response.json();
+  return withoutState(await response.json());
 }
 async function setup(page, f, { clock, empty = true } = {}) {
   const owner = await user(f);
@@ -318,7 +329,7 @@ async function selectTemplate(d, template) {
 async function liveList(page) {
   const response = await page.request.get(PATH);
   expect(response.status(), await response.text()).toBe(200);
-  return response.json();
+  return withoutState(await response.json());
 }
 async function assertCard(page, h, { expanded } = {}) {
   const item = card(page, h);
@@ -400,12 +411,13 @@ async function submit(page, f, t, h, expectedStatus = 201) {
   ]);
   expect(response.status(), await response.text()).toBe(expectedStatus);
   expect(t.posts.slice(count)).toEqual([payload(h)]);
-  const body = await response.json();
+  let body = await response.json();
   if (expectedStatus !== 201) {
     await expect(dialog(page)).toBeVisible();
     await expect(button(dialog(page), 'Register hike')).toBeEnabled();
     return body;
   }
+  body = withoutState(body);
   expect(body).toEqual({ id: expect.any(Number), ...dto(h) });
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'is registered.' })).toHaveText(
@@ -413,7 +425,7 @@ async function submit(page, f, t, h, expectedStatus = 201) {
   await assertCard(page, body, { expanded: body.passagePoints.length > 0 });
   const refreshed = await refresh;
   expect(refreshed.status(), await refreshed.text()).toBe(200);
-  expect(await refreshed.json()).toContainEqual(body);
+  expect(withoutState(await refreshed.json())).toContainEqual(body);
   expect(await liveList(page)).toContainEqual(body);
   expect(await storedDtos(t.owner)).toContainEqual(body);
   await confirmMail(f, t.owner, body);
