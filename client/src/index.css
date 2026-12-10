@@ -17,6 +17,13 @@
   --info-soft: #eff8ff;
   --on-dark: #f3f6f4;
   --on-dark-muted: #9db3a9;
+  /* Occupancy of a slot and of its tables (MH-12): no seat booked, some booked, no seat free. */
+  --free: #1f6b3b;
+  --free-soft: #e4f2e7;
+  --partial: #855800;
+  --partial-soft: #fcf1d3;
+  --full: #a3271e;
+  --full-soft: #fbe6e4;
 
   --font-display: 'Barlow Condensed', sans-serif;
   --font-body: 'Barlow', sans-serif;
