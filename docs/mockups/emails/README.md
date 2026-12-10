@@ -1,4 +1,4 @@
-# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-11, MH-20)
+# Emails mockup (MH-03, MH-06, MH-07, MH-08, MH-11, MH-20, MH-23)
 
 Mockup of the emails QUOTA sends to a hiker:
 
@@ -7,7 +7,7 @@ Mockup of the emails QUOTA sends to a hiker:
 - **Booking changed** (MH-06). Sent when a change to a booking is saved.
 - **Booking cancelled** (MH-08). Sent when the hiker confirms the cancellation.
 - **Hiker account** (MH-07). When an employee adds a hiker with a full profile, the server sends the generated password to the hiker with this email and shows it once to the employee in the account-created confirmation.
-- **Hike registered** (MH-20). Sent when a hiker registers a hike.
+- **Hike registered** (MH-20). Sent when a hiker registers a hike. MH-23 adds the party size to this confirmation.
 
 All use the same layout.
 
@@ -33,6 +33,7 @@ Each email is shown inside a generic email app: subject, sender, recipient. The 
 | Login, screen 11 | A reset email is sent only if the email has an account. The page answers the same in both cases, so nobody can find out which emails are registered. |
 | MH-07, team decision | When an employee adds a hiker with a full profile, the server generates the password, sends it with the hiker account email and returns it once to the creating staff member for the account-created confirmation. The server keeps only its hash after creation. |
 | MH-20, team decision (not yet confirmed by the product owner) | A registered hike is emailed to the hiker, with its start, destination, route, passage points and times. A refused registration (missing information, overlap) sends no email ([register a hike mockup](../register-a-hike/README.md)). |
+| MH-23, team decision | The hike confirmation includes one **Party size** row with **1 person**, **N people** or **Not specified**. [Register party members mockup](../party-members/README.md) |
 | Server | Sender: `QUOTA <no-reply@quota.example>` (`MAIL_FROM` in `server/src/config.js`). Every email has an HTML version, with tables and inline styles because that is what email apps support, and a plain text version for the apps that do not show HTML. |
 
 ## How they look
@@ -73,7 +74,7 @@ The emails share one layout, and the confirmation already uses it in [`server/sr
 | 5 | Hiker account | ![Hiker account on a phone](phone/05-hiker-account.png) |
 | 6 | Hike registered | ![Hike registered on a phone](phone/06-hike-registered.png) |
 
-Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071.
+Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The full-frame hike email exports (6) are 1280 × 1087 and 390 × 1174.
 
 ## 1. Booking confirmation (MH-03)
 
@@ -324,6 +325,8 @@ See you at the hut!
 
 *Register hike* in the *Register a hike* dialog sends this email when the hike is saved ([register a hike mockup](../register-a-hike/README.md), screens 8 and phone 3). It has the same layout, sender and colours as the other emails. A refused registration (missing information, overlap with another hike) sends no email.
 
+MH-23 adds the total party size to the existing detail rows. The party summary is limited to that single value. [Desktop Figma frame](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=736-299) · [Phone Figma frame](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=736-339)
+
 **Subject:** `Your hike is registered: Passo Alpe Lunga` (the destination)
 
 **HTML:**
@@ -332,11 +335,11 @@ See you at the hut!
 |---|---|
 | Title | Your hike is registered |
 | Text | Hello *first name last name*, here are the details of the hike you registered. |
-| Rows | Name · **Start** (the one the hiker entered, *Rifugio Alpe Lunga* for a hike from the hut) · **Destination** · **Route** · **Departure** (*17 July 2027, 07:30*) · **Expected return** (*17 July 2027, 17:00*) · **Registered on** (*14 July 2027, 11:20*) |
+| Rows | Name · **Start** (the one the hiker entered, *Rifugio Alpe Lunga* for a hike from the hut) · **Destination** · **Route** · **Departure** (*17 July 2027, 07:30*) · **Expected return** (*17 July 2027, 17:00*) · **Registered on** (*14 July 2027, 11:20*) · **Party size** (*4 people* in this example) |
 | Passage points | When the hike has passage points: the title **Passage points** (as **Dietary needs** in the confirmation, [Dietary needs](#dietary-needs-mh-05)), then one row *In order* with the points, each on its own line, in the order of the route. A hike without passage points has no such part. |
 | End | Have a good hike! |
 
-**Plain text** (as the server sends it):
+**Plain-text mockup**
 
 ```
 Hello Giulia Rossi,
@@ -350,6 +353,7 @@ Route: Ridge path, then down the south valley
 Departure: 17 July 2027, 07:30
 Expected return: 17 July 2027, 17:00
 Registered on: 14 July 2027, 11:20
+Party size: 4 people
 
 Passage points, in order:
 - Colle Basso
