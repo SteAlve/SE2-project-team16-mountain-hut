@@ -15,9 +15,9 @@
  *                back an old list
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listMyHikes } from '../api/hikes.js';
+import { finishHike, listMyHikes } from '../api/hikes.js';
 import { GENERIC } from '../lib/changeBooking.js';
-import { registeredNotice, sortHikes } from '../lib/hikes.js';
+import { finishFailure, hikeGroups, registeredNotice, sortHikes } from '../lib/hikes.js';
 
 export function useMyHikes() {
   const [hikes, setHikes] = useState(null);
@@ -26,6 +26,10 @@ export function useMyHikes() {
   const [notice, setNotice] = useState(null);
   const [newHikeId, setNewHikeId] = useState(null);
   const [registering, setRegistering] = useState(false);
+  const [tab, setTab] = useState('planned');
+  const [finishing, setFinishing] = useState(null);
+  const [finishError, setFinishError] = useState(null);
+  const [finishPending, setFinishPending] = useState(false);
   // The number of the last load asked for: an answer of an older one is ignored.
   const lastLoad = useRef(0);
 
@@ -37,6 +41,8 @@ export function useMyHikes() {
       (list) => {
         if (mine !== lastLoad.current) return false;
         setHikes(list);
+        const groups = hikeGroups(list);
+        setTab((current) => current === 'planned' && groups.inProgress.length > 0 ? 'inProgress' : current);
         setAlert(null);
         return true;
       },
@@ -65,6 +71,26 @@ export function useMyHikes() {
     await reload();
   };
 
+  const openFinish = (hike, action) => { setFinishError(null); setFinishing({ hike, action }); };
+  const closeFinish = () => { if (!finishPending) { setFinishing(null); setFinishError(null); } };
+  const finish = async (choice = 'back') => {
+    if (!finishing || finishPending) return;
+    setFinishPending(true); setFinishError(null);
+    try {
+      const saved = await finishHike(finishing.hike.id);
+      setFinishing(null); setTab('finished'); setNotice(saved.status === 'CANCELLED'
+        ? `Your hike to ${saved.destination} is cancelled.`
+        : (finishing.action === 'cancel'
+          ? `Your hike to ${saved.destination} had already started, so it is completed, not cancelled.`
+          : (choice === 'didnt-leave' ? `Your hike to ${saved.destination} is ended.` : `Welcome back! Your hike to ${saved.destination} is completed.`)));
+      await reload();
+    } catch (error) {
+      const failure = finishFailure(error, finishing.action);
+      if (failure.kind === 'loggedOut') setLoggedOut(true);
+      else setFinishError(failure);
+    } finally { setFinishPending(false); }
+  };
+
   return {
     hikes,
     isLoading: hikes === null && alert === null && !loggedOut,
@@ -77,5 +103,7 @@ export function useMyHikes() {
     closeRegister: () => setRegistering(false),
     registered,
     reload,
+    groups: hikeGroups(hikes ?? []), tab, setTab, finishing, finishError, finishPending,
+    openFinish, closeFinish, finish,
   };
 }

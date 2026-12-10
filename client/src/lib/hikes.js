@@ -78,6 +78,26 @@ export const buildHikeRequest = (form, points) => ({
 export const sortHikes = (hikes) =>
   [...hikes].sort((a, b) => a.departureAt.localeCompare(b.departureAt) || a.id - b.id);
 
+export const hikeGroups = (hikes) => ({
+  inProgress: hikes.filter((hike) => hike.status === 'IN_PROGRESS'),
+  planned: hikes.filter((hike) => hike.status === 'PLANNED'),
+  finished: hikes
+    .filter((hike) => hike.status === 'COMPLETED' || hike.status === 'CANCELLED')
+    .sort((a, b) => b.departureAt.localeCompare(a.departureAt) || b.id - a.id),
+});
+
+export const finishFailure = (error, action) => {
+  if (error.status === 409 && error.code === 'HIKE_ALREADY_FINISHED') {
+    const finished = error.details?.hike;
+    return { kind: 'already', hike: finished };
+  }
+  if (error.status === 404) return { kind: 'missing' };
+  if (error.status === 401) return { kind: 'loggedOut' };
+  return { kind: 'failed', message: action === 'cancel'
+    ? 'Your hike is not cancelled yet: something went wrong on our side, try again.'
+    : 'Your hike is not ended yet: something went wrong on our side, try again.' };
+};
+
 // 'Thu 15 Jul, 08:00 – 16:30', or with both days when the hike ends on another day.
 export function formatHikeRange({ departureAt, returnAt }) {
   const day = departureAt.slice(0, 10);
