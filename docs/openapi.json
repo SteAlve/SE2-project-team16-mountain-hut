@@ -4849,7 +4849,7 @@
           "freeSeats": {
             "type": "integer",
             "minimum": 0,
-            "description": "MH-12: seats still free in the slot (totalSeats minus bookedSeats). 0 when it has no table set or it is full."
+            "description": "MH-12: seats still free in the slot: totalSeats minus bookedSeats."
           },
           "menu": {
             "type": "string",

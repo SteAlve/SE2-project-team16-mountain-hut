@@ -26,7 +26,9 @@ export const makeAssignTableSet = ({ slots, tableSets }) => async ({ user, slotI
     }
   }
 
-  // MH-12: a slot that had this set already can have bookings.
-  const booked = bookedSeatsBySlot(await slots.findBookedSeatsBetween(slot.serviceDate, slot.serviceDate));
-  return describeStaffSlot(slot, describeTableSet(tableSet), booked.get(slot.slotId));
+  // MH-12: only a slot that had this set already can have bookings.
+  const booked = slot.tableSetId === tableSetId
+    ? bookedSeatsBySlot(await slots.findBookedSeatsBySlot(slotId)).get(slot.slotId)
+    : undefined;
+  return describeStaffSlot(slot, describeTableSet(tableSet), booked);
 };

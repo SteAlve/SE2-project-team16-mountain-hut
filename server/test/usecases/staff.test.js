@@ -34,6 +34,7 @@ function setup({ sets = [lunch], slots = [] } = {}) {
     findById: async (id) => slotRows.find((slot) => slot.slotId === id) ?? null,
     findBetween: async (from, to) => slotRows.filter((slot) => slot.serviceDate >= from && slot.serviceDate <= to),
     findBookedSeatsBetween: async () => [],
+    findBookedSeatsBySlot: async () => [],
     insert: async (input) => {
       calls.push(['insertSlot', input]);
       if (slotRows.some((slot) => slot.serviceDate === input.serviceDate && slot.startsAt === input.startsAt)) return null;
