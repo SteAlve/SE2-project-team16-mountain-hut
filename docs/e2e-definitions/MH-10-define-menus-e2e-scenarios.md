@@ -57,6 +57,10 @@ their own suites.
    bold and italic runs and the parent-child relationship of list items in the
    rendered DOM. For example, the staff reader uses `strong`, `em`,
    `ul` and `li`.
+3. The writing area keeps a fixed height and scrolls inside it. It follows
+   the cursor: when the text reaches the bottom of the area, the area scrolls
+   so the line being written stays fully visible, also on a new empty line
+   and inside a list.
 
 ### Previous-menu selection
 
@@ -98,7 +102,9 @@ their own suites.
    surrounding blank lines. The editor also drops empty list items.
 2. PR #176 displays “Write the menu, or start from a previous one.” for
    empty input and “The menu can be at most 2000 characters.” for overlong
-   input. Invalid content leaves the saved state intact.
+   input. Since issue #229 the editor takes no more than 2000 characters, as
+   the other text fields do: past the limit nothing more is typed and a longer
+   text is cut. Invalid content leaves the saved state intact.
 3. A menu is writable only while the hut's current instant is strictly before
    the slot start. At the start, a slot with a menu becomes read-only and a
    slot without a menu cannot get one. The backend already rejects valid late
@@ -191,6 +197,26 @@ their own suites.
 2. The two bullets are peers and the sub-item is nested under the first one.
    **Book a table** displays the same full menu with its emphasis and list
    structure intact.
+
+### Variant: the writing area follows the cursor
+
+**Given**
+
+1. An employee is logged in. A future, bookable slot has no menu.
+
+**When**
+
+1. Open **Write the menu** and enter 30 lines, more than the writing area
+   shows.
+2. Press Enter for a new empty line, then type a line key by key.
+3. Press Enter, select **List** and type five items, each followed by Enter,
+   then a last item.
+
+**Then**
+
+1. After the 30 lines, after the new empty line, after the line typed key by
+   key and after the last list item, that line is entirely inside the visible
+   part of the writing area.
 
 ## Scenario 3: An employee edits an existing menu
 
@@ -345,7 +371,9 @@ submissions as separate edit variants.
 
 1. Empty, whitespace-only and format-only input show the visible-text
    validation message. Empty editor list items contribute no visible text.
-2. Overlong input shows the length validation message. The empty edit is
+2. Overlong input is cut to its first 2000 code points: the editor shows
+   `2000 / 2000` and the text without the extra character, takes no more
+   typing or Enter, and saves the 2000 code points. The empty edit is
    blocked before a write request is sent. After reload, invalid creation
    targets still have no menu, and each edit target shows its original saved
    content in full.
