@@ -1653,7 +1653,7 @@
           "Hikes"
         ],
         "summary": "Finish a hike",
-        "description": "A hiker finishes one of their own hikes (MH-22, mockup \"Confirm safe arrival\"): \"I'm back safely\", \"I didn't leave\" and \"Cancel hike\" all call this. The request has no body. The server decides from the moment it receives the request, not from the button pressed: a hike finished before its planned departure is `CANCELLED`, one finished at or after it is `COMPLETED`. A hike is considered started at its planned departure time, and a hiker who decides not to leave can declare it finished, even before it starts ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)); a hike finished after its departure is completed also when the hiker did not leave. Finishing cannot be undone and nothing is emailed. A finished hike leaves the list of the active hikes (`GET /api/staff/hikes/active`) and no longer takes the time that is left: a new hike can be registered for it (a cancelled hike takes none). Only the hiker who registered the hike can finish it; finishing a hike for a hiker is the staff's story (MH-30).",
+        "description": "A hiker finishes one of their own hikes (MH-22, mockup \"Confirm safe arrival\"): \"I'm back safely\", \"I didn't leave\" and \"Cancel hike\" all call this. The request has no body. The server decides from the minute in which it receives the request (the seconds are dropped, as in every time of a hike), not from the button pressed: a hike finished before its planned departure is `CANCELLED`, one finished at or after it is `COMPLETED`. A hike is considered started at its planned departure time, and a hiker who decides not to leave can declare it finished, even before it starts ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)); a hike finished after its departure is completed also when the hiker did not leave. Finishing cannot be undone and nothing is emailed. A finished hike leaves the list of the active hikes (`GET /api/staff/hikes/active`) and no longer takes the time that is left: a new hike can be registered for it (a cancelled hike takes none). Only the hiker who registered the hike can finish it; finishing a hike for a hiker is the staff's story (MH-30).",
         "operationId": "finishHike",
         "security": [
           {
@@ -5683,7 +5683,7 @@
                 "type": "string",
                 "nullable": true,
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
-                "description": "The moment the hike was finished: the local date and time of the hut. null while it is not finished.",
+                "description": "The minute the hike was finished: the local date and time of the hut. null while it is not finished.",
                 "example": "2027-07-17T15:12"
               },
               "status": {

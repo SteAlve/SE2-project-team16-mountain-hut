@@ -75,7 +75,7 @@ export const findOfHiker = ({ hikeId, hikerId }) => get(
   [hikeId, hikerId],
 );
 
-// Finishes a hike of the hiker (MH-22): saves the moment it was finished, once. The condition is in the
+// Finishes a hike of the hiker (MH-22): saves the minute it was finished (the use case rounds it down), once. The condition is in the
 // UPDATE, so two requests at the same time cannot both win. Returns the hike, or null when there is none to
 // finish: it does not exist, it is someone else's or it was finished already (findOfHiker tells which).
 export const finish = ({ hikeId, hikerId, finishedAt }) => get(
