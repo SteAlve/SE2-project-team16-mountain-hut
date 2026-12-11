@@ -8,6 +8,7 @@
  *   menuSummary(text)    the first words on one line: "Lunch · Barley soup · Apple strudel"
  *   menuLength(text)     the characters, counted as the server counts them (code points)
  *   checkMenu(text)      the message under the field when the menu cannot be saved, or null
+ *   clipText(text, room) the first `room` characters of a text (code points), for the editor to insert
  *   menuToHtml(text)     the HTML the editor opens with
  *   domToMenu(root)      the text of what is in the editor (a DOM node, read through childNodes only)
  */
@@ -22,13 +23,15 @@ const SUB_ITEM = /^ {2,}- (.*)$/;
 
 // As the server stores it: \n line ends, no spaces at the end of a line, no empty lines around it.
 export function normalizeMenu(text) {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((line) => line.replace(/\s+$/, ''));
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((line) => line.trimEnd());
   while (lines.length > 0 && lines[0] === '') lines.shift();
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
   return lines.join('\n');
 }
 
 export const menuLength = (text) => [...normalizeMenu(text)].length;
+
+export const clipText = (text, room) => [...text].slice(0, Math.max(room, 0)).join('');
 
 // What is left once the formatting marks and the spaces are taken away (as the server checks it).
 const visibleText = (text) => text
@@ -157,7 +160,9 @@ function runsToMarkdown(runs) {
   let italic = false;
   let spaces = '';
   for (const run of runs) {
-    const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text);
+    const core = run.text.trim();
+    const lead = run.text.slice(0, run.text.length - run.text.trimStart().length);
+    const trail = run.text.slice(run.text.trimEnd().length);
     if (core === '') {
       spaces += run.text;
       continue;
