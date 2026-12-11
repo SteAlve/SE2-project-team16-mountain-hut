@@ -1,0 +1,49 @@
+/* Figma "Table chip with occupancy" (MH-12): State Free, Partial, Full. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.number {
+  color: var(--ink);
+}
+
+.free {
+  background: var(--free-soft);
+  color: var(--free);
+}
+
+.partial {
+  background: var(--partial-soft);
+  color: var(--partial);
+}
+
+.full {
+  background: var(--full-soft);
+  color: var(--full);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
