@@ -65,7 +65,7 @@ const checkLines = (lines) => {
 // The menu as it is stored: Windows line ends turned into \n, the spaces at the end of each line and
 // the empty lines at the start and at the end removed. Throws a ValidationError (400) when a rule fails.
 export const normalizeMenu = (text) => {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((line) => line.replace(/\s+$/, ''));
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((line) => line.trimEnd());
   while (lines.length > 0 && lines[0] === '') lines.shift();
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
   const menu = lines.join('\n');
