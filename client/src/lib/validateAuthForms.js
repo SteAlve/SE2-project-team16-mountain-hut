@@ -4,8 +4,8 @@
  * Each function returns { field: message } for the fields that fail, in the order of the form.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[\d ]*\d[\d ]*$/;
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const PHONE = /^\+?[\d ]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
 const INVALID_EMAIL = 'Enter a valid email, like name@example.com.';
@@ -32,7 +32,7 @@ export function validateSignUp({ firstName, lastName, email, phone, password, re
   if (isBlank(firstName)) errors.firstName = 'Enter your first name.';
   if (isBlank(lastName)) errors.lastName = 'Enter your last name.';
   if (!isEmail(email)) errors.email = INVALID_EMAIL;
-  if (!isBlank(phone) && !PHONE.test(phone.trim())) errors.phone = 'Enter a valid phone number.';
+  if (!isBlank(phone) && (!PHONE.test(phone.trim()) || !/\d/.test(phone))) errors.phone = 'Enter a valid phone number.';
   if (password.length < MIN_PASSWORD_LENGTH) errors.password = SHORT_PASSWORD;
   if (repeatPassword !== password) errors.repeatPassword = DIFFERENT_PASSWORDS;
   return errors;
