@@ -9,6 +9,8 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Alert } from '../../components/Alert/Alert.jsx';
 import { Button } from '../../components/Button/Button.jsx';
 import { HikeCard } from '../../components/HikeCard/HikeCard.jsx';
+import { FinishHikeDialog } from '../../components/FinishHikeDialog/FinishHikeDialog.jsx';
+import { HikeTabs } from '../../components/HikeTabs/HikeTabs.jsx';
 import { RegisterHikeDialog } from '../../components/RegisterHikeDialog/RegisterHikeDialog.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useMyHikes } from '../../hooks/useMyHikes.js';
@@ -19,7 +21,8 @@ import styles from './MyHikesPage.module.css';
 const GOOD_TO_KNOW = [
   'Register your hike before you set off, with the time you leave and the time you expect to be back.',
   'You can register more than one hike, but two hikes cannot overlap in time.',
-  'Every registered hike is confirmed by email.',
+  'Back from your hike? Press End hike. Not leaving? Cancel the hike, or end it if it has started.',
+  'A finished hike cannot be reopened.',
   'This helps the hut, but it does not replace rescue services.',
 ];
 
@@ -82,12 +85,22 @@ export function MyHikesPage() {
             </section>
           )}
 
+          {list.hikes?.length > 0 && <HikeTabs groups={list.groups} selected={list.tab} onSelect={list.setTab} />}
           {list.hikes?.length > 0 && (
-            <ul className={styles.list} aria-label="Your hikes">
-              {list.hikes.map((hike) => (
-                <HikeCard key={hike.id} hike={hike} open={hike.id === list.newHikeId} />
-              ))}
-            </ul>
+            list.groups[list.tab].length > 0 ? (
+              <ul className={styles.list} aria-label="Your hikes">
+                {list.groups[list.tab].map((hike) => (
+                  <HikeCard key={hike.id} hike={hike} open={hike.id === list.newHikeId}
+                    onFinish={(item) => list.openFinish(item, 'end')} onCancel={(item) => list.openFinish(item, 'cancel')} />
+                ))}
+              </ul>
+            ) : (
+              <section className={styles.empty}>
+                <h2 className={styles.emptyTitle}>
+                  {list.tab === 'inProgress' ? 'No hike in progress.' : list.tab === 'planned' ? 'No planned hikes.' : 'No finished hikes yet.'}
+                </h2>
+              </section>
+            )
           )}
         </div>
 
@@ -103,6 +116,8 @@ export function MyHikesPage() {
           </ul>
         </aside>
       </main>
+
+      {list.finishing && <FinishHikeDialog hike={list.finishing.hike} action={list.finishing.action} pending={list.finishPending} error={list.finishError} onCancel={list.closeFinish} onFinish={list.finish} />}
 
       {list.registering && <RegisterHike list={list} />}
     </div>

@@ -1,5 +1,5 @@
 /**
- * API: the hikes of a hiker, one function per endpoint (see docs/openapi.json, tag "Hikes", story MH-20).
+ * API: the hikes of a hiker, one function per endpoint (see docs/openapi.json, tag "Hikes", stories MH-20 and MH-22).
  * Needs a logged-in hiker: the session cookie is sent by the browser.
  */
 import { request } from './request.js';
@@ -23,3 +23,9 @@ export const registerHike = ({ start, destination, route, passagePoints, departu
 // [{ id, start, destination, route, passagePoints, departureAt, returnAt }]; `start` is null for the hut.
 // Rejects with ApiError 401 (not logged in) or 403 (not a hiker).
 export const listMyHikes = () => request('/hikes');
+
+// Finishes a hike. The server decides whether it is COMPLETED or CANCELLED from the current minute.
+export const finishHike = (hikeId) => request(`/hikes/${encodeURIComponent(hikeId)}/finish`, {
+  method: 'POST',
+  body: JSON.stringify({}),
+});
