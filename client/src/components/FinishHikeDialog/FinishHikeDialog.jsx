@@ -19,12 +19,13 @@ export function FinishHikeDialog({ hike, action, pending, error, onCancel, onFin
   return (
     <Modal
       open
+      centeredOnPhone
       titleId={`${id}-title`}
       title={already ? 'Hike already finished' : (missing ? 'Hike not found' : (isCancel ? 'Cancel this hike?' : 'End your hike?'))}
       subtitle={already ? `This hike is already ${finalStatus}${finalTime}.` : (missing ? 'This hike cannot be found. Reload the page.' : subtitle)}
       isPending={pending}
       onCancel={onCancel}
-      onSubmit={() => onFinish(isCancel ? 'cancel' : 'back')}
+      onSubmit={() => already || missing ? onCancel() : onFinish(isCancel ? 'cancel' : 'back')}
       actions={already || missing ? <Button size="small" onClick={onCancel}>Close</Button> : isCancel ? (
         <>
           <Button variant="outline" size="small" disabled={pending} onClick={onCancel}>Keep the hike</Button>
@@ -39,10 +40,10 @@ export function FinishHikeDialog({ hike, action, pending, error, onCancel, onFin
         {!isCancel && !already && !missing && (
           <div className={styles.options}>
             <button type="button" className={styles.option} disabled={pending} onClick={() => onFinish('back')}>
-              <strong>{pending ? 'Saving…' : 'I’m back safely'}</strong><span>I went and I am back.</span>
+              <strong>{pending === 'back' ? 'Saving…' : 'I’m back safely'}</strong><span>I went and I am back.</span>
             </button>
             <button type="button" className={styles.option} disabled={pending} onClick={() => onFinish('didnt-leave')}>
-              <strong>I didn’t leave</strong><span>I never set off.</span>
+              <strong>{pending === 'didnt-leave' ? 'Saving…' : 'I didn’t leave'}</strong><span>I never set off.</span>
             </button>
           </div>
         )}

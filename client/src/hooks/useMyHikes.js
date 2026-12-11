@@ -26,10 +26,10 @@ export function useMyHikes() {
   const [notice, setNotice] = useState(null);
   const [newHikeId, setNewHikeId] = useState(null);
   const [registering, setRegistering] = useState(false);
-  const [tab, setTab] = useState('planned');
+  const [tab, setTab] = useState(null);
   const [finishing, setFinishing] = useState(null);
   const [finishError, setFinishError] = useState(null);
-  const [finishPending, setFinishPending] = useState(false);
+  const [finishPending, setFinishPending] = useState(null);
   // The number of the last load asked for: an answer of an older one is ignored.
   const lastLoad = useRef(0);
 
@@ -42,7 +42,7 @@ export function useMyHikes() {
         if (mine !== lastLoad.current) return false;
         setHikes(list);
         const groups = hikeGroups(list);
-        setTab((current) => current === 'planned' && groups.inProgress.length > 0 ? 'inProgress' : current);
+        setTab((current) => current ?? (groups.inProgress.length ? 'inProgress' : 'planned'));
         setAlert(null);
         return true;
       },
@@ -67,17 +67,27 @@ export function useMyHikes() {
     setRegistering(false);
     setNotice(registeredNotice(hike, email));
     setNewHikeId(hike.id);
+    setTab(hike.status === 'IN_PROGRESS' ? 'inProgress' : 'planned');
     setHikes((current) => sortHikes([...(current ?? []), hike]));
     await reload();
   };
 
   const openFinish = (hike, action) => { setFinishError(null); setFinishing({ hike, action }); };
-  const closeFinish = () => { if (!finishPending) { setFinishing(null); setFinishError(null); } };
+  const closeFinish = () => {
+    if (finishPending) return;
+    setFinishing(null);
+    setFinishError(null);
+    if (finishError?.kind === 'already' || finishError?.kind === 'missing') {
+      if (finishError.kind === 'already') setTab('finished');
+      reload();
+    }
+  };
   const finish = async (choice = 'back') => {
     if (!finishing || finishPending) return;
-    setFinishPending(true); setFinishError(null);
+    setFinishPending(choice); setFinishError(null);
     try {
       const saved = await finishHike(finishing.hike.id);
+      setHikes((current) => current.map((hike) => hike.id === saved.id ? saved : hike));
       setFinishing(null); setTab('finished'); setNotice(saved.status === 'CANCELLED'
         ? `Your hike to ${saved.destination} is cancelled.`
         : (finishing.action === 'cancel'
@@ -88,7 +98,7 @@ export function useMyHikes() {
       const failure = finishFailure(error, finishing.action);
       if (failure.kind === 'loggedOut') setLoggedOut(true);
       else setFinishError(failure);
-    } finally { setFinishPending(false); }
+    } finally { setFinishPending(null); }
   };
 
   return {

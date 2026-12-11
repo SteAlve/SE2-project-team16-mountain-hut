@@ -312,7 +312,26 @@ for (const [offset, start, destination, route, passagePoints, from, to] of [
   hikes.push({ id: nextHikeId++, userId: HIKER.id, start, destination, route, passagePoints, departureAt: `${day}T${from}`, returnAt: `${day}T${to}` });
 }
 
-const toHike = ({ userId, ...hike }) => hike; // eslint-disable-line no-unused-vars
+const toHike = ({ userId, finishedAt = null, ...hike }) => ({ // eslint-disable-line no-unused-vars
+  ...hike,
+  finishedAt,
+  status: finishedAt
+    ? (finishedAt < hike.departureAt ? 'CANCELLED' : 'COMPLETED')
+    : (toMoment(new Date()) < hike.departureAt ? 'PLANNED' : 'IN_PROGRESS'),
+});
+
+function finishMyHike(id) {
+  if (!user) return fail(401, 'UnauthorizedError', 'Authentication required');
+  if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can finish a hike');
+  const hike = hikes.find((item) => item.userId === user.id && item.id === id);
+  if (!hike) return fail(404, 'NotFoundError', 'Hike not found');
+  if (hike.finishedAt) return json(409, {
+    error: 'ConflictError', code: 'HIKE_ALREADY_FINISHED',
+    message: 'Hike already finished', details: { hike: toHike(hike) },
+  });
+  hike.finishedAt = toMoment(new Date());
+  return json(200, toHike(hike));
+}
 
 const needText = (value, name, max) => {
   if (typeof value !== 'string' || value.trim() === '') return `${name} is required`;
@@ -339,7 +358,10 @@ function registerMyHike(body) {
   if (wrong) return fail(400, 'ValidationError', wrong);
   if (departureAt < toMoment(new Date())) return fail(400, 'ValidationError', 'The departure cannot be in the past', 'DEPARTURE_IN_PAST');
 
-  const other = hikes.find((h) => h.userId === user.id && departureAt < h.returnAt && h.departureAt < returnAt);
+  const other = hikes.find((h) => {
+    const end = h.finishedAt && h.finishedAt < h.returnAt ? h.finishedAt : h.returnAt;
+    return h.userId === user.id && h.departureAt < end && departureAt < end && h.departureAt < returnAt;
+  });
   if (other) {
     const range = `from ${other.departureAt} to ${other.returnAt}`;
     return json(409, {
@@ -460,6 +482,8 @@ function route(method, url, body) {
   if (method === 'PATCH' && change) return changeMyBooking(Number(change[1]), body);
   if (method === 'DELETE' && change) return cancelMyBooking(Number(change[1]));
 
+  const finishRoute = /^\/hikes\/(\d+)\/finish$/.exec(path);
+  if (method === 'POST' && finishRoute) return finishMyHike(Number(finishRoute[1]));
   if (path === '/hikes') {
     if (method === 'POST') return registerMyHike(body);
     if (method === 'GET') {
