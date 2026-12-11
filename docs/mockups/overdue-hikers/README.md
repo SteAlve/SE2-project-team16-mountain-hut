@@ -150,6 +150,8 @@ These are for the product owner. Until they are answered, the mockup follows the
 - **Who sees *Hiker returned*.** Same people as the alerts (employees and the warden)? Does it stay for the others when one of them closes it?
 - **Content of the email.** What must it contain? For example, is the hiker's phone number needed?
 
-The start of every hike is the hut (PO answer #64). The [MH-20](../register-a-hike/README.md) and [MH-21](../active-hikes/README.md) mockups still say that the hiker can change the start: they need the same correction.
+## MH-24 integration
+
+Reuse the [MH-21 planned route](../active-hikes/README.md) on overdue cards, with *Hike destination* followed by the hut as *Return point*. Apply the route row changes in [email mockups 7–9](../emails/README.md) when integrating MH-24.
 
 The names, hikes, days and times of the screens are examples. Sample data is invented for the mockup.

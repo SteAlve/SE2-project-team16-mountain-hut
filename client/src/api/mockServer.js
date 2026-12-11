@@ -304,12 +304,12 @@ const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const HIKE_FIELDS = ['start', 'destination', 'route', 'passagePoints', 'departureAt', 'returnAt'];
 
 const hutDayAfter = (offset) => nextDays(offset + 1)[offset];
-for (const [offset, start, destination, route, passagePoints, from, to] of [
-  [14, null, 'Lago Chiaretto', 'Via the Chiaretto lake', ['Viso Mozzo'], '08:00', '16:30'],
-  [24, 'Pian del Re', 'Cima Rossa', 'Normal route, same way back', ['Bivacco Nord'], '06:30', '15:00'],
+for (const [offset, destination, route, passagePoints, from, to] of [
+  [14, 'Lago Chiaretto', 'Via the Chiaretto lake', ['Viso Mozzo'], '08:00', '16:30'],
+  [24, 'Cima Rossa', 'Normal route, same way back', ['Bivacco Nord'], '06:30', '15:00'],
 ]) {
   const day = hutDayAfter(offset);
-  hikes.push({ id: nextHikeId++, userId: HIKER.id, start, destination, route, passagePoints, departureAt: `${day}T${from}`, returnAt: `${day}T${to}` });
+  hikes.push({ id: nextHikeId++, userId: HIKER.id, start: null, destination, route, passagePoints, departureAt: `${day}T${from}`, returnAt: `${day}T${to}` });
 }
 
 const toHike = ({ userId, ...hike }) => hike; // eslint-disable-line no-unused-vars
@@ -325,9 +325,9 @@ function registerMyHike(body) {
   if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can register a hike');
   const unknown = Object.keys(body ?? {}).find((key) => !HIKE_FIELDS.includes(key));
   if (unknown) return fail(400, 'ValidationError', `Unknown field: ${unknown}`);
-  const { start, destination, route, passagePoints = [], departureAt, returnAt } = body ?? {};
+  const { start = null, destination, route, passagePoints = [], departureAt, returnAt } = body ?? {};
+  if (start !== null) return fail(400, 'ValidationError', 'start must be null (the hut)');
   const wrong =
-    (start === undefined || start === null ? null : needText(start, 'start', 100)) ??
     needText(destination, 'destination', 100) ??
     needText(route, 'route', 500) ??
     (!Array.isArray(passagePoints) || passagePoints.length > 100 || passagePoints.some((p) => needText(p, 'passagePoints', 100))
@@ -352,7 +352,7 @@ function registerMyHike(body) {
   const hike = {
     id: nextHikeId++,
     userId: user.id,
-    start: typeof start === 'string' ? start.trim() : null, // null: the hut
+    start,
     destination: destination.trim(),
     route: route.trim(),
     passagePoints: passagePoints.map((p) => p.trim()),

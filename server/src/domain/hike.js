@@ -1,7 +1,7 @@
 /**
  * The hikes that a hiker registers (MH-20) and finishes (MH-22). A hike has a start, a destination, a
- * route (a text), the passage points in order and a departure and an expected return. The start is
- * optional: null means the hut, where a hike usually starts. A hike finished by its hiker has the moment
+ * route (a text), the passage points in order and a departure and an expected return. New hikes start
+ * at the hut (null) and return there implicitly. A hike finished by its hiker has the moment
  * it was finished.
  *
  * Pure functions. The times of the database are instants, while the API speaks in the local time of

@@ -1,4 +1,4 @@
-/* The planned route: the start, the passage points and the destination one under the other, joined by a line. */
+/* The route connects the start, passage points, hike destination and return point. */
 .planned {
   display: flex;
   flex-direction: column;

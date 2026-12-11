@@ -17,6 +17,7 @@ import { HUT_LABEL } from '../../lib/hikes.js';
 import styles from './MyHikesPage.module.css';
 
 const GOOD_TO_KNOW = [
+  'All hikes must start and end at the hut.',
   'Register your hike before you set off, with the time you leave and the time you expect to be back.',
   'You can register more than one hike, but two hikes cannot overlap in time.',
   'Every registered hike is confirmed by email.',

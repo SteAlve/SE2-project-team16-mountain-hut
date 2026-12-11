@@ -8,7 +8,9 @@ hikes** page displays information saved through MH-20.
 PO reply #49 establishes the destination, route description and optional
 intermediate points. Reply #51 confirms planned departure and expected return
 dates and times, with return later than departure. Reply #53 establishes
-that the hike starts at its planned departure time. The merged team mockup
+that the hike starts at its planned departure time. PO clarification
+[#64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64) fixes both
+route endpoints to the hut for new hikes. The merged team mockup
 defines how the staff list filters and sorts hikes, keeps later-than-expected
 returns on the list, counts hikers, refreshes and gives the warden access.
 
@@ -61,9 +63,9 @@ and accessible controls from the integrated application when writing tests.
 
 ### Planned route and read-only behaviour
 
-1. **Starting point** and **Destination** remain visible in each card,
-   including when intermediate points are collapsed. Show the saved custom
-   start or the hut for the default start.
+1. Each card shows the hut as **Starting point** and **Return point** and
+   the saved value as **Hike destination**. All three rows remain visible
+   with intermediate points collapsed.
 2. **Show N passage points** expands that card's intermediate points in
    saved order. **Hide N passage points** collapses them. Use the singular
    label for one point. A card with no intermediate points has no toggle.
@@ -115,7 +117,7 @@ Run desktop and representative phone variants independently.
 
 1. An employee is signed in. At hut-local reference time day D at 10:00,
    three different hikers each have one started, unfinished hike. Use
-   distinct names, destinations, routes and starting points.
+   distinct names, destinations and routes, with the hut as both endpoints.
 2. Give the hikes expected returns at D 12:00, D 15:00 and D+1 08:00.
    For those same hikes, respectively use departures D 09:00, D 08:00
    and D−1 16:00. Create the records in an order different from expected
@@ -131,7 +133,7 @@ Run desktop and representative phone variants independently.
 **Then**
 
 1. All three eligible hikes appear, one per owner. Each card shows the
-   correct hiker, destination, route, start and both dates and times in the
+   correct hiker, hike destination, route, hut endpoints and both dates and times in the
    hut time zone.
 2. The cards follow D 12:00, D 15:00 and D+1 08:00 in that order, including
    after reload. The count is three on desktop. On a phone, check that
@@ -271,9 +273,8 @@ Run a representative phone variant with the same long-route checks.
 **Given**
 
 1. An employee is signed in. Active fixtures have zero, one and several
-   intermediate points. The longer route has a custom start and uniquely
-   identifiable points in a known saved order. The other routes use the
-   default hut start.
+   intermediate points. The longer route has uniquely identifiable points
+   in a known saved order. All routes start and end at the hut.
 
 **When**
 
@@ -285,9 +286,9 @@ Run a representative phone variant with the same long-route checks.
 
 **Then**
 
-1. Each route starts and ends with its saved **Starting point** and
-   **Destination**. These endpoints remain visible as route entries in
-   both states. The custom start is shown correctly.
+1. Each route shows the hut as **Starting point** and **Return point**.
+   **Hike destination** is immediately before the return. All three rows
+   stay visible with the passage points open or closed.
 2. The intermediate list starts collapsed. **Show N passage points**
    reports the correct count and reveals the full saved sequence.
    **Hide N passage points** collapses it. The one-point control uses

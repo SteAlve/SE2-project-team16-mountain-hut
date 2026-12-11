@@ -164,7 +164,7 @@ async function user(f, role = 'HIKER') {
 function hike(f, overrides = {}) {
   const marker = `${f.token}-${++f.sequence}`;
   const data = {
-    start: HUT_LABEL, destination: `Summit ${marker}`, route: `Route ${marker}`, passagePoints: [],
+    destination: `Summit ${marker}`, route: `Route ${marker}`, passagePoints: [],
     ...interval(f.day), ...overrides,
   };
   if (data.destination.includes(f.token)) f.uniqueSubjects.push(data.destination);
@@ -172,13 +172,12 @@ function hike(f, overrides = {}) {
 }
 function payload(h) {
   return {
-    ...(h.start.trim() === HUT_LABEL ? {} : { start: h.start.trim() }),
     destination: h.destination.trim(), route: h.route.trim(),
     passagePoints: h.passagePoints.map((p) => p.trim()).filter(Boolean),
     departureAt: h.departureAt, returnAt: h.returnAt,
   };
 }
-const dto = (h) => ({ ...payload(h), start: payload(h).start ?? null });
+const dto = (h) => ({ ...payload(h), start: null });
 // A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
 // finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
 // compare the hike as before.
@@ -190,7 +189,6 @@ const withoutState = (value) => {
   };
   return Array.isArray(value) ? value.map(one) : one(value);
 };
-const startText = (h) => h.start === null ? HUT : h.start;
 
 async function stored(owner) {
   return sql('SELECT * FROM hike WHERE hiker_id = $1 ORDER BY departure_at, id', [owner.id]);
@@ -299,17 +297,19 @@ async function assertPoints(d, expected) {
   for (const [i, value] of expected.entries()) await expect(point(d, i)).toHaveValue(value);
 }
 async function fill(page, d, h, missing = '') {
-  await expect(field(d, 'Start')).toHaveValue(HUT_LABEL);
-  if (h.start !== HUT_LABEL) await field(d, 'Start').fill(h.start);
-  await field(d, 'Destination').fill(h.destination);
+  await field(d, 'Hike destination').fill(h.destination);
   await field(d, 'Route').fill(h.route);
   await setDates(page, d, h, missing);
   for (const p of h.passagePoints) await addPoint(d, p);
 }
 async function assertDraft(d, h, missing = '') {
   await expect(d).toBeVisible();
-  await expect(field(d, 'Start')).toHaveValue(h.start);
-  await expect(field(d, 'Destination')).toHaveValue(h.destination);
+  const route = d.getByRole('region', { name: 'Your route' });
+  await expect(route.getByText('Starting point', { exact: true }).locator('..')).toHaveText(`Starting point${HUT_LABEL}`);
+  await expect(route.getByText('Return to', { exact: true }).locator('..')).toHaveText(`Return to${HUT}`);
+  await expect(route.getByRole('textbox')).toHaveCount(h.passagePoints.length + 1);
+  await expect(field(d, 'Hike destination')).toHaveValue(h.destination);
+  await expect(field(d, 'Hike destination')).toHaveAttribute('required', '');
   await expect(field(d, 'Route')).toHaveValue(h.route);
   await assertPoints(d, h.passagePoints);
   for (const [label, moment, prefix] of [['Departure', h.departureAt, 'departure'], ['Expected return', h.returnAt, 'return']]) {
@@ -317,7 +317,7 @@ async function assertDraft(d, h, missing = '') {
     await expect(time(d, label)).toHaveText(missing === `${prefix}Time` || !moment ? '–:–' : moment.slice(11));
   }
 }
-const emptyDraft = { start: HUT_LABEL, destination: '', route: '', passagePoints: [], departureAt: '', returnAt: '' };
+const emptyDraft = { destination: '', route: '', passagePoints: [], departureAt: '', returnAt: '' };
 async function assertEmptyDraft(d) {
   await assertDraft(d, emptyDraft);
   await expect(d.getByRole('radio', { checked: true })).toHaveCount(0);
@@ -342,11 +342,13 @@ async function assertCard(page, h, { expanded } = {}) {
   const route = item.getByRole('list', { name: 'Planned route', exact: true });
   // Use direct children: getByRole(listitem) also finds the nested passage list.
   const rows = route.locator(':scope > li');
-  await expect(rows).toHaveCount(h.passagePoints.length ? 3 : 2);
-  await expect(rows.first().getByText(startText(h), { exact: true })).toBeVisible();
+  await expect(rows).toHaveCount(h.passagePoints.length ? 4 : 3);
+  await expect(rows.first().getByText(HUT, { exact: true })).toBeVisible();
   await expect(rows.first().getByText('Starting point', { exact: true })).toBeVisible();
-  await expect(rows.last().getByText(h.destination, { exact: true })).toBeVisible();
-  await expect(rows.last().getByText('Destination', { exact: true })).toBeVisible();
+  await expect(rows.nth(-2).getByText(h.destination, { exact: true })).toBeVisible();
+  await expect(rows.nth(-2).getByText('Hike destination', { exact: true })).toBeVisible();
+  await expect(rows.last().getByText(HUT, { exact: true })).toBeVisible();
+  await expect(rows.last().getByText('Return point', { exact: true })).toBeVisible();
   if (!h.passagePoints.length) {
     await expect(item.getByRole('button', { name: /passage points?/ })).toHaveCount(0);
   } else {
@@ -385,7 +387,7 @@ async function confirmMail(f, owner, h) {
   expect(message.Subject).toBe(subject(h.destination));
   expect(message.To.map(({ Address }) => Address)).toEqual([owner.email]);
   const lines = message.Text.split(/\r?\n/);
-  for (const line of [`Start: ${startText(h)}`, `Destination: ${h.destination}`, `Route: ${h.route}`,
+  for (const line of [`Starting point: ${HUT}`, `Hike destination: ${h.destination}`, `Return to: ${HUT}`, `Route: ${h.route}`,
     `Departure: ${mailMoment(h.departureAt)}`, `Expected return: ${mailMoment(h.returnAt)}`]) expect(lines).toContain(line);
   if (h.passagePoints.length) {
     const heading = lines.indexOf('Passage points, in order:');
@@ -478,7 +480,7 @@ function layoutTest(name, mobile, body) {
 
 // Keep all input and expected values independent of production UI helper functions.
 const custom = (f) => ({
-  start: `Trailhead ${f.token}`, passagePoints: [`North ${f.token}`, `South ${f.token}`],
+  passagePoints: [`North ${f.token}`, `South ${f.token}`],
 });
 async function register(page, f, t, h) {
   const d = await open(page);
@@ -507,12 +509,14 @@ async function assertSelectionOnly(page, f, t, d, template, expected) {
 // S1 — Manual registration with no meal booking or intermediate points.
 test('S1: register a manual hike from the hut', async ({ page, scenario: f }) => {
   const t = await session(page, f);
+  await expect(page.getByRole('complementary', { name: 'Good to know' }).getByRole('listitem').first())
+    .toHaveText('All hikes must start and end at the hut.');
   await assertNoMealBooking(t.owner);
   const h = hike(f);
   const d = await open(page);
   await assertEmptyDraft(d);
   // A nested native dialog must consume Escape without discarding the registration.
-  await field(d, 'Destination').fill(h.destination);
+  await field(d, 'Hike destination').fill(h.destination);
   await time(d, 'Departure').click();
   const picker = page.getByRole('dialog', { name: 'Choose departure time', exact: true });
   await expect(picker).toBeVisible();
@@ -531,13 +535,33 @@ test('S1: register a manual hike from the hut', async ({ page, scenario: f }) =>
 
 // S2 — Independent same-day and overnight variants; exercise the phone sheet as well.
 for (const overnight of [false, true]) {
-  layoutTest(`S2: custom start with ${overnight ? 'next-day return on phone' : 'same-day return on desktop'}`, overnight, async ({ page, scenario: f }) => {
+  layoutTest(`S2: hut round trip with ${overnight ? 'next-day return on phone' : 'same-day return on desktop'}`, overnight, async ({ page, scenario: f }) => {
     const t = await session(page, f);
-    const h = hike(f, { ...custom(f), ...interval(f.day, '09:00', '13:00', overnight ? addDays(f.day, 1) : f.day) });
-    const saved = await register(page, f, t, h);
+    const { passagePoints } = custom(f);
+    if (overnight) passagePoints.push('Ridge', 'Saddle', 'Lake', 'Bivouac', 'Pass', 'Meadow');
+    const h = hike(f, { passagePoints, ...interval(f.day, '09:00', '13:00', overnight ? addDays(f.day, 1) : f.day) });
+    const d = await open(page);
+    await assertEmptyDraft(d);
+    await fill(page, d, h);
+    await assertDraft(d, h);
+    const returnRow = d.getByText('Return to', { exact: true });
+    await returnRow.scrollIntoViewIfNeeded();
+    await expect(returnRow).toBeInViewport();
+    const saved = await submit(page, f, t, h);
     await persist(page, t, [saved]);
   });
 }
+
+test('S2: direct registration cannot override the hut starting point', async ({ page, scenario: f }) => {
+  const t = await session(page, f);
+  const h = hike(f, custom(f));
+  const before = await snapshot(f, t);
+  const response = await page.request.post(PATH, { data: { ...payload(h), start: 'Pian del Re' } });
+
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toMatchObject({ message: 'start must be null (the hut)' });
+  await unchanged(f, t, before, h.destination);
+});
 
 // S3 — Template selection is local only; it must not choose dates or persist anything.
 test('S3: select and register a predefined hike', async ({ page, scenario: f }) => {
@@ -555,15 +579,14 @@ test('S3: select and register a predefined hike', async ({ page, scenario: f }) 
 
 // S4 — Editing and switching must not mutate the predefined templates.
 for (const switching of [false, true]) {
-  layoutTest(`S4: ${switching ? 'switch predefined hikes and preserve start and times on phone' : 'customize predefined hike'}`, switching, async ({ page, scenario: f }) => {
+  layoutTest(`S4: ${switching ? 'switch predefined hikes and preserve the hut and times on phone' : 'customize predefined hike'}`, switching, async ({ page, scenario: f }) => {
     const t = await session(page, f);
     const d = await open(page);
     await assertEmptyDraft(d);
     await assertSelectionOnly(page, f, t, d, FIRST, { ...emptyDraft, ...FIRST });
-    const edited = hike(f, { start: `Custom ${f.token}`, passagePoints: [`Edited ${f.token}`, FIRST.passagePoints[1]] });
-    await field(d, 'Start').fill(edited.start);
+    const edited = hike(f, { passagePoints: [`Edited ${f.token}`, FIRST.passagePoints[1]] });
     await setDates(page, d, edited);
-    await field(d, 'Destination').fill(edited.destination);
+    await field(d, 'Hike destination').fill(edited.destination);
     await field(d, 'Route').fill(edited.route);
     await point(d, 0).fill(edited.passagePoints[0]);
     await assertDraft(d, edited);
@@ -588,7 +611,7 @@ for (const pointer of [true, false]) {
   test(`S5: edit, remove, trim and reorder passage points by ${pointer ? 'pointer drag' : 'keyboard'}`, async ({ page, scenario: f }) => {
     const t = await session(page, f);
     const names = pointer ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : ['A', 'B', 'C', 'D'];
-    const initial = hike(f, { start: `Start ${f.token}`, passagePoints: names });
+    const initial = hike(f, { passagePoints: names });
     const d = await open(page);
     await fill(page, d, initial);
     await assertDraft(d, initial);
@@ -597,6 +620,7 @@ for (const pointer of [true, false]) {
       await lower.scrollIntoViewIfNeeded();
       await expect(lower).toBeInViewport();
       expect(await points(d).evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollTop > 0)).toBe(true);
+      await expect(d.getByText('Return to', { exact: true })).toBeInViewport();
     }
     await point(d, 1).fill('  B revised  ');
     await button(points(d).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Remove C', exact: true }) }), 'Remove C').click();
@@ -639,8 +663,7 @@ for (const pointer of [true, false]) {
 
 // S6 — One missing value per fresh fixture; the time picker has no clear action, so omit it initially.
 const requiredCases = [
-  ['start', 'Enter a starting point.', 'Start'],
-  ['destination', 'Enter a destination.', 'Destination'],
+  ['destination', 'Enter a hike destination.', 'Hike destination'],
   ['route', 'Describe your route.', 'Route'],
   ['departureDay', 'Choose the departure day and time.', 'Departure'],
   ['departureTime', 'Choose the departure day and time.', 'Departure'],
@@ -650,11 +673,10 @@ const requiredCases = [
 for (const [missing, error, label] of requiredCases) {
   test(`S6: missing ${missing} is rejected and corrected`, async ({ page, scenario: f }) => {
     const t = await session(page, f);
-    const valid = hike(f, { ...(missing === 'start' ? { passagePoints: custom(f).passagePoints } : custom(f)) });
+    const valid = hike(f, custom(f));
     const d = await open(page);
-    const text = ['start', 'destination', 'route'].includes(missing);
+    const text = ['destination', 'route'].includes(missing);
     const invalid = text ? { ...valid, [missing]: missing === 'route' ? '   ' : '' } : valid;
-    // Clear the default start explicitly in the missing-start variant.
     await fill(page, d, invalid, missing);
     const control = text ? field(d, label) : day(d, label);
     await clientRefusal(page, f, t, invalid, error, control, missing);
@@ -785,9 +807,8 @@ for (const predefined of [false, true]) {
     const draft = hike(f, { ...custom(f), ...interval(addDays(f.day, 1)) });
     if (predefined) {
       await selectTemplate(d, FIRST);
-      await field(d, 'Destination').fill(draft.destination);
+      await field(d, 'Hike destination').fill(draft.destination);
       await field(d, 'Route').fill(draft.route);
-      await field(d, 'Start').fill(draft.start);
       await setDates(page, d, draft);
       await assertDraft(d, { ...draft, passagePoints: FIRST.passagePoints });
     } else {
@@ -820,10 +841,10 @@ test('S12: text length limits preserve the exact boundary values', async ({ page
     const prefix = `${label} ${f.token} `;
     return prefix + 'a'.repeat(length - prefix.length - 1) + 'Z';
   };
-  const h = hike(f, { start: boundary('Start', 100), destination: boundary('Destination', 100), route: boundary('Route', 500), passagePoints: [boundary('Point', 100)] });
+  const h = hike(f, { destination: boundary('Destination', 100), route: boundary('Route', 500), passagePoints: [boundary('Point', 100)] });
   await setDates(page, d, h);
   await addPoint(d, '');
-  for (const [control, value] of [[field(d, 'Start'), h.start], [field(d, 'Destination'), h.destination], [field(d, 'Route'), h.route], [point(d, 0), h.passagePoints[0]]]) {
+  for (const [control, value] of [[field(d, 'Hike destination'), h.destination], [field(d, 'Route'), h.route], [point(d, 0), h.passagePoints[0]]]) {
     // fill uses browser input; then an actual keyboard attempt to add the next character.
     await control.fill(value);
     await control.focus();
@@ -891,9 +912,11 @@ async function exerciseToggle(page, h) {
   const show = button(item, toggleName(h.passagePoints.length, false));
   const hide = button(item, toggleName(h.passagePoints.length, true));
   const route = item.getByRole('list', { name: 'Planned route', exact: true });
+  const rows = route.locator(':scope > li');
   const endpoints = async () => {
-    await expect(route.locator(':scope > li').first().getByText(startText(h), { exact: true })).toBeVisible();
-    await expect(route.locator(':scope > li').last().getByText(h.destination, { exact: true })).toBeVisible();
+    await expect(rows.first().getByText(HUT, { exact: true })).toBeVisible();
+    await expect(rows.nth(-2).getByText(h.destination, { exact: true })).toBeVisible();
+    await expect(rows.last().getByText(HUT, { exact: true })).toBeVisible();
   };
   await expect(show).toHaveAttribute('aria-expanded', 'false');
   await expect(passageList).toBeHidden();
@@ -929,7 +952,7 @@ test('S14: expand and collapse saved routes and auto-expand a new hike', async (
 
 // S15 — Real Mailpit message, exactly one, correct recipient and full ordered details.
 for (const withPoints of [true, false]) {
-  test(`S15: confirmation email ${withPoints ? 'with custom start and ordered points' : 'from hut without points'}`, async ({ page, scenario: f }) => {
+  test(`S15: confirmation email for a hut round trip ${withPoints ? 'with ordered points' : 'without points'}`, async ({ page, scenario: f }) => {
     const t = await session(page, f);
     const h = hike(f, withPoints ? custom(f) : {});
     expect(await addressedMail(f.api, t.owner.email)).toEqual([]);
@@ -947,15 +970,15 @@ test('S16: two hikers register the same interval without leaking data', async ({
     const otherPage = await otherContext.newPage();
     const a = await session(page, f);
     const b = await session(otherPage, f);
-    const dataA = hike(f, { start: `Start A ${f.token}`, passagePoints: [`Point A1 ${f.token}`, `Point A2 ${f.token}`] });
-    const dataB = hike(f, { start: `Start B ${f.token}`, passagePoints: [`Point B1 ${f.token}`, `Point B2 ${f.token}`] });
+    const dataA = hike(f, { passagePoints: [`Point A1 ${f.token}`, `Point A2 ${f.token}`] });
+    const dataB = hike(f, { passagePoints: [`Point B1 ${f.token}`, `Point B2 ${f.token}`] });
     const savedA = await register(page, f, a, dataA);
     const savedB = await register(otherPage, f, b, dataB);
     for (const reload of [false, true]) {
       for (const [tab, own, foreign] of [[page, savedA, savedB], [otherPage, savedB, savedA]]) {
         await assertList(tab, [own], reload);
         expect(await liveList(tab)).toEqual([own]);
-        for (const text of [foreign.destination, foreign.route, foreign.start, ...foreign.passagePoints]) {
+        for (const text of [foreign.destination, foreign.route, ...foreign.passagePoints]) {
           await expect(tab.getByText(text, { exact: true })).toHaveCount(0);
         }
       }
@@ -1004,7 +1027,7 @@ for (const role of ['HIKER', 'EMPLOYEE', 'WARDEN', 'VISITOR']) {
     else await expect(page.getByText('Log in to see your hikes.', { exact: true })).toBeVisible();
     await expect(hikesLink).toHaveCount(0);
     await expect(button(page, 'Register a hike')).toHaveCount(0);
-    const forbiddenText = [privateHike.destination, privateHike.route, privateHike.start, ...privateHike.passagePoints];
+    const forbiddenText = [privateHike.destination, privateHike.route, ...privateHike.passagePoints];
     for (const text of forbiddenText) await expect(page.getByText(text, { exact: true })).toHaveCount(0);
     const status = staff ? 403 : 401;
     const getResponse = await page.request.get(PATH);

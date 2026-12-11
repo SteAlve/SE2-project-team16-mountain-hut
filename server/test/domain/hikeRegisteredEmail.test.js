@@ -5,7 +5,6 @@ const details = {
   email: 'mara@example.com',
   firstName: 'Mara',
   lastName: 'Rossi',
-  start: 'Pian del Re',
   destination: 'Passo Alpe Lunga',
   route: 'Via the Chiaretto lake',
   passagePoints: ['Viso Mozzo', 'Lago Chiaretto'],
@@ -23,7 +22,8 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
     expect(email.text).toBe([
       'Hello Mara Rossi,', '',
       'Your hike is registered. These are the details:', '',
-      'Name: Mara Rossi', 'Start: Pian del Re', 'Destination: Passo Alpe Lunga',
+      'Name: Mara Rossi', 'Starting point: Rifugio Alpe Lunga', 'Hike destination: Passo Alpe Lunga',
+      'Return to: Rifugio Alpe Lunga',
       'Route: Via the Chiaretto lake', 'Departure: 18 July 2090, 07:30',
       'Expected return: 19 July 2090, 17:00', 'Registered on: 17 July 2090, 12:01', '',
       'Passage points, in order:', '- Viso Mozzo', '- Lago Chiaretto', '',
@@ -36,7 +36,8 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
 
     expect(html).toMatch(/<h1\b[^>]*>Your hike is registered<\/h1>/);
     for (const [label, value] of [
-      ['Name', 'Mara Rossi'], ['Start', 'Pian del Re'], ['Destination', 'Passo Alpe Lunga'],
+      ['Name', 'Mara Rossi'], ['Starting point', 'Rifugio Alpe Lunga'], ['Hike destination', 'Passo Alpe Lunga'],
+      ['Return to', 'Rifugio Alpe Lunga'],
       ['Route', 'Via the Chiaretto lake'], ['Departure', '18 July 2090, 07:30'],
       ['Expected return', '19 July 2090, 17:00'], ['Registered on', '17 July 2090, 12:01'],
       ['In order', 'Viso Mozzo<br>Lago Chiaretto'],
@@ -44,13 +45,6 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
       expect(html).toMatch(new RegExp(`>${label}</td>\\s*<td\\b[^>]*>${value}</td>`));
     }
     expect(html).toContain('Have a good hike!');
-  });
-
-  it('names the hut when the hike has no start', () => {
-    const { text, html } = hikeRegisteredEmail({ ...details, start: null });
-
-    expect(text).toContain('Start: Rifugio Alpe Lunga\n');
-    expect(html).toContain('>Rifugio Alpe Lunga</td>');
   });
 
   it('leaves the passage points out when there are none', () => {
@@ -72,14 +66,13 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
       ...details,
       firstName: typed('first'),
       lastName: typed('last'),
-      start: typed('start'),
       destination: typed('destination'),
       route: typed('route'),
       passagePoints: [typed('point')],
     });
 
     expect(html).not.toContain('<b>');
-    for (const name of ['first', 'last', 'start', 'destination', 'route', 'point']) {
+    for (const name of ['first', 'last', 'destination', 'route', 'point']) {
       expect(html).toContain(`&lt;b&gt;${name}&lt;/b&gt;`);
       expect(text).toContain(`<b>${name}</b>`);
     }
