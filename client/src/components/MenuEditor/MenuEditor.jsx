@@ -158,7 +158,7 @@ export function MenuEditor({ initialValue = '', error, onChange }) {
     const cursor = cursorRect(selection, ref.current);
     if (!cursor) return;
     const box = area.getBoundingClientRect();
-    const margin = parseFloat(getComputedStyle(ref.current).paddingBottom) || 0;
+    const margin = Number.parseFloat(getComputedStyle(ref.current).paddingBottom) || 0;
     if (cursor.bottom > box.bottom - margin) area.scrollTop += cursor.bottom - box.bottom + margin;
     else if (cursor.top < box.top + margin) area.scrollTop -= box.top + margin - cursor.top;
   };
