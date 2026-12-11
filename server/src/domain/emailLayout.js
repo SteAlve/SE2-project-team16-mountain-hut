@@ -43,6 +43,9 @@ export const escapeHtml = (value) => String(value)
 
 const bar = (color) => `<td width="28" height="6" style="background:${color};font-size:0;line-height:0;">&nbsp;</td>`;
 
+// A text typed by a person, safe in the HTML, with its line breaks.
+export const linesHtml = (text) => escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
+
 // A line of a list of details: a label and its value.
 export const detailRow = (label, valueHtml) => `
   <tr>
