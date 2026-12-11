@@ -26,7 +26,7 @@ Everything shown comes from the story or from the product owner's answers. Nothi
 | Team decision (not yet confirmed by the product owner) | **Active** means: from the planned departure time until the hiker declares the hike finished. A hike that has not started is not listed. A hike past its expected return time stays listed until it is finished. |
 | Team decision (not yet confirmed by the product owner) | The hikes are listed by expected return time, the soonest first. |
 | Team decision (not yet confirmed by the product owner) | Each hike shows the hiker's name, the expected return (time and day), the destination, the route, the departure and the planned route (starting point, passage points, hike destination, return point), with the passage points hidden behind a line *Show N passage points*, as on the hiker's page. A hike without passage points shows none. |
-| Product owner, [#64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64) | All new hikes start and end at the hut. The shared planned route shows both locations. Legacy cards show their recorded starting point. |
+| Product owner, [#64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64) | All new hikes start and end at the hut. The shared planned route shows both locations for hut-based hikes. A legacy card shows its recorded starting point and omits the return location, which was never recorded. |
 | Team decision (not yet confirmed by the product owner) | The warden is an extension of the employee (as on [Slots & tables](../slots/README.md)): the same page, with the same navbar link. The first part only for the warden is MH-25. The page is reached from a new navbar link, *Active hikes*, after *Reservations*. |
 | Team decision (not yet confirmed by the product owner) | The list **refreshes by itself every 5 minutes** and has a **Refresh** button that updates it at once. A line says when it was last updated. A failed refresh keeps the list as it was. |
 | Team decision | The page is read only. Marking a hike as completed by the staff (MH-30), the alerts for late hikers (MH-24, MH-26) and the emergency details (MH-25) are other stories. |
@@ -80,7 +80,7 @@ The list with many passage points and the error are the same as on a computer.
 | Hiker | The name of the hiker who registered the hike. |
 | Destination, route | The destination in bold, the route description after it (under it on a phone). |
 | Departure | Day and time (*Sat 17 Jul · 07:30*). |
-| Planned route | The hut (*Rifugio Alpe Lunga*) as *Starting point*, *Show N passage points* when there are points, the *Hike destination* and *Rifugio Alpe Lunga* as *Return point*. Opened, the line says *Hide N passage points* and the points are listed in order, one under the other, each with its icon. A hike without passage points has no such line. |
+| Planned route | *Starting point*, *Show N passage points* when there are points, and *Hike destination*. Hut-based hikes show *Rifugio Alpe Lunga* as both *Starting point* and *Return point*. Legacy hikes show the recorded start and end the list at *Hike destination*. Opened, the line says *Hide N passage points* and the points are listed in order, one under the other, each with its icon. A hike without passage points has no such line. |
 | Buttons | None. |
 
 ## Texts and answers

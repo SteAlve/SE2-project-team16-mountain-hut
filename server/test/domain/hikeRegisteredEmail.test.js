@@ -5,6 +5,7 @@ const details = {
   email: 'mara@example.com',
   firstName: 'Mara',
   lastName: 'Rossi',
+  start: null,
   destination: 'Passo Alpe Lunga',
   route: 'Via the Chiaretto lake',
   passagePoints: ['Viso Mozzo', 'Lago Chiaretto'],
@@ -47,6 +48,17 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
     expect(html).toContain('Have a good hike!');
   });
 
+  it('shows the recorded legacy start and omits the return location in both formats', () => {
+    const { text, html } = hikeRegisteredEmail({ ...details, start: 'Pian del Re' });
+
+    expect(text).toContain('Starting point: Pian del Re\nHike destination: Passo Alpe Lunga');
+    expect(text).not.toContain('Return to:');
+    expect(text).toContain('Expected return: 19 July 2090, 17:00');
+    expect(html).toMatch(/>Starting point<\/td>\s*<td\b[^>]*>Pian del Re<\/td>/);
+    expect(html).not.toContain('>Return to</td>');
+    expect(html).toMatch(/>Expected return<\/td>\s*<td\b[^>]*>19 July 2090, 17:00<\/td>/);
+  });
+
   it('leaves the passage points out when there are none', () => {
     const { text, html } = hikeRegisteredEmail({ ...details, passagePoints: [] });
 
@@ -66,13 +78,14 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
       ...details,
       firstName: typed('first'),
       lastName: typed('last'),
+      start: typed('start'),
       destination: typed('destination'),
       route: typed('route'),
       passagePoints: [typed('point')],
     });
 
     expect(html).not.toContain('<b>');
-    for (const name of ['first', 'last', 'destination', 'route', 'point']) {
+    for (const name of ['first', 'last', 'start', 'destination', 'route', 'point']) {
       expect(html).toContain(`&lt;b&gt;${name}&lt;/b&gt;`);
       expect(text).toContain(`<b>${name}</b>`);
     }

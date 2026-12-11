@@ -1,6 +1,7 @@
 /**
  * The planned route of a hike (Figma "Hike card" and "Active hike card"): the starting point, the hike destination
- * and the return to the hut. "Show N passage points" opens the ordered list between the start and the destination.
+ * and, for hikes with a hut start, the return to the hut. "Show N passage points" opens the ordered list between
+ * the start and the destination.
  * "Hide N passage points" closes it. A hike without passage points has no toggle.
  * `open` opens the list at first. Used by "My hikes" (MH-20) and "Active hikes" (MH-21).
  * `hike` has start, destination and passagePoints, as the API sends them.
@@ -61,11 +62,13 @@ export function PlannedRoute({ hike, open = false }) {
           <span className={styles.name}>{hike.destination}</span>
           <span className={styles.role}>Hike destination</span>
         </li>
-        <li className={styles.point}>
-          <img src={startIcon} width="16" height="16" alt="" className={styles.icon} />
-          <span className={styles.name}>{HUT_NAME}</span>
-          <span className={styles.role}>Return point</span>
-        </li>
+        {hike.start === null && (
+          <li className={styles.point}>
+            <img src={startIcon} width="16" height="16" alt="" className={styles.icon} />
+            <span className={styles.name}>{HUT_NAME}</span>
+            <span className={styles.role}>Return point</span>
+          </li>
+        )}
       </ol>
     </div>
   );

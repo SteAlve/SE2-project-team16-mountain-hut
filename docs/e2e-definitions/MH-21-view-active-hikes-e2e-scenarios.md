@@ -63,9 +63,11 @@ and accessible controls from the integrated application when writing tests.
 
 ### Planned route and read-only behaviour
 
-1. Each card shows the hut as **Starting point** and **Return point** and
-   the saved value as **Hike destination**. All three rows remain visible
-   with intermediate points collapsed.
+1. For a hike with `start: null`, the card shows the hut as **Starting point**
+   and **Return point** and the saved value as **Hike destination**. A legacy
+   hike with a recorded start displays that start and ends the route at
+   **Hike destination**. Its return location is unknown. The route rows stay
+   visible with intermediate points collapsed.
 2. **Show N passage points** expands that card's intermediate points in
    saved order. **Hide N passage points** collapses them. Use the singular
    label for one point. A card with no intermediate points has no toggle.
@@ -272,9 +274,10 @@ Run a representative phone variant with the same long-route checks.
 
 **Given**
 
-1. An employee is signed in. Active fixtures have zero, one and several
-   intermediate points. The longer route has uniquely identifiable points
-   in a known saved order. All routes start and end at the hut.
+1. An employee is signed in. Two hut-based fixtures have zero and one
+   intermediate point, respectively. Seed a legacy hike directly into the
+   test database with `start: 'Pian del Re'` and several uniquely
+   identifiable points in a known saved order.
 
 **When**
 
@@ -286,9 +289,11 @@ Run a representative phone variant with the same long-route checks.
 
 **Then**
 
-1. Each route shows the hut as **Starting point** and **Return point**.
-   **Hike destination** is immediately before the return. All three rows
-   stay visible with the passage points open or closed.
+1. The hut-based routes show the hut as **Starting point** and **Return
+   point**, with **Hike destination** immediately before the return. The
+   legacy route shows **Pian del Re** as **Starting point** and ends at the
+   saved **Hike destination**. It has no **Return point** row. These rows
+   stay in place with passage points open or closed.
 2. The intermediate list starts collapsed. **Show N passage points**
    reports the correct count and reveals the full saved sequence.
    **Hide N passage points** collapses it. The one-point control uses

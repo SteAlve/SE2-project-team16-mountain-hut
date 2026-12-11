@@ -269,14 +269,22 @@ function dayText(date) {
 }
 
 async function assertEndpoints(card, h) {
-  const rows = plannedRoute(card).locator(':scope > li');
-  await expect(rows).toHaveCount(h.passagePoints.length ? 4 : 3);
+  const route = plannedRoute(card);
+  const rows = route.locator(':scope > li');
+  const hutReturn = h.start === null;
+  const pointCount = hutReturn ? 3 : 2;
+  const destination = rows.nth(hutReturn ? -2 : -1);
+  await expect(rows).toHaveCount(pointCount + (h.passagePoints.length ? 1 : 0));
   await expect(text(rows.first(), 'Starting point')).toBeVisible();
-  await expect(text(rows.first(), HUT)).toBeVisible();
-  await expect(text(rows.nth(-2), 'Hike destination')).toBeVisible();
-  await expect(text(rows.nth(-2), h.destination)).toBeVisible();
-  await expect(text(rows.last(), 'Return point')).toBeVisible();
-  await expect(text(rows.last(), HUT)).toBeVisible();
+  await expect(text(rows.first(), h.start ?? HUT)).toBeVisible();
+  await expect(text(destination, 'Hike destination')).toBeVisible();
+  await expect(text(destination, h.destination)).toBeVisible();
+  if (hutReturn) {
+    await expect(text(rows.last(), 'Return point')).toBeVisible();
+    await expect(text(rows.last(), HUT)).toBeVisible();
+  } else {
+    await expect(text(route, 'Return point')).toHaveCount(0);
+  }
 }
 
 async function assertCard(page, h) {
@@ -356,7 +364,7 @@ for (const layout of ['desktop', 'phone']) {
       const zero = await seed(f);
       const one = await seed(f, { back: f.now + 2 * HOUR, passagePoints: ['Colle Basso'] });
       const long = await seed(f, {
-        back: f.now + 3 * HOUR, passagePoints: [
+        back: f.now + 3 * HOUR, start: 'Pian del Re', passagePoints: [
           'Sentiero delle Sorgenti', 'Colle del Vento', 'Bivacco delle Stelle', 'Pian dei Fiori',
           'Lago Chiaretto', 'Passo dei Larici', 'Forcella Alta', 'Belvedere sul Monviso',
         ],

@@ -85,7 +85,7 @@ The sheet has the same steps and rules as desktop screens 3 to 7. With many pass
 
 ## API and related stories
 
-The API stores the hut as `start: null` and accepts an omitted or null `start` on registration. The return location is implicit and displayed in the route. *Hike destination* is the UI label for `destination`. The ordered `passagePoints` model is shared with the existing cards.
+The API stores the hut as `start: null` and accepts an omitted or null `start` on registration. For hut-based hikes, the return location is implicit and displayed in the route. A legacy hike with a recorded start has an unknown return location. *Hike destination* is the UI label for `destination`. The ordered `passagePoints` model is shared with the existing cards.
 
 For MH-23, label the goal *Hike destination* in *Check your hike* and end the summary with *Return to Rifugio Alpe Lunga*. Reuse the planned route on party member cards. [Desktop review](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=1064-13262) · [Mobile review](https://www.figma.com/design/VlTombwHX1DQ7yB2x4U5Yx?node-id=1078-17373)
 
@@ -103,7 +103,7 @@ For an existing database, inspect legacy records with `SELECT id, start_point, d
 | Day | The day of the departure (*THU 15 Jul*). |
 | Destination, route | The destination as the title, the route description under it. |
 | Departure, return | Day and time (*Thu 15 Jul · 08:00*). |
-| Planned route | A line *Show N passage points* between the start and the destination, closed by default; pressing it opens the list, in order, and the line says *Hide N passage points*. The hut (*Rifugio Alpe Lunga*) is the *Starting point* and the *Return point*. The entered value is the *Hike destination*. Legacy cards show their recorded starting point. A hike without passage points has no such line. |
+| Planned route | A line *Show N passage points* between the start and the destination, closed by default; pressing it opens the list, in order, and the line says *Hide N passage points*. Hut-based cards show *Rifugio Alpe Lunga* as *Starting point* and *Return point*. Legacy cards show their recorded start and end the list at *Hike destination*. A hike without passage points has no such line. |
 | Buttons | None. |
 
 ### Register a hike

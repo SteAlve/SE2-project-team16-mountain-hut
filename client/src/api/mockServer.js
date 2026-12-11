@@ -326,7 +326,6 @@ function registerMyHike(body) {
   const unknown = Object.keys(body ?? {}).find((key) => !HIKE_FIELDS.includes(key));
   if (unknown) return fail(400, 'ValidationError', `Unknown field: ${unknown}`);
   const { start = null, destination, route, passagePoints = [], departureAt, returnAt } = body ?? {};
-  if (start !== null) return fail(400, 'ValidationError', 'start must be null (the hut)');
   const wrong =
     needText(destination, 'destination', 100) ??
     needText(route, 'route', 500) ??
@@ -334,10 +333,13 @@ function registerMyHike(body) {
       ? 'passagePoints must be a list of at most 100 short lines'
       : null) ??
     (!MOMENT.test(departureAt ?? '') ? 'departureAt must be YYYY-MM-DDTHH:MM' : null) ??
-    (!MOMENT.test(returnAt ?? '') ? 'returnAt must be YYYY-MM-DDTHH:MM' : null) ??
-    (returnAt <= departureAt ? 'The return must be after the departure' : null);
+    (!MOMENT.test(returnAt ?? '') ? 'returnAt must be YYYY-MM-DDTHH:MM' : null);
   if (wrong) return fail(400, 'ValidationError', wrong);
+
+  // The backend checks the request fields before applying the registration rules.
+  if (start !== null) return fail(400, 'ValidationError', 'start must be null (the hut)');
   if (departureAt < toMoment(new Date())) return fail(400, 'ValidationError', 'The departure cannot be in the past', 'DEPARTURE_IN_PAST');
+  if (returnAt <= departureAt) return fail(400, 'ValidationError', 'The return must be after the departure');
 
   const other = hikes.find((h) => h.userId === user.id && departureAt < h.returnAt && h.departureAt < returnAt);
   if (other) {

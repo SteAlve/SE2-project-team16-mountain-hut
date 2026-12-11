@@ -372,7 +372,7 @@ Passage points, in order:
 Have a good hike!
 ```
 
-Escape the account name and the hiker's destination, route and passage points in HTML.
+Both formats show the hut as **Starting point** and **Return to** when the saved start is null. A legacy hike shows its recorded **Starting point** and omits **Return to**. Its **Expected return** time is still shown. Escape the account name and the recorded start, destination, route and passage points in HTML.
 
 The Figma exports preview the optional MH-23 **Party size** row after **Name**. Add that row in HTML and plain text when MH-23 supplies it. Keep party member names and phone numbers private.
 
