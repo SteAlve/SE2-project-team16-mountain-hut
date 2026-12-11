@@ -18,7 +18,7 @@ export const hikeReturnedEmail = ({ to, firstName, lastName, destination, return
   const name = `${firstName} ${lastName}`;
   const rows = [
     ['Hiker', name],
-    ['Destination', destination],
+    ['Hike destination', destination],
     ['Expected return', moment(returnAt)],
     ['Back on', moment(finishedAt)],
   ];

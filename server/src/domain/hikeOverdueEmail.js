@@ -5,8 +5,8 @@
  * sending it is the job of the mailer.
  *
  * The names, the destination, the route and the passage points are typed by the hiker, so they are escaped
- * in the HTML. The times are the local time of the hut: 'YYYY-MM-DDTHH:MM'. A hike without a start starts at
- * the hut, and the email names it.
+ * in the HTML. The times are the local time of the hut: 'YYYY-MM-DDTHH:MM'. A hike without a start (a legacy
+ * hike) starts at the hut, and the email names it and adds the "Return to" row with the hut (#242, PR #261).
  */
 import {
   closing, detailRow, emailPage, escapeHtml, FONT, HUT_NAME, INK, linesHtml, moment, paragraph,
@@ -21,8 +21,9 @@ export const hikeOverdueEmail = ({
   const name = `${firstName} ${lastName}`;
   const rows = [
     ['Hiker', name],
-    ['Start', start ?? HUT_NAME],
-    ['Destination', destination],
+    ['Starting point', start ?? HUT_NAME],
+    ['Hike destination', destination],
+    ...(start === null ? [['Return to', HUT_NAME]] : []),
     ['Route', route],
     ['Departure', moment(departureAt)],
     ['Expected return', moment(returnAt)],
