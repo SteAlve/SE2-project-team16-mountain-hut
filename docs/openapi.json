@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Mountain Hut API",
-    "version": "1.22.0",
-    "description": "API endpoints for authentication (with the password reset by email), defining the tables of each slot, repeating a weekly schedule, checking meal-slot availability, booking a table, changing and cancelling a booking, registering a hike, the reservations that the staff makes for a hiker, and the menu of each slot. Authentication uses a server-side session identified by the `sid` cookie. An id that does not exist, in the path or in the body, is a 404; a rule of the hut that is not met is a 422; a request that conflicts with what is stored is a 409. A hiker whose account was created by the staff has `mustChangePassword` true until the first password is changed or reset: meanwhile only `GET /api/auth/me`, `POST /api/auth/change-password` and `POST /api/auth/logout` work for them, and any other request is a 403 with the `code` `PASSWORD_CHANGE_REQUIRED`."
+    "version": "1.23.0",
+    "description": "API endpoints for authentication (with the password reset by email), defining the tables of each slot, repeating a weekly schedule, checking meal-slot availability, booking a table, changing and cancelling a booking, registering a hike, the alerts about the hikes that are not back (overdue hikers), the reservations that the staff makes for a hiker, and the menu of each slot. Authentication uses a server-side session identified by the `sid` cookie. An id that does not exist, in the path or in the body, is a 404; a rule of the hut that is not met is a 422; a request that conflicts with what is stored is a 409. A hiker whose account was created by the staff has `mustChangePassword` true until the first password is changed or reset: meanwhile only `GET /api/auth/me`, `POST /api/auth/change-password` and `POST /api/auth/logout` work for them, and any other request is a 403 with the `code` `PASSWORD_CHANGE_REQUIRED`."
   },
   "paths": {
     "/api/auth/register": {
@@ -1653,7 +1653,7 @@
           "Hikes"
         ],
         "summary": "Finish a hike",
-        "description": "A hiker finishes one of their own hikes (MH-22, mockup \"Confirm safe arrival\"): \"I'm back safely\", \"I didn't leave\" and \"Cancel hike\" all call this. The request has no body. The server decides from the minute in which it receives the request (the seconds are dropped, as in every time of a hike), not from the button pressed: a hike finished before its planned departure is `CANCELLED`, one finished at or after it is `COMPLETED`. A hike is considered started at its planned departure time, and a hiker who decides not to leave can declare it finished, even before it starts ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)); a hike finished after its departure is completed also when the hiker did not leave. Finishing cannot be undone and nothing is emailed. A finished hike leaves the list of the active hikes (`GET /api/staff/hikes/active`) and no longer takes the time that is left: a new hike can be registered for it (a cancelled hike takes none). Only the hiker who registered the hike can finish it; finishing a hike for a hiker is the staff's story (MH-30).",
+        "description": "A hiker finishes one of their own hikes (MH-22, mockup \"Confirm safe arrival\"): \"I'm back safely\", \"I didn't leave\" and \"Cancel hike\" all call this. The request has no body. The server decides from the minute in which it receives the request (the seconds are dropped, as in every time of a hike), not from the button pressed: a hike finished before its planned departure is `CANCELLED`, one finished at or after it is `COMPLETED`. A hike is considered started at its planned departure time, and a hiker who decides not to leave can declare it finished, even before it starts ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)); a hike finished after its departure is completed also when the hiker did not leave. Finishing cannot be undone and the hiker is not emailed. If the hike had overdue alerts (MH-24), finishing it stops them and, within a minute, the warden gets a \"Hiker returned\" email and the staff a \"Hiker returned\" pop-up (product owner, [issue #69](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/69)); a hike finished before it was overdue causes nothing. A finished hike leaves the list of the active hikes (`GET /api/staff/hikes/active`) and no longer takes the time that is left: a new hike can be registered for it (a cancelled hike takes none). Only the hiker who registered the hike can finish it; finishing a hike for a hiker is the staff's story (MH-30).",
         "operationId": "finishHike",
         "security": [
           {
@@ -4232,7 +4232,7 @@
           "Staff"
         ],
         "summary": "List the active hikes",
-        "description": "The hikes in progress of all hikers (MH-21, the page \"Active hikes\"), the soonest expected return first. A hike is active from its planned departure time (the departure instant included): the product owner says a hike is considered started at its planned departure (PO issue 53 of the requirements repository). It stays listed also past its expected return, until its hiker finishes it (MH-22): a finished hike, completed or cancelled, is not listed. Only the staff (an employee or the warden).",
+        "description": "The hikes in progress of all hikers (MH-21, the page \"Active hikes\"), the soonest expected return first. A hike is active from its planned departure time (the departure instant included): the product owner says a hike is considered started at its planned departure (PO issue 53 of the requirements repository). It stays listed also past its expected return, until its hiker finishes it (MH-22): a finished hike, completed or cancelled, is not listed. Each hike comes with its `state` at the moment of the request and the minutes it is late (MH-24): `ON_TIME` until its expected return, `LATE` from then and for less than 2 hours, `OVERDUE` from 2 hours on (also after 6 hours, when the alerts have ended). The server works them out, so the page does not depend on the clock of the browser. Only the staff (an employee or the warden).",
         "operationId": "listActiveHikes",
         "security": [
           {
@@ -4266,7 +4266,9 @@
                       "id": 7,
                       "firstName": "Giulia",
                       "lastName": "Rossi"
-                    }
+                    },
+                    "state": "LATE",
+                    "minutesLate": 45
                   },
                   {
                     "id": 15,
@@ -4280,9 +4282,124 @@
                       "id": 9,
                       "firstName": "Paolo",
                       "lastName": "Greco"
-                    }
+                    },
+                    "state": "ON_TIME",
+                    "minutesLate": 0
                   }
                 ]
+              }
+            }
+          },
+          "401": {
+            "description": "The request has no valid authenticated session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "UnauthorizedError",
+                  "message": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user is not an employee or the warden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ForbiddenError",
+                  "message": "Only the staff can do this"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "InternalServerError",
+                  "message": "Unexpected error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/staff/hike-alerts": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "summary": "List the alerts about the hikes that are not back",
+        "description": "What the pop-up of the staff shows (MH-24, mockup \"Overdue hikers\"). A hike that is not finished is overdue from 2 hours after its expected return. The server checks the hikes every minute and raises an alert at each whole hour late, from 2 to 6 hours (after 6 hours there are no more), and emails the warden. After a period in which the server was down it raises only the alert of the hours reached by then, not the missed ones (product owner, [issue #52](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/52)). The page asks at login and then every 5 minutes on the clock (:00, :05, :10 ...), a few seconds after the mark, and keeps in the browser the `alertId` it has already shown. The answer does not depend on who asks or on what they have seen: someone who logs in later gets the open alerts too. `overdue` has, for each hike that is not finished and has alerts, its latest alert only, the longest delay first; at 6 hours it is the last alert (`isLast`), and it stays so for a hike that is later still. `returned` has the hikes that were finished after having alerts (product owner, [issue #69](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/69)), raised in the last 6 hours, the newest first; a hike finished before it was overdue is not there. The times are the local date and time of the hut (`YYYY-MM-DDTHH:MM`). Only the staff (an employee or the warden).",
+        "operationId": "listHikeAlerts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The alerts, maybe none: both lists are then empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HikeAlerts"
+                },
+                "example": {
+                  "overdue": [
+                    {
+                      "alertId": 41,
+                      "hikeId": 15,
+                      "hiker": {
+                        "id": 9,
+                        "firstName": "Luca",
+                        "lastName": "Bianchi"
+                      },
+                      "destination": "Lago Chiaretto",
+                      "returnAt": "2027-07-17T15:30",
+                      "hoursLate": 6,
+                      "isLast": true
+                    },
+                    {
+                      "alertId": 43,
+                      "hikeId": 12,
+                      "hiker": {
+                        "id": 7,
+                        "firstName": "Giulia",
+                        "lastName": "Rossi"
+                      },
+                      "destination": "Passo Alpe Lunga",
+                      "returnAt": "2027-07-17T17:00",
+                      "hoursLate": 4,
+                      "isLast": false
+                    }
+                  ],
+                  "returned": [
+                    {
+                      "alertId": 44,
+                      "hikeId": 14,
+                      "hiker": {
+                        "id": 11,
+                        "firstName": "Marta",
+                        "lastName": "Conti"
+                      },
+                      "destination": "Cima Rossa",
+                      "returnAt": "2027-07-17T18:00",
+                      "finishedAt": "2027-07-17T19:20"
+                    }
+                  ]
+                }
               }
             }
           },
@@ -5722,7 +5839,9 @@
           {
             "type": "object",
             "required": [
-              "hiker"
+              "hiker",
+              "state",
+              "minutesLate"
             ],
             "properties": {
               "hiker": {
@@ -5747,11 +5866,179 @@
                     "type": "string"
                   }
                 }
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ON_TIME",
+                  "LATE",
+                  "OVERDUE"
+                ],
+                "description": "`ON_TIME` before the expected return, `LATE` from it and for less than 2 hours, `OVERDUE` from 2 hours on (MH-24)."
+              },
+              "minutesLate": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Whole minutes past the expected return: 0 when on time, at least 1 as soon as the hike is late (MH-24)."
               }
             }
           }
         ],
-        "description": "A hike in progress, with its hiker (MH-21)."
+        "description": "A hike in progress, with its hiker, its state and the minutes it is late (MH-21, MH-24)."
+      },
+      "OverdueHikeAlert": {
+        "type": "object",
+        "required": [
+          "alertId",
+          "hikeId",
+          "hiker",
+          "destination",
+          "returnAt",
+          "hoursLate",
+          "isLast"
+        ],
+        "description": "The latest alert of a hike that is overdue (MH-24).",
+        "properties": {
+          "alertId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Identifier of the alert. A new alert (the next hour of the same hike, too) has a new one: the page keeps the ones it has shown."
+          },
+          "hikeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Identifier of the hike."
+          },
+          "hiker": {
+            "type": "object",
+            "required": [
+              "id",
+              "firstName",
+              "lastName"
+            ],
+            "description": "The hiker who registered the hike.",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "description": "Identifier of the hiker."
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              }
+            }
+          },
+          "destination": {
+            "type": "string"
+          },
+          "returnAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "The expected return, the local date and time of the hut."
+          },
+          "hoursLate": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6,
+            "description": "The whole hours past the expected return reached by the alert."
+          },
+          "isLast": {
+            "type": "boolean",
+            "description": "True at 6 hours: the last alert of the hike, which stays so while the hike is not finished."
+          }
+        }
+      },
+      "ReturnedHikeAlert": {
+        "type": "object",
+        "required": [
+          "alertId",
+          "hikeId",
+          "hiker",
+          "destination",
+          "returnAt",
+          "finishedAt"
+        ],
+        "description": "A hiker who ended a hike after its alerts started (MH-24).",
+        "properties": {
+          "alertId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Identifier of the alert. A new alert (the next hour of the same hike, too) has a new one: the page keeps the ones it has shown."
+          },
+          "hikeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Identifier of the hike."
+          },
+          "hiker": {
+            "type": "object",
+            "required": [
+              "id",
+              "firstName",
+              "lastName"
+            ],
+            "description": "The hiker who registered the hike.",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "description": "Identifier of the hiker."
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              }
+            }
+          },
+          "destination": {
+            "type": "string"
+          },
+          "returnAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "The expected return, the local date and time of the hut."
+          },
+          "finishedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "When the hiker ended the hike, the local date and time of the hut."
+          }
+        }
+      },
+      "HikeAlerts": {
+        "type": "object",
+        "required": [
+          "overdue",
+          "returned"
+        ],
+        "description": "The alerts for the pop-up of the staff (MH-24).",
+        "properties": {
+          "overdue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverdueHikeAlert"
+            },
+            "description": "The hikes that are overdue, the longest delay first."
+          },
+          "returned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnedHikeAlert"
+            },
+            "description": "The hikers who came back, raised in the last 6 hours, the newest first."
+          }
+        }
       },
       "StaffSlotTable": {
         "allOf": [
@@ -5814,7 +6101,7 @@
     },
     {
       "name": "Staff",
-      "description": "Employee and warden: the table sets and the slots of the hut, the menus of the slots, and the reservations made for a hiker."
+      "description": "Employee and warden: the table sets and the slots of the hut, the menus of the slots, the reservations made for a hiker, the active hikes and the alerts about the hikes that are not back."
     }
   ]
 }
