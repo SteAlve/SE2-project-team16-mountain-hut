@@ -74,6 +74,9 @@ export const returnedAlertsSinceMs = (now) => now.getTime() - RETURNED_ALERT_SHO
 //   warden gets one email with the delay of now, not a burst (the same spirit as #52).
 // - A hike that was ended while its alerts were not emailed sends only "hiker returned", and only if the
 //   warden had been told that the hiker was late: nobody is told that a hiker they never heard about is back.
+// - A hike that is already finished (`finishedAt`) but has no "hiker returned" alert yet gets nothing now: the
+//   overdue email would be out of date. Its alerts stay pending (`ids` empty) and the next check, which raises
+//   the "hiker returned" alert, decides.
 export const planAlertEmails = (alerts) => {
   const byHike = Map.groupBy(alerts, (alert) => alert.hikeId);
   return [...byHike].map(([hikeId, group]) => {
@@ -82,6 +85,7 @@ export const planAlertEmails = (alerts) => {
     if (returned) {
       return { hikeId, ids, send: group.some((alert) => alert.overdueEmailed) ? returned : null };
     }
+    if (group.some((alert) => alert.finishedAt)) return { hikeId, ids: [], send: null };
     const newest = group.reduce((best, alert) => (alert.hoursLate > best.hoursLate ? alert : best));
     return { hikeId, ids, send: newest };
   });

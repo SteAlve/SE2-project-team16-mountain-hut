@@ -125,12 +125,18 @@ export const findActive = (now) => all(
 );
 
 // The hikes that have started, are not finished and are expected back at or before `expectedBackBy` (MH-24):
-// the candidates for an overdue alert. The use case decides which alert each one has reached.
+// the candidates for an overdue alert. The use case decides which alert each one has reached. A hike that
+// already has the last alert (6 hours) is not a candidate any more, so the hikes that are never ended are not
+// checked again every minute for ever; a hike that missed it (server down) still gets it, as in #52.
 export const findStartedUnfinished = ({ now, expectedBackBy }) => all(
   `
     SELECT ${COLUMNS}
     FROM hike
     WHERE departure_at <= $1 AND finished_at IS NULL AND return_at <= $2
+      AND NOT EXISTS (
+        SELECT 1 FROM hike_alert
+        WHERE hike_alert.hike_id = hike.id AND hike_alert.kind = 'OVERDUE' AND hike_alert.hours_late = 6
+      )
     ORDER BY return_at, id
   `,
   [now, expectedBackBy],

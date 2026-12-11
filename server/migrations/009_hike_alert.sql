@@ -22,7 +22,7 @@ CREATE TABLE hike_alert (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     emailed_at TIMESTAMPTZ,
     CONSTRAINT hike_alert_hours CHECK (
-        (kind = 'OVERDUE' AND hours_late BETWEEN 2 AND 6)
+        (kind = 'OVERDUE' AND hours_late IS NOT NULL AND hours_late BETWEEN 2 AND 6)
         OR (kind = 'RETURNED' AND hours_late IS NULL)
     )
 );

@@ -11,7 +11,9 @@
  *    hiker ends it) gets one (product owner, #69). A hike finished before it was overdue gets nothing.
  * 3. Emails the warden the alerts not emailed yet: one email for each hike with the newest overdue alert, or
  *    the "hiker returned" one (domain/overdueHike.js, planAlertEmails). An email that fails is only logged and
- *    stays to send: the next run tries again. Nobody is written to when the hut has no warden.
+ *    stays to send: the next run tries again. Nobody is written to when the hut has no warden, and the alert
+ *    stays to send too, so it goes out as soon as there is one. An overdue email of a hike that is already
+ *    finished is not sent.
  *
  * The pop-up of the staff does not depend on the emails: it reads the alerts (listHikeAlerts).
  *
@@ -80,6 +82,7 @@ export const makeCheckOverdueHikes = ({ hikes, hikeAlerts, users, clock, mailer,
     for (const { ids, send } of planAlertEmails(toEmail)) {
       if (send !== null && wardens.length === 0) {
         console.error(`The alert of hike ${send.hikeId} was not emailed: the hut has no warden.`);
+        continue; // it stays to send: the next run tries again
       } else if (send !== null) {
         try {
           await mailer.send(emailOf(send, to));
@@ -89,7 +92,7 @@ export const makeCheckOverdueHikes = ({ hikes, hikeAlerts, users, clock, mailer,
           continue; // it stays to send: the next run tries again
         }
       }
-      await hikeAlerts.markEmailed({ ids, emailedAt: now });
+      if (ids.length > 0) await hikeAlerts.markEmailed({ ids, emailedAt: now });
     }
     return sent;
   };

@@ -7,11 +7,13 @@
 import { all, get, run } from './db.js';
 
 // Raises the overdue alert of `hoursLate` hours for a hike. Returns true when it is new, false when the
-// hike already had it.
+// hike already had it or is finished (a hiker who ends the hike while a check runs gets no alert).
 export const insertOverdue = async ({ hikeId, hoursLate, createdAt }) => (await get(
   `
     INSERT INTO hike_alert (hike_id, kind, hours_late, created_at)
-    VALUES ($1, 'OVERDUE', $2, $3)
+    SELECT hike.id, 'OVERDUE', $2, $3
+    FROM hike
+    WHERE hike.id = $1 AND hike.finished_at IS NULL
     ON CONFLICT DO NOTHING
     RETURNING id
   `,
