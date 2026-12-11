@@ -1,11 +1,15 @@
 /**
- * SEED: creates the demo accounts (one warden, two employees, one hiker) and the demo table sets and meal
- * slots (the next three weeks, counted from the day it runs), most of them with a menu, so that the app can be tried and demoed without a sign up page for staff.
+ * SEED: creates the demo accounts (one warden, two employees, five hikers), the demo table sets and meal
+ * slots (the next three weeks, counted from the day it runs), most of them with a menu, and the demo hikes
+ * (one for each of the five hikers, in the different states of MH-24, counted from the moment it runs), so that the
+ * app can be tried and demoed without a sign up page for staff.
  * Run it with `npm run db:seed`, after `npm run db:migrate`.
  * It is safe to run again: an account whose email already exists is left untouched, a slot
  * that already has bookings is not changed, and a demo slot that another slot of the day overlaps
  * (one the staff added) is skipped. A menu is written only on a demo slot that has none, so a menu the
- * staff wrote is never replaced (one they deleted comes back).
+ * staff wrote is never replaced (one they deleted comes back). A demo hike is added only when its hiker has
+ * not got it yet (same destination and route) and its time is free, so running the seed again adds nothing;
+ * to see the hikes in their states again, run db:reset first.
  *
  * The password below is a DEMO password, published in docs/docker-demo.md. Do not seed a real hut with it.
  */
@@ -27,6 +31,65 @@ export const DEMO_STAFF = [
 // A hiker can sign up from the app; this one is ready for demos, with the same password.
 export const DEMO_HIKERS = [
   { firstName: 'Lucas', lastName: 'Bennett', email: 'lucas.bennett@quota.example', role: 'HIKER' },
+  { firstName: 'Paolo', lastName: 'Greco', email: 'paolo.greco@quota.example', role: 'HIKER' },
+  { firstName: 'Marta', lastName: 'Conti', email: 'marta.conti@quota.example', role: 'HIKER' },
+  { firstName: 'Giulia', lastName: 'Rossi', email: 'giulia.rossi@quota.example', role: 'HIKER' },
+  { firstName: 'Luca', lastName: 'Bianchi', email: 'luca.bianchi@quota.example', role: 'HIKER' },
+];
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+// The demo hikes (MH-24): one for each state of the page Active hikes, counted from the moment the seed runs.
+// `returnIn` is the expected return, in milliseconds from then (negative: it has passed) and `lasts` how long
+// the hike was planned to take. The times are multiples of 5 minutes, like those of the app.
+//   Paolo   on time
+//   Marta   late for 45 minutes (yellow)
+//   Lucas   late for 1 h 50: it becomes overdue in less than 10 minutes, to see the pop-up and the email live
+//   Giulia  overdue for 3 hours: the first check raises the alert of 3 hours
+//   Luca    overdue for 7 hours: the first check raises the last alert, the one of 6 hours
+// "Hiker returned" is seen by finishing one of them as that hiker (MH-22).
+export const DEMO_HIKES = [
+  {
+    email: 'paolo.greco@quota.example',
+    destination: 'Forcella Alta',
+    route: 'Normal route, same way back',
+    passagePoints: [],
+    returnIn: 2 * HOUR_MS,
+    lasts: 5 * HOUR_MS,
+  },
+  {
+    email: 'marta.conti@quota.example',
+    destination: 'Cima Rossa',
+    route: 'Normal route, same way back',
+    passagePoints: ['Bivacco Nord'],
+    returnIn: -45 * MINUTE_MS,
+    lasts: 6 * HOUR_MS,
+  },
+  {
+    email: 'lucas.bennett@quota.example',
+    destination: 'Lago Chiaretto',
+    route: 'Via the Chiaretto lake',
+    passagePoints: ['Colle Basso'],
+    returnIn: -110 * MINUTE_MS,
+    lasts: 5 * HOUR_MS,
+  },
+  {
+    email: 'giulia.rossi@quota.example',
+    destination: 'Passo Alpe Lunga',
+    route: 'Ridge path, then down the south valley',
+    passagePoints: ['Colle Basso', 'Pian dei Fiori'],
+    returnIn: -3 * HOUR_MS,
+    lasts: 9.5 * HOUR_MS,
+  },
+  {
+    email: 'luca.bianchi@quota.example',
+    destination: 'Lago Chiaretto',
+    route: 'Via the Chiaretto lake',
+    passagePoints: ['Colle Basso'],
+    returnIn: -7 * HOUR_MS,
+    lasts: 6 * HOUR_MS,
+  },
 ];
 
 // Demo layouts vary the number and capacity of tables from service to service.
@@ -129,6 +192,40 @@ async function seedAccounts(accounts) {
   return created;
 }
 
+// The demo hikes of a run. `now` is an instant (Date); it is rounded down to a multiple of 5 minutes first.
+export const demoHikes = (now) => {
+  const base = Math.floor(now.getTime() / (5 * MINUTE_MS)) * 5 * MINUTE_MS;
+  return DEMO_HIKES.map(({ returnIn, lasts, ...hike }) => ({
+    ...hike,
+    departureAt: new Date(base + returnIn - lasts),
+    returnAt: new Date(base + returnIn),
+  }));
+};
+
+// Saves the demo hikes straight in the database: the API does not take a departure in the past, and the demo
+// needs hikes that are already late. A hike is not added when its hiker already has it (same destination and
+// route) or when its time overlaps another hike of the hiker (hike_no_overlap). Returns how many were added.
+// `now` is a parameter so that a test can fix it.
+export async function seedHikes(now = clock.now()) {
+  let hikesSeeded = 0;
+  for (const hike of demoHikes(now)) {
+    const result = await run(
+      `INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, return_at)
+       SELECT hiker.id, $2::TEXT, $3::TEXT, $4::TEXT[], $5::TIMESTAMPTZ, $6::TIMESTAMPTZ
+       FROM app_user AS hiker
+       WHERE hiker.email = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM hike AS existing
+           WHERE existing.hiker_id = hiker.id AND existing.destination = $2::TEXT AND existing.route = $3::TEXT
+         )
+       ON CONFLICT DO NOTHING`,
+      [hike.email, hike.destination, hike.route, hike.passagePoints, hike.departureAt, hike.returnAt],
+    );
+    hikesSeeded += result.rowCount;
+  }
+  return hikesSeeded;
+}
+
 export const seedStaff = () => seedAccounts(DEMO_STAFF);
 export const seedHikers = () => seedAccounts(DEMO_HIKERS);
 
@@ -193,9 +290,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const staffCreated = await seedStaff();
     const hikersCreated = await seedHikers();
     const { tablesCreated, slotsSeeded, menusSeeded } = await seedSlots();
+    const hikesSeeded = await seedHikes();
     console.log(staffCreated.length > 0 ? `Created staff: ${staffCreated.join(', ')}` : 'Demo staff already present.');
-    console.log(hikersCreated.length > 0 ? `Created hikers: ${hikersCreated.join(', ')}` : 'Demo hiker already present.');
+    console.log(hikersCreated.length > 0 ? `Created hikers: ${hikersCreated.join(', ')}` : 'Demo hikers already present.');
     console.log(`Added ${tablesCreated} demo tables, seeded ${slotsSeeded} demo slots and wrote ${menusSeeded} demo menus.`);
+    console.log(`Added ${hikesSeeded} demo hikes.`);
   } catch (error) {
     console.error(error);
     process.exitCode = 1;
