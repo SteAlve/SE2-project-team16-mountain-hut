@@ -52,6 +52,8 @@ describe('listActiveHikes', () => {
         departureAt: '2090-07-15T08:00',
         returnAt: '2090-07-15T11:00',
         hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi' },
+        state: 'LATE',
+        minutesLate: 60,
       },
       {
         id: 2,
@@ -62,6 +64,8 @@ describe('listActiveHikes', () => {
         departureAt: '2090-07-15T07:30',
         returnAt: '2090-07-15T17:00',
         hiker: { id: 9, firstName: 'Marco', lastName: 'Bianchi' },
+        state: 'ON_TIME',
+        minutesLate: 0,
       },
     ]);
     expect(hikes.findActive).toHaveBeenCalledWith(now);

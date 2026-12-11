@@ -44,8 +44,15 @@ describe('hike domain helpers', () => {
       lastName: 'Rossi',
     };
 
-    const active = describeActiveHike(hike, (instant) => instant.toISOString());
-    expect(active).toMatchObject({ id: 12, departureAt: '2090-07-18T05:30:00.000Z' });
+    const now = new Date('2090-07-18T14:00:00.000Z');
+
+    const active = describeActiveHike(hike, (instant) => instant.toISOString(), now);
+    expect(active).toMatchObject({
+      id: 12,
+      departureAt: '2090-07-18T05:30:00.000Z',
+      state: 'ON_TIME',
+      minutesLate: 0,
+    });
     expect(active.hiker).toEqual({ id: 7, firstName: 'Anna', lastName: 'Rossi' });
     expect(active).not.toHaveProperty('hikerId');
     expect(active).not.toHaveProperty('firstName');

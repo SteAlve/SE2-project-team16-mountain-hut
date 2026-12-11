@@ -8,7 +8,8 @@
  * Wired so far: the authentication (sign up, login, logout, who am I, the change of the password
  * and the password reset by email), the slots, the seating preview, the booking of a table, its
  * confirmation email, the bookings of a hiker and their changes (with an email), the table sets and
- * slots of the staff, the reservations that the staff makes for a hiker, and the menus of the slots.
+ * slots of the staff, the reservations that the staff makes for a hiker, the menus of the slots, the hikes
+ * and the alerts about the hikes that are not back (index.js runs their check every minute).
  * A story adds its own lines in each step.
  */
 
@@ -25,6 +26,7 @@ import * as tokens from './sessionTokens.js';
 
 // the dao
 import * as bookings from './dao/bookings.js';
+import * as hikeAlerts from './dao/hikeAlerts.js';
 import * as hikes from './dao/hikes.js';
 import * as passwordResets from './dao/passwordResets.js';
 import * as sessions from './dao/sessions.js';
@@ -61,8 +63,10 @@ import { makeChangeBookingAndNotify } from './usecases/changeBookingAndNotify.js
 import { makeCancelBooking } from './usecases/cancelBooking.js';
 import { makeCancelBookingAndNotify } from './usecases/cancelBookingAndNotify.js';
 import { makeListMyBookings } from './usecases/listMyBookings.js';
+import { makeCheckOverdueHikes } from './usecases/checkOverdueHikes.js';
 import { makeFinishHike } from './usecases/finishHike.js';
 import { makeListActiveHikes } from './usecases/listActiveHikes.js';
+import { makeListHikeAlerts } from './usecases/listHikeAlerts.js';
 import { makeListMyHikes } from './usecases/listMyHikes.js';
 import { makeRegisterHike } from './usecases/registerHike.js';
 import { makeRegisterHikeAndNotify } from './usecases/registerHikeAndNotify.js';
@@ -100,6 +104,7 @@ import {
 import {
   makeFinishHikeController,
   makeListActiveHikesController,
+  makeListHikeAlertsController,
   makeListMyHikesController,
   makeRegisterHikeController,
 } from './controllers/hikes.js';
@@ -211,6 +216,11 @@ const registerHike = makeRegisterHike({ hikes, clock, hutTimeZone: config.hutTim
 const registerHikeAndNotify = makeRegisterHikeAndNotify({ registerHike, mailer });
 const listMyHikes = makeListMyHikes({ hikes, clock, hutTimeZone: config.hutTimeZone });
 const finishHike = makeFinishHike({ hikes, clock, hutTimeZone: config.hutTimeZone });
+// the check of the hikes that are not back (MH-24): index.js runs it every minute, and the staff reads its alerts
+// (GET /api/staff/hike-alerts, below)
+export const checkOverdueHikes = makeCheckOverdueHikes({
+  hikes, hikeAlerts, users, clock, mailer, hutTimeZone: config.hutTimeZone,
+});
 const hikesRouter = makeHikesRouter({
   registerHikeController: makeRegisterHikeController({ registerHikeAndNotify }),
   listMyHikesController: makeListMyHikesController({ listMyHikes }),
@@ -270,6 +280,9 @@ const staffRouter = makeStaffRouter({
   }),
   listActiveHikesController: makeListActiveHikesController({
     listActiveHikes: makeListActiveHikes({ hikes, clock, hutTimeZone: config.hutTimeZone }),
+  }),
+  listHikeAlertsController: makeListHikeAlertsController({
+    listHikeAlerts: makeListHikeAlerts({ hikeAlerts, clock, hutTimeZone: config.hutTimeZone }),
   }),
   requireAuth,
 });

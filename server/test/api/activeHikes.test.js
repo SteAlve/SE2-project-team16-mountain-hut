@@ -65,6 +65,8 @@ describe('MH-21 active hikes API', () => {
       departureAt: toLocal(departureAt),
       returnAt: toLocal(returnAt),
       hiker: { id: hikerId, firstName: 'Anna', lastName: 'Rossi' },
+      state: 'ON_TIME',
+      minutesLate: 0,
     }]);
   });
 

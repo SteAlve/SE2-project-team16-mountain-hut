@@ -9,6 +9,8 @@
  * conversion in as `toLocal`.
  */
 
+import { lateness } from './overdueHike.js';
+
 // A hike as the API shows it, from a row of the database. `toLocal` writes an instant (Date) as the
 // local date and time of the hut.
 export const describeHike = (hike, toLocal) => ({
@@ -55,8 +57,10 @@ export const splitLocalDateTime = (localDateTime) => {
   return { date, time };
 };
 
-// A hike of the list of the active hikes (MH-21): the hike, and the hiker who registered it.
-export const describeActiveHike = (hike, toLocal) => ({
+// A hike of the list of the active hikes (MH-21): the hike, the hiker who registered it and, at `now`, its state
+// (on time, late, overdue) and the minutes it is late (MH-24). `now` is an instant (Date).
+export const describeActiveHike = (hike, toLocal, now) => ({
   ...describeHike(hike, toLocal),
   hiker: { id: hike.hikerId, firstName: hike.firstName, lastName: hike.lastName },
+  ...lateness(hike.returnAt, now),
 });

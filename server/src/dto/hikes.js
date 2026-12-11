@@ -93,8 +93,34 @@ export const toMyHikeDto = ({ status, finishedAt, ...hike }) => ({
   status,
 });
 
-// An active hike as the API shows it (MH-21): the hike, and the hiker who registered it.
-export const toActiveHikeDto = ({ hiker, ...hike }) => ({
+// An active hike as the API shows it (MH-21): the hike, the hiker who registered it, and its state (ON_TIME, LATE
+// or OVERDUE) and the minutes it is late (MH-24).
+export const toActiveHikeDto = ({ hiker, state, minutesLate, ...hike }) => ({
   ...toHikeDto(hike),
   hiker: { id: hiker.id, firstName: hiker.firstName, lastName: hiker.lastName },
+  state,
+  minutesLate,
+});
+
+const toAlertHikerDto = ({ id, firstName, lastName }) => ({ id, firstName, lastName });
+
+// The alerts of the pop-up of the staff (MH-24): the hikes that are overdue, and the hikers who came back.
+export const toHikeAlertsDto = ({ overdue, returned }) => ({
+  overdue: overdue.map((alert) => ({
+    alertId: alert.alertId,
+    hikeId: alert.hikeId,
+    hiker: toAlertHikerDto(alert.hiker),
+    destination: alert.destination,
+    returnAt: alert.returnAt,
+    hoursLate: alert.hoursLate,
+    isLast: alert.isLast,
+  })),
+  returned: returned.map((alert) => ({
+    alertId: alert.alertId,
+    hikeId: alert.hikeId,
+    hiker: toAlertHikerDto(alert.hiker),
+    destination: alert.destination,
+    returnAt: alert.returnAt,
+    finishedAt: alert.finishedAt,
+  })),
 });
