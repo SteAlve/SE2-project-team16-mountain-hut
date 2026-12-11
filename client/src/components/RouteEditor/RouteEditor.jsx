@@ -1,14 +1,4 @@
-/**
- * "Your route" of the "Register a hike" dialog (Figma "Route point", MH-20, mockup docs/mockups/register-a-hike,
- * screens 3-6 and 9): the points of the hike one under the other, joined by a line, like a route.
- *   Start         required, the hut until the hiker changes it (a field), always first
- *   passage points  free text, in order; a handle moves a point (by dragging, or with the up and down keys) and a
- *                   button removes it. With many, the list keeps its height and scrolls inside; the start,
- *                   "Add a passage point" and the destination stay in view
- *   Destination   required, always last
- * It only draws its props: `start` and `destination` are the texts of the two fields; `points` is [{ id, text }];
- * `route` is what hooks/useRouteDrag returns (the ref of the list, the point being dragged and the props of each handle).
- */
+// Hikes leave from the hut, visit the destination and return to the hut.
 import { useId } from 'react';
 import addIcon from '../../assets/hike/add.svg';
 import destinationIcon from '../../assets/hike/destination.svg';
@@ -16,19 +6,16 @@ import gripIcon from '../../assets/hike/grip.svg';
 import passageIcon from '../../assets/hike/passage.svg';
 import removeIcon from '../../assets/hike/remove.svg';
 import startIcon from '../../assets/hike/start.svg';
-import { DESTINATION_MAX, isNoMove, POINT_MAX, START_MAX } from '../../lib/hikes.js';
+import { DESTINATION_MAX, isNoMove, POINT_MAX, HUT_NAME } from '../../lib/hikes.js';
 import styles from './RouteEditor.module.css';
 
 export function RouteEditor({
-  start,
-  startError,
   points,
   destination,
   destinationError,
   canAdd,
   disabled = false,
   route,
-  onStartChange,
   onDestinationChange,
   onPointChange,
   onRemove,
@@ -42,26 +29,12 @@ export function RouteEditor({
   return (
     <section className={styles.route} aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`} className={styles.title}>Your route</h3>
-      <p className={styles.hint}>Drag a passage point to move it. The start and the destination keep their place.</p>
+      <p className={styles.hint}>Drag a passage point to move it. Your hike starts and ends at the hut.</p>
 
       <div className={`${styles.item} ${styles.start}`}>
         <img src={startIcon} width="28" height="28" alt="" className={styles.icon} />
-        <label htmlFor={`${id}-start`} className={styles.label}>
-          Start <span className={styles.required} aria-hidden="true">*</span>
-        </label>
-        <input
-          id={`${id}-start`}
-          className={`${styles.textInput} ${startError ? styles.invalid : ''}`}
-          value={start}
-          maxLength={START_MAX}
-          placeholder="e.g. Pian del Re"
-          required
-          disabled={disabled}
-          aria-invalid={startError ? true : undefined}
-          aria-describedby={startError ? `${id}-start-error` : undefined}
-          onChange={(event) => onStartChange(event.target.value)}
-        />
-        {startError && <p id={`${id}-start-error`} className={styles.error}>{startError}</p>}
+        <span className={styles.label}>Start</span>
+        <span>{HUT_NAME}</span>
       </div>
 
       <ul ref={attachList} className={styles.list} aria-label="Passage points">
@@ -147,6 +120,11 @@ export function RouteEditor({
           onChange={(event) => onDestinationChange(event.target.value)}
         />
         {destinationError && <p id={`${id}-destination-error`} className={styles.error}>{destinationError}</p>}
+      </div>
+      <div className={styles.item}>
+        <img src={startIcon} width="28" height="28" alt="" className={styles.icon} />
+        <span className={styles.label}>Return to</span>
+        <span>{HUT_NAME}</span>
       </div>
     </section>
   );

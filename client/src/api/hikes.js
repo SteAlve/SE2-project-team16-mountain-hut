@@ -12,11 +12,11 @@ import { request } from './request.js';
 // Rejects with ApiError 400 (wrong data, a departure in the past with code DEPARTURE_IN_PAST, or a return not after the
 // departure), 401 (not logged in), 403 (not a hiker) or 409 with code HIKE_OVERLAP (the times overlap another hike of the hiker; `details.hike` says
 // which one).
-export const registerHike = ({ start, destination, route, passagePoints, departureAt, returnAt }) =>
+export const registerHike = ({ destination, route, passagePoints, departureAt, returnAt }) =>
   request('/hikes', {
     method: 'POST',
     // A `start` left undefined is not in the JSON: the server starts the hike at the hut.
-    body: JSON.stringify({ start, destination, route, passagePoints, departureAt, returnAt }),
+    body: JSON.stringify({ destination, route, passagePoints, departureAt, returnAt }),
   });
 
 // The hikes of the logged-in hiker, in order of departure, the past ones too. Resolves to

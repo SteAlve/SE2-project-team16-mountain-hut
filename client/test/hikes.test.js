@@ -40,7 +40,6 @@ test('a complete form has nothing wrong', () => {
 test('an empty form says what is missing under each field', () => {
   const errors = check({ start: '', destination: '', route: '', departureDay: '', departureTime: '', returnDay: '', returnTime: '' });
   assert.deepEqual(errors, {
-    start: 'Enter a starting point.',
     destination: 'Enter a destination.',
     route: 'Describe your route.',
     departure: 'Choose the departure day and time.',
@@ -78,15 +77,8 @@ test('the departure cannot be in the past, the current minute at the hut is not 
   assert.equal(at('2027-07-01', '12:05'), undefined);
 });
 
-test('the start is the hut until it is changed, and it cannot be left empty', () => {
-  assert.equal(check({ ...filled, start: '  ' }).start, 'Enter a starting point.');
-  assert.equal(check({ ...filled, start: 'Rifugio Basso' }).start, undefined);
-});
-
-test('the start is sent only when the hiker changed it', () => {
-  assert.equal('start' in buildHikeRequest(filled, []), false);
-  assert.equal('start' in buildHikeRequest({ ...filled, start: ` ${HUT_LABEL} ` }, []), false);
-  assert.equal(buildHikeRequest({ ...filled, start: ' Rifugio Basso ' }, []).start, 'Rifugio Basso');
+test('a registration always uses the hut even if stale form data contains a custom start', () => {
+  assert.equal('start' in buildHikeRequest({ ...filled, start: 'Rifugio Basso' }, []), false);
 });
 
 test('the request has the trimmed text, the moments of the hut and the points in order', () => {

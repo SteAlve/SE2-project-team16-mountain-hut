@@ -10,7 +10,7 @@ import chevronIcon from '../../assets/booking/chevron.svg';
 import destinationIcon from '../../assets/hike/destination.svg';
 import passageIcon from '../../assets/hike/passage.svg';
 import startIcon from '../../assets/hike/start.svg';
-import { passagePointsToggle, startOf } from '../../lib/hikes.js';
+import { HUT_NAME, passagePointsToggle, startOf } from '../../lib/hikes.js';
 import styles from './PlannedRoute.module.css';
 
 export function PlannedRoute({ hike, open = false }) {
@@ -60,6 +60,11 @@ export function PlannedRoute({ hike, open = false }) {
           <img src={destinationIcon} width="16" height="16" alt="" className={styles.icon} />
           <span className={styles.name}>{hike.destination}</span>
           <span className={styles.role}>Destination</span>
+        </li>
+        <li className={styles.point}>
+          <img src={startIcon} width="16" height="16" alt="" className={styles.icon} />
+          <span className={styles.name}>{HUT_NAME}</span>
+          <span className={styles.role}>Return to hut</span>
         </li>
       </ol>
     </div>

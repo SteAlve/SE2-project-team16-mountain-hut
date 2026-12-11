@@ -6,14 +6,11 @@
 import { formatDay, yearOf } from './bookingDates.js';
 import { GENERIC, hutMoment, sentence } from './changeBooking.js';
 
-// The start of a hike is the hut by default, and the hiker can change it (team decision: the product owner lists only
-// the destination, the route and the passage points). Sample data of the mockup, until the hut page story gives the
-// real name and altitude.
+// The hut is the departure and return point for registered hikes.
 export const HUT_LABEL = 'Rifugio Alpe Lunga · 2.450 m';
 export const HUT_NAME = 'Rifugio Alpe Lunga';
 
 // The limits of the server (DTO and migrations of MH-20).
-export const START_MAX = 100;
 export const DESTINATION_MAX = 100;
 export const ROUTE_MAX = 500;
 export const POINT_MAX = 100;
@@ -46,7 +43,6 @@ export const formatPickedDay = (day, now = new Date()) =>
 // A field that is fine is left out. `form` has start, destination, route, departureDay, departureTime, returnDay, returnTime.
 export function validateHike(form, now = new Date()) {
   const errors = {};
-  if (!form.start.trim()) errors.start = 'Enter a starting point.';
   if (!form.destination.trim()) errors.destination = 'Enter a destination.';
   if (!form.route.trim()) errors.route = 'Describe your route.';
   const departure = toMoment(form.departureDay, form.departureTime);
@@ -63,10 +59,8 @@ export function validateHike(form, now = new Date()) {
 
 // The body of POST /api/hikes. The text is trimmed, and a passage point left empty is not sent.
 // `points` is [{ id, text }], in the order of the route.
-// The start is sent only when the hiker changed it: without `start` the API starts the hike at the hut (`start: null`),
-// while the text of the hut would be saved as any other place.
+// Omitting start selects the hut in the API.
 export const buildHikeRequest = (form, points) => ({
-  ...(form.start.trim() !== HUT_LABEL ? { start: form.start.trim() } : {}),
   destination: form.destination.trim(),
   route: form.route.trim(),
   passagePoints: points.map(({ text }) => text.trim()).filter(Boolean),
