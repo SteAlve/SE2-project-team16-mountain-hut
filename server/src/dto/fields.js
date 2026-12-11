@@ -5,8 +5,8 @@
 import { ValidationError } from '../domain/errors.js';
 
 const POSITIVE_INTEGER_TEXT = /^[1-9]\d*$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^\+?[0-9 ]*[0-9][0-9 ]*$/; // digits and spaces, a leading + allowed
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const PHONE_PATTERN = /^\+?[0-9 ]+$/; // digits and spaces, a leading + allowed
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -45,7 +45,7 @@ export const requireEmail = (body, field = 'email') => {
 export const optionalPhone = (body) => {
   const { phone } = body;
   if (phone === undefined || phone === null || phone === '') return null;
-  if (typeof phone !== 'string' || !PHONE_PATTERN.test(phone.trim())) {
+  if (typeof phone !== 'string' || !PHONE_PATTERN.test(phone.trim()) || !/\d/.test(phone)) {
     throw new ValidationError('phone must contain only digits, spaces and a leading +');
   }
   return phone.trim();
