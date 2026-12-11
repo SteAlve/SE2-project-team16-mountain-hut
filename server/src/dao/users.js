@@ -52,6 +52,14 @@ export const findHikerById = (id) => get(
   [id],
 );
 
+// The wardens, with the email they are written to (MH-24, the alerts about the hikes that are not back).
+export const findWardens = () => all(
+  `SELECT first_name AS "firstName", last_name AS "lastName", email
+   FROM app_user
+   WHERE role = 'WARDEN' AND email IS NOT NULL
+   ORDER BY id`,
+);
+
 // % and _ are wildcards in LIKE: the text of the search is taken as it is.
 const likePattern = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 

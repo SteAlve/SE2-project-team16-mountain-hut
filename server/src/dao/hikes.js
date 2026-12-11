@@ -123,3 +123,15 @@ export const findActive = (now) => all(
   `,
   [now],
 );
+
+// The hikes that have started, are not finished and are expected back at or before `expectedBackBy` (MH-24):
+// the candidates for an overdue alert. The use case decides which alert each one has reached.
+export const findStartedUnfinished = ({ now, expectedBackBy }) => all(
+  `
+    SELECT ${COLUMNS}
+    FROM hike
+    WHERE departure_at <= $1 AND finished_at IS NULL AND return_at <= $2
+    ORDER BY return_at, id
+  `,
+  [now, expectedBackBy],
+);
