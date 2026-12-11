@@ -7,6 +7,7 @@ export default defineConfig({
       'test/domain/menu.test.js',
       'test/domain/bookingCancelledEmail.test.js',
       'test/domain/hike.test.js',
+      'test/domain/finishHike.test.js',
       'test/domain/hikeRegisteredEmail.test.js',
       'test/dto/hikes.test.js',
       'test/dto/cancelBooking.test.js',
