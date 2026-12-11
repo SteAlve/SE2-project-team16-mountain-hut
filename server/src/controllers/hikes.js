@@ -1,9 +1,11 @@
 /**
  * Controllers of the hikes: the hiker registers and lists their own (MH-20) and finishes one (MH-22), the
- * staff lists the active hikes of all hikers (MH-21). requireAuth has already put the logged-in user in
+ * staff lists the active hikes of all hikers (MH-21) and the alerts of the hikes that are not back (MH-24). requireAuth has already put the logged-in user in
  * req.user.
  */
-import { parseFinishHike, parseRegisterHike, toActiveHikeDto, toMyHikeDto } from '../dto/hikes.js';
+import {
+  parseFinishHike, parseRegisterHike, toActiveHikeDto, toHikeAlertsDto, toMyHikeDto,
+} from '../dto/hikes.js';
 
 // POST /api/hikes: the hiker registers a hike; the answer is the saved hike.
 export const makeRegisterHikeController = ({ registerHikeAndNotify }) => async (req, res) => {
@@ -30,4 +32,10 @@ export const makeFinishHikeController = ({ finishHike }) => async (req, res) => 
 export const makeListActiveHikesController = ({ listActiveHikes }) => async (req, res) => {
   const hikes = await listActiveHikes({ user: req.user });
   res.status(200).json(hikes.map(toActiveHikeDto));
+};
+
+// GET /api/staff/hike-alerts: the overdue hikes and the hikers who came back, for the pop-up of the staff (MH-24).
+export const makeListHikeAlertsController = ({ listHikeAlerts }) => async (req, res) => {
+  const alerts = await listHikeAlerts({ user: req.user });
+  res.status(200).json(toHikeAlertsDto(alerts));
 };
