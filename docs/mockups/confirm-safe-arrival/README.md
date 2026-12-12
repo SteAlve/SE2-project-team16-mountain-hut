@@ -103,7 +103,7 @@ The Planned and Finished tabs, the cancellation, *I didn't leave* and the other 
 | Footer, In progress | "Back, or never left? End the hike." Button **End hike** (primary). |
 | Footer, Completed | "Completed on *Sat 17 Jul · 15:12*." No button. |
 | Footer, Cancelled | "Cancelled on *Thu 15 Jul · 20:05*." No button. |
-| The rest | As in MH-20: day, destination, route, departure, return, planned route. |
+| The rest | The MH-20 card details and shared planned route, including *Hike destination* and the hut as *Return point*. |
 
 ### My hikes
 
@@ -133,7 +133,7 @@ The Planned and Finished tabs, the cancellation, *I didn't leave* and the other 
 
 | When | What the hiker sees |
 |---|---|
-| *Good to know* | Back from your hike? Press End hike. · Not leaving? Cancel the hike, or end it if it has started. · A finished hike cannot be reopened. · This helps the hut, but it does not replace rescue services. |
+| *Good to know* | All hikes must start and end at the hut. · Back from your hike? Press End hike. · Not leaving? Cancel the hike, or end it if it has started. · A finished hike cannot be reopened. · This helps the hut, but it does not replace rescue services. |
 | End your hike? | **End your hike?** "Tell the hut how your hike to *Passo Alpe Lunga* went. This cannot be undone." Choices: **I'm back safely** "I went and I am back." · **I didn't leave** "I never set off." Button: *Not now*. |
 | Cancel this hike? | **Cancel this hike?** "Your hike to *Cima Rossa* (*Sun 25 Jul · 06:30*) will be cancelled. This cannot be undone." Buttons: *Keep the hike*, *Cancel hike*. |
 | Back safely | Blue note: "Welcome back! Your hike to *Passo Alpe Lunga* is completed." |

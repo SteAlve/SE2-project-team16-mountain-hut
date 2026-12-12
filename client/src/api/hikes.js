@@ -4,7 +4,7 @@
  */
 import { request } from './request.js';
 
-// Registers a planned hike (MH-20): `start` (optional: without it the hike starts at the hut), `destination`, `route`,
+// Registers a planned hike (MH-20): `start` (omitted or null for the hut), `destination`, `route`,
 // `passagePoints` (in order, maybe empty), and the planned `departureAt` and expected `returnAt`, both
 // 'YYYY-MM-DDTHH:MM' in the hut's time.
 // Resolves to the saved hike { id, start, destination, route, passagePoints, departureAt, returnAt }; the server also
@@ -15,7 +15,7 @@ import { request } from './request.js';
 export const registerHike = ({ start, destination, route, passagePoints, departureAt, returnAt }) =>
   request('/hikes', {
     method: 'POST',
-    // A `start` left undefined is not in the JSON: the server starts the hike at the hut.
+    // JSON omits an undefined `start`. The start and return locations are the hut.
     body: JSON.stringify({ start, destination, route, passagePoints, departureAt, returnAt }),
   });
 

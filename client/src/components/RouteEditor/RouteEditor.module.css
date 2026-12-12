@@ -45,8 +45,22 @@
   z-index: 1;
 }
 
-/* A row with a label above its field: the icon sits lower. */
-.start,
+/* A row with a label above its value: centre the icon on the value. */
+.hut {
+  --icon-top: 20px;
+}
+
+.hut .label {
+  margin-bottom: 4px;
+  line-height: 20px;
+}
+
+.hutName {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+}
+
 .destination {
   --icon-top: 37px;
 }
@@ -55,18 +69,18 @@
   top: calc(var(--icon-top) + 14px);
 }
 
-.destination {
-  padding-bottom: 0;
+.back {
+  padding-bottom: 4px;
 }
 
-.destination::before {
+.back::before {
   bottom: auto;
   height: calc(var(--icon-top) + 14px);
 }
 
 .label {
   display: block;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -304,7 +318,10 @@
     --icon-top: 12px;
   }
 
-  .start,
+  .hut {
+    --icon-top: 20px;
+  }
+
   .destination {
     --icon-top: 40px;
   }

@@ -1372,7 +1372,7 @@
           "Hikes"
         ],
         "summary": "Register a hike",
-        "description": "A hiker registers a planned hike before leaving (MH-20), so that the hut has the information if the hiker does not come back as expected. A hike has a `start`, a `destination` (a name), a `route` (a text description, for example \"via the Chiaretto lake\"), the `passagePoints` between the start and the destination, in the order of the route and optional, and the planned `departureAt` and the expected `returnAt`. The `start` is optional: without it the hike starts at the hut, where a hike usually starts (a team decision: the product owner lists only the destination, the route and the passage points). The two times are the local date and time of the hut (`YYYY-MM-DDTHH:MM`, the same as the rest of the API) and the return must be after the departure. A hiker can register more than one hike, but the times of two hikes of the same hiker cannot overlap: a hike that starts when the other ends is fine. A hike takes the time from its departure to its expected return, or to the moment it was finished when that came first (MH-22): a cancelled hike takes none, so its time can be used again. The departure cannot be in the past, since the hike is registered before leaving; the times have no seconds, so a departure in the current minute is accepted. A hike is considered started at its departure time ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)). After the hike is saved, the hiker receives an email with its details; if the email fails, the hike stands and the response is the same. A refused registration saves nothing and sends no email. Only a hiker can register a hike.",
+        "description": "A hiker registers a planned hike before leaving (MH-20), so that the hut has the information if the hiker does not come back as expected. A hike has a `start`, a `destination` (a name), a `route` (a text description, for example \"via the Chiaretto lake\"), the `passagePoints` between the start and the destination, in the order of the route and optional, and the planned `departureAt` and the expected `returnAt`. All new hikes start and return at the hut ([PO issue #64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64)). Omit `start` or send `null`. The return location is implicit and `destination` names the goal of the hike. The two times are the local date and time of the hut (`YYYY-MM-DDTHH:MM`, the same as the rest of the API) and the return must be after the departure. A hiker can register more than one hike, but the times of two hikes of the same hiker cannot overlap: a hike that starts when the other ends is fine. A hike takes the time from its departure to its expected return, or to the moment it was finished when that came first (MH-22): a cancelled hike takes none, so its time can be used again. The departure cannot be in the past, since the hike is registered before leaving; the times have no seconds, so a departure in the current minute is accepted. A hike is considered started at its departure time ([issue #53](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/53)). After the hike is saved, the hiker receives an email with its details; if the email fails, the hike stands and the response is the same. A refused registration saves nothing and sends no email. Only a hiker can register a hike.",
         "operationId": "registerHike",
         "security": [
           {
@@ -1387,7 +1387,7 @@
                 "$ref": "#/components/schemas/RegisterHikeRequest"
               },
               "example": {
-                "start": "Pian del Re",
+                "start": null,
                 "destination": "Passo Alpe Lunga",
                 "route": "Ridge path, then down the south valley",
                 "passagePoints": [
@@ -1410,7 +1410,7 @@
                 },
                 "example": {
                   "id": 12,
-                  "start": "Pian del Re",
+                  "start": null,
                   "destination": "Passo Alpe Lunga",
                   "route": "Ridge path, then down the south valley",
                   "passagePoints": [
@@ -1426,7 +1426,7 @@
             }
           },
           "400": {
-            "description": "The request body is invalid: a wrong or unknown field, a start that is blank, too long or on more than one line, a destination or a route that is missing, blank or too long, a passage point that is blank, too long or on more than one line, a time that is not `YYYY-MM-DDTHH:MM` or a day that does not exist, a departure in the past (`code` `DEPARTURE_IN_PAST`), or a return that is not after the departure.",
+            "description": "The request body is invalid: a wrong or unknown field, a non-null `start`, a destination or a route that is missing, blank or too long, a passage point that is blank, too long or on more than one line, a time that is not `YYYY-MM-DDTHH:MM` or a day that does not exist, a departure in the past (`code` `DEPARTURE_IN_PAST`), or a return that is not after the departure.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1438,6 +1438,13 @@
                     "value": {
                       "error": "ValidationError",
                       "message": "destination is required"
+                    }
+                  },
+                  "customStart": {
+                    "summary": "The start is not null",
+                    "value": {
+                      "error": "ValidationError",
+                      "message": "start must be null (the hut)"
                     }
                   },
                   "departureInThePast": {
@@ -1586,7 +1593,7 @@
                   },
                   {
                     "id": 12,
-                    "start": "Pian del Re",
+                    "start": null,
                     "destination": "Passo Alpe Lunga",
                     "route": "Ridge path, then down the south valley",
                     "passagePoints": [
@@ -1684,7 +1691,7 @@
                 },
                 "example": {
                   "id": 12,
-                  "start": "Pian del Re",
+                  "start": null,
                   "destination": "Passo Alpe Lunga",
                   "route": "Ridge path, then down the south valley",
                   "passagePoints": [
@@ -4253,7 +4260,7 @@
                 "example": [
                   {
                     "id": 12,
-                    "start": "Pian del Re",
+                    "start": null,
                     "destination": "Passo Alpe Lunga",
                     "route": "Ridge path, then down the south valley",
                     "passagePoints": [
@@ -5573,21 +5580,20 @@
           "departureAt",
           "returnAt"
         ],
-        "description": "A hike to register (MH-20). Without `start` it starts at the hut.",
+        "description": "A hike to register (MH-20). The hike starts and returns at the hut.",
         "properties": {
           "start": {
             "type": "string",
             "nullable": true,
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "Where the hike starts, on one line. Optional: not sent or null means the hut, the usual start. A blank text is refused.",
-            "example": "Pian del Re"
+            "enum": [null],
+            "description": "Optional. Omit this property or send null to register a hike starting at the hut.",
+            "example": null
           },
           "destination": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "The name of the destination, on one line.",
+            "description": "The goal of the hike, on one line. The UI labels this field Hike destination.",
             "example": "Passo Alpe Lunga"
           },
           "route": {
@@ -5648,11 +5654,11 @@
           "start": {
             "type": "string",
             "nullable": true,
-            "description": "Where the hike starts. null: the hut, where a hike starts when the hiker did not choose another start."
+            "description": "The recorded starting point. Null means the hut and is the value for all new registrations. Older hikes can contain a saved starting point."
           },
           "destination": {
             "type": "string",
-            "description": "The name of the destination."
+            "description": "The goal of the hike. The return location is implicitly the hut for new hikes."
           },
           "route": {
             "type": "string",

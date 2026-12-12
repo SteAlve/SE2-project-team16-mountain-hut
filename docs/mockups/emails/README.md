@@ -35,7 +35,8 @@ Each email is shown inside a generic email app: subject, sender, recipient. The 
 | Product owner, [#44](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/44) | The reset link works for 24 hours. |
 | Login, screen 11 | A reset email is sent only if the email has an account. The page answers the same in both cases, so nobody can find out which emails are registered. |
 | MH-07, team decision | When an employee adds a hiker with a full profile, the server generates the password, sends it with the hiker account email and returns it once to the creating staff member for the account-created confirmation. The server keeps only its hash after creation. |
-| MH-20, team decision (not yet confirmed by the product owner) | A registered hike is emailed to the hiker, with its start, destination, route, passage points and times. A refused registration (missing information, overlap) sends no email ([register a hike mockup](../register-a-hike/README.md)). |
+| MH-20, team decision | A registered hike is emailed to the hiker with its route and times. A refused registration sends no email ([register a hike mockup](../register-a-hike/README.md)). |
+| Product owner, [#64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64) | Registrations start and end at the hut. Email 6 and the overdue alerts show both locations and label the goal *Hike destination*. |
 | Story MH-24 | A hike not ended 2 hours after its expected return time raises a notification, then a new one every hour until 6 hours. Each notification is a pop-up on the web page and an email to the warden ([overdue hikers mockup](../overdue-hikers/README.md)). |
 | Product owner, [#69](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/69) | If the hiker marks a safe arrival after the 2 hours and the warden was notified, the alerts stop and the system sends a "hiker returned" email to the warden, besides the pop-up for the staff. |
 | MH-24, team decision (not yet confirmed by the product owner) | The hours are counted from the expected return time (+2, +3, +4, +5, +6). One email per hiker per notification. A failed email is sent again at the next check. If the server was unavailable, a single email is sent when it is back, not one for each missed hour (product owner, [#52](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/52)). |
@@ -85,7 +86,7 @@ The emails share one layout, and the confirmation already uses it in [`server/sr
 | 8 | Overdue hiker, last alert | ![Overdue hiker, last alert on a phone](phone/08-overdue-hiker-last-alert.png) |
 | 9 | Hiker returned | ![Hiker returned on a phone](phone/09-hiker-returned.png) |
 
-Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1044 and 390 × 1071. The overdue hiker emails (7 and 8) are 1280 × 1087 and 390 × 1174. The hiker returned email (9) is 1280 × 734 and 390 × 833.
+Some emails are longer, so their screens are taller: 1280 × 997 and 390 × 1043 for the confirmation (1), 1280 × 1191 and 390 × 1312 for the changed-booking email (3), 1280 × 840 and 390 × 888 for the hiker account email (5). The cancelled-booking email (4) is 1280 × 820 and 390 × 900. The hike email (6) is 1280 × 1084 and 390 × 1206. The overdue hiker emails (7 and 8) are 1280 × 1020 and 390 × 1127. The hiker returned email (9) is 1280 × 762 and 390 × 857.
 
 ## 1. Booking confirmation (MH-03)
 
@@ -344,7 +345,7 @@ See you at the hut!
 |---|---|
 | Title | Your hike is registered |
 | Text | Hello *first name last name*, here are the details of the hike you registered. |
-| Rows | Name · **Start** (the one the hiker entered, *Rifugio Alpe Lunga* for a hike from the hut) · **Destination** · **Route** · **Departure** (*17 July 2027, 07:30*) · **Expected return** (*17 July 2027, 17:00*) · **Registered on** (*14 July 2027, 11:20*) |
+| Rows | Name · **Starting point** (*Rifugio Alpe Lunga*) · **Hike destination** · **Return to** (*Rifugio Alpe Lunga*) · **Route** · **Departure** (*17 July 2027, 07:30*) · **Expected return** (*17 July 2027, 17:00*) · **Registered on** (*14 July 2027, 11:20*) |
 | Passage points | When the hike has passage points: the title **Passage points** (as **Dietary needs** in the confirmation, [Dietary needs](#dietary-needs-mh-05)), then one row *In order* with the points, each on its own line, in the order of the route. A hike without passage points has no such part. |
 | End | Have a good hike! |
 
@@ -356,8 +357,9 @@ Hello Giulia Rossi,
 Your hike is registered. These are the details:
 
 Name: Giulia Rossi
-Start: Rifugio Alpe Lunga
-Destination: Passo Alpe Lunga
+Starting point: Rifugio Alpe Lunga
+Hike destination: Passo Alpe Lunga
+Return to: Rifugio Alpe Lunga
 Route: Ridge path, then down the south valley
 Departure: 17 July 2027, 07:30
 Expected return: 17 July 2027, 17:00
@@ -370,7 +372,9 @@ Passage points, in order:
 Have a good hike!
 ```
 
-The name comes from the account and the other texts are typed by the hiker (start, destination, route, passage points): they are escaped in the HTML, like the name in the confirmation.
+Both formats show the hut as **Starting point** and **Return to** when the saved start is null. A legacy hike shows its recorded **Starting point** and omits **Return to**. Its **Expected return** time is still shown. Escape the account name and the recorded start, destination, route and passage points in HTML.
+
+The Figma exports preview the optional MH-23 **Party size** row after **Name**. Add that row in HTML and plain text when MH-23 supplies it. Keep party member names and phone numbers private.
 
 ## 7. Overdue hiker (MH-24)
 
@@ -384,7 +388,7 @@ It is sent to the warden 2 hours after the expected return time of a hike that h
 |---|---|
 | Title | *first name last name* is *N* hours late |
 | Text | The hike has not been marked as ended. |
-| Rows | Hiker · **Start** (*Rifugio Alpe Lunga* for a hike from the hut) · **Destination** · **Route** · **Departure** (*17 July 2027, 08:00*) · **Expected return** (*17 July 2027, 15:30*) |
+| Rows | Hiker · **Starting point** (*Rifugio Alpe Lunga*) · **Hike destination** · **Return to** (*Rifugio Alpe Lunga*) · **Route** · **Departure** (*17 July 2027, 08:00*) · **Expected return** (*17 July 2027, 15:30*) |
 | Passage points | As in the hike email (email 6): the title, then one row *In order*. A hike without passage points has no such part. |
 | End | At 2, 3, 4 and 5 hours: "Next alert in 1 hour if the hike is still open." At 6 hours: "This is the last alert for this hike." |
 
@@ -396,8 +400,9 @@ Luca Bianchi is 2 hours late.
 The hike has not been marked as ended.
 
 Hiker: Luca Bianchi
-Start: Rifugio Alpe Lunga
-Destination: Lago Chiaretto
+Starting point: Rifugio Alpe Lunga
+Hike destination: Lago Chiaretto
+Return to: Rifugio Alpe Lunga
 Route: Via the Chiaretto lake
 Departure: 17 July 2027, 08:00
 Expected return: 17 July 2027, 15:30
@@ -422,7 +427,7 @@ It is sent to the warden when a hiker ends a hike (MH-22) after the alerts of em
 |---|---|
 | Title | *first name last name* is back safely |
 | Text | The hiker has ended the hike. The emergency is solved: you can stop any safety procedure you have started. |
-| Rows | Hiker · **Destination** · **Expected return** (*17 July 2027, 15:30*) · **Back on** (*17 July 2027, 19:20*, the time the hiker ended the hike) |
+| Rows | Hiker · **Hike destination** · **Expected return** (*17 July 2027, 15:30*) · **Back on** (*17 July 2027, 19:20*, the time the hiker ended the hike) |
 | End | No more alerts are sent for this hike. |
 
 **Plain text:**
@@ -433,7 +438,7 @@ Luca Bianchi is back safely.
 The hiker has ended the hike. The emergency is solved: you can stop any safety procedure you have started.
 
 Hiker: Luca Bianchi
-Destination: Lago Chiaretto
+Hike destination: Lago Chiaretto
 Expected return: 17 July 2027, 15:30
 Back on: 17 July 2027, 19:20
 
@@ -441,6 +446,8 @@ No more alerts are sent for this hike.
 ```
 
 The name comes from the account and the destination is typed by the hiker: they are escaped in the HTML.
+
+When integrating MH-24, use the same detail rows in HTML and plain text. Use the shared overdue template for emails 7 and 8 and the existing four-row returned template for email 9. Preserve the subject, recipients, notification schedule and last-alert conditions.
 
 ## Left out on purpose
 
