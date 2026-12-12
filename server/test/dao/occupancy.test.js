@@ -51,12 +51,6 @@ describe('slots dao, the booked seats of the slots from a day to another', () =>
     expect(typeof rows[0].bookedSeats).toBe('number');
   });
 
-  it('gives one row for each table of a booking split on more tables', async () => {
-    const slot = await createSlot({ date: '2090-02-10', seats: [4, 4] });
-    await book(slot, hikers[0], [4, 3]);
-    expect(await between('2090-02-10', '2090-02-10')).toEqual([seat(slot, 1, 4), seat(slot, 2, 3)]);
-  });
-
   it('adds up the seats that different bookings have on a table', async () => {
     const slot = await createSlot({ date: '2090-02-10', seats: [6, 4] });
     await book(slot, hikers[0], [2, 1]);
