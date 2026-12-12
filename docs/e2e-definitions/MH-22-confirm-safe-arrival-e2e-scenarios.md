@@ -156,8 +156,9 @@ following observable behaviour to users and Playwright tests.
    existing DAO integration tests; here only a new registration that is allowed
    afterwards is checked.
 5. MH-22 itself sends no email when a hike is finished. If the hike had overdue
-   alerts, MH-24 raises a "hiker returned" alert and emails the warden within a
-   minute; that belongs to MH-24. The no-email assertions below therefore use hikes
+   alerts, MH-24 raises a "hiker returned" alert within a minute, and emails the
+   warden only if an overdue notification had been emailed to the warden before
+   and the email is delivered successfully; that belongs to MH-24. The no-email assertions below therefore use hikes
    that are not overdue (less than 2 hours past their expected return, no alert).
 6. Status times and the order of the list use the hut time zone
    (`HUT_TIME_ZONE`, default `Europe/Rome`).
@@ -184,8 +185,10 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
 
 1. The page opens on **In progress** (on **Planned** in the second variant). The
    tab names carry `2`, `2` and `2` (`0`, `2` and `2` in the second variant).
-2. **In progress** shows A and then B (in order of departure), each with status
-   **In progress**, the text `Back, or never left? End the hike.` and **End hike**.
+2. **In progress** shows, in the first variant, A and then B (in order of
+   departure), each with status **In progress**, the text `Back, or never left? End
+   the hike.` and **End hike**. In the second variant it shows **No hike in
+   progress.** and no card.
 3. **Planned** shows the two hikes by departure date, each with **Planned**, `Not
    leaving? Cancel the hike.` and **Cancel hike**.
 4. **Finished** shows the completed hike first and then the cancelled one (the
@@ -194,7 +197,7 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
    has a button.
 5. An empty tab shows its own message. Nothing is changed by looking.
 6. On a phone (390 × 844 CSS pixels) the status is above the destination, the
-   three tabs share the width of the screen and the buttons are as wide as the card.
+   three tabs share the width of the screen and the action button of each card occupies the full width of its footer.
 
 ## Scenario 2: "I'm back safely" completes the hike in progress
 
