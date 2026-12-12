@@ -18,7 +18,7 @@ describe('bookedSeatsBySlot', () => {
     expect(bookedSeatsBySlot([]).size).toBe(0);
   });
 
-  it('groups the booked seats of each table by slot', () => {
+  it('groups the booked seats of each table by slot, keeping apart equal table numbers', () => {
     const bySlot = bookedSeatsBySlot([
       { slotId: 1, tableNumber: 1, bookedSeats: 4 },
       { slotId: 1, tableNumber: 2, bookedSeats: 2 },
@@ -26,15 +26,6 @@ describe('bookedSeatsBySlot', () => {
     ]);
     expect(bySlot.get(1)).toEqual(booked([[1, 4], [2, 2]]));
     expect(bySlot.get(2)).toEqual(booked([[1, 6]]));
-  });
-
-  it('keeps two slots apart even when their tables have the same numbers', () => {
-    const bySlot = bookedSeatsBySlot([
-      { slotId: 1, tableNumber: 1, bookedSeats: 3 },
-      { slotId: 2, tableNumber: 1, bookedSeats: 5 },
-    ]);
-    expect(bySlot.get(1).get(1)).toBe(3);
-    expect(bySlot.get(2).get(1)).toBe(5);
   });
 
   it('has no entry for a slot without bookings', () => {
