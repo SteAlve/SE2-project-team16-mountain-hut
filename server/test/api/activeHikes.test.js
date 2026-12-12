@@ -64,7 +64,9 @@ describe('MH-21 active hikes API', () => {
       passagePoints: [],
       departureAt: toLocal(departureAt),
       returnAt: toLocal(returnAt),
-      hiker: { id: hikerId, firstName: 'Anna', lastName: 'Rossi' },
+      partySize: null,
+      partyMembers: [],
+      hiker: { id: hikerId, firstName: 'Anna', lastName: 'Rossi', phone: null },
       state: 'ON_TIME',
       minutesLate: 0,
     }]);

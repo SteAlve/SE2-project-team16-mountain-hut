@@ -66,6 +66,8 @@ describe('registerHike', () => {
       passagePoints: ['Viso Mozzo'],
       departureAt: departure,
       returnAt: back,
+      partySize: null,
+      partyMembers: [],
     });
   });
 

@@ -27,6 +27,8 @@ describe('hike domain helpers', () => {
       passagePoints: ['Viso Mozzo'],
       departureAt: departureAt.toISOString(),
       returnAt: returnAt.toISOString(),
+      partySize: null,
+      partyMembers: [],
     });
   });
 
@@ -53,7 +55,7 @@ describe('hike domain helpers', () => {
       state: 'ON_TIME',
       minutesLate: 0,
     });
-    expect(active.hiker).toEqual({ id: 7, firstName: 'Anna', lastName: 'Rossi' });
+    expect(active.hiker).toEqual({ id: 7, firstName: 'Anna', lastName: 'Rossi', phone: null });
     expect(active).not.toHaveProperty('hikerId');
     expect(active).not.toHaveProperty('firstName');
   });

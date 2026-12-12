@@ -16,6 +16,8 @@ describe('hike DTOs', () => {
     expect(parseRegisterHike({ ...valid, destination: '  Passo Alpe Lunga  ' })).toEqual({
       ...valid,
       destination: 'Passo Alpe Lunga',
+      partySize: null,
+      partyMembers: [],
     });
   });
 
@@ -81,13 +83,13 @@ describe('hike DTOs', () => {
   });
 
   it('maps the saved hike to the API DTO, without the fields only the email needs', () => {
-    const hike = { ...valid, id: 12 };
+    const hike = { ...valid, id: 12, partySize: null, partyMembers: [] };
     expect(toHikeDto({ ...hike, registeredAt: '2090-07-17T12:01' })).toEqual(hike);
   });
 
   it('maps an active hike to the API DTO, with only the id and the name of the hiker (MH-21)', () => {
-    const hike = { ...valid, id: 12 };
-    const hiker = { id: 7, firstName: 'Anna', lastName: 'Rossi' };
+    const hike = { ...valid, id: 12, partySize: null, partyMembers: [] };
+    const hiker = { id: 7, firstName: 'Anna', lastName: 'Rossi', phone: null };
     expect(toActiveHikeDto({
       ...hike,
       registeredAt: '2090-07-17T12:01',

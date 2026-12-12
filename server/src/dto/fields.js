@@ -41,15 +41,17 @@ export const requireEmail = (body, field = 'email') => {
   return email;
 };
 
-// The phone of the body, which can be left out: not sent, null and '' all mean no phone (null).
-export const optionalPhone = (body) => {
-  const { phone } = body;
+// A phone that can be left out: not sent, null and '' all mean no phone (null). `field` names it in the error.
+export const optionalPhoneValue = (phone, field = 'phone') => {
   if (phone === undefined || phone === null || phone === '') return null;
   if (typeof phone !== 'string' || !PHONE_PATTERN.test(phone.trim()) || !/\d/.test(phone)) {
-    throw new ValidationError('phone must contain only digits, spaces and a leading +');
+    throw new ValidationError(`${field} must contain only digits, spaces and a leading +`);
   }
   return phone.trim();
 };
+
+// The phone of the body, which can be left out: not sent, null and '' all mean no phone (null).
+export const optionalPhone = (body) => optionalPhoneValue(body.phone);
 
 export const requirePositiveInteger = (value, field) => {
   if (!Number.isSafeInteger(value) || value < 1) {

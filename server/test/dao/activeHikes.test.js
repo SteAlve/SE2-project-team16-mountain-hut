@@ -51,9 +51,12 @@ describe('hikes dao, active hikes (MH-21)', () => {
         passagePoints: ['Viso Mozzo'],
         departureAt: new Date('2090-07-15T08:00:00Z'),
         returnAt: new Date('2090-07-15T12:00:00Z'),
+        partySize: null,
+        partyMembers: [],
         hikerId: marco,
         firstName: 'Marco',
         lastName: 'Bianchi',
+        phone: null,
       },
       expect.objectContaining({ id: late, hikerId: anna, firstName: 'Anna', lastName: 'Rossi' }),
     ]);

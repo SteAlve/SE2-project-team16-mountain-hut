@@ -8,10 +8,14 @@
  * The start, the destination, the route and the passage points are typed by the hiker, so they are
  * escaped in the HTML. The route can have more than one line, and it keeps them in the HTML too. The
  * times are the local time of the hut: 'YYYY-MM-DDTHH:MM'.
+ *
+ * MH-23: the row Party size, right below Name: `1 person`, `N people` or `Not specified` (domain/hikeParty.js).
+ * The email has neither the names nor the phones of the other members.
  */
 import {
   closing, detailRow, emailPage, escapeHtml, FONT, HUT_NAME, INK, moment, paragraph,
 } from './emailLayout.js';
+import { partySizeLabel } from './hikeParty.js';
 
 const END = 'Have a good hike!';
 
@@ -20,11 +24,12 @@ const linesHtml = (text) => escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
 
 export const hikeRegisteredEmail = ({
   email, firstName, lastName, start, destination, route, passagePoints, departureAt, returnAt,
-  registeredAt,
+  registeredAt, partySize = null,
 }) => {
   const name = `${firstName} ${lastName}`;
   const rows = [
     ['Name', name],
+    ['Party size', partySizeLabel(partySize)],
     ['Start', start ?? HUT_NAME],
     ['Destination', destination],
     ['Route', route],

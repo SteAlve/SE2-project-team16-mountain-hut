@@ -1,10 +1,27 @@
 /**
- * DAO of the hikes of the hikers (table hike, MH-20 and MH-22). It only reads and writes rows: the rules
- * of the hut are in the use cases, and the one the database decides (two hikes of a hiker cannot overlap
- * in time) is the constraint hike_no_overlap. The departure, the return and the moment a hike was
- * finished (null while it is not) are instants (Date). A null start means the hut.
+ * DAO of the hikes of the hikers (table hike, MH-20 and MH-22) and of their party (MH-23: the column
+ * party_size and the table hike_party_member). It only reads and writes rows: the rules of the hut are in the
+ * use cases, and the one the database decides (two hikes of a hiker cannot overlap in time) is the constraint
+ * hike_no_overlap. The departure, the return and the moment a hike was finished (null while it is not) are
+ * instants (Date). A null start means the hut; a null party size means it was not specified.
  */
-import { all, get, inTransaction } from './db.js';
+import { all, get, inTransaction, run } from './db.js';
+
+// The other members of the party of the hike, in the order the hiker gave them: an array (maybe empty) of
+// { firstName, lastName, phone }, phone null when it was not given.
+const PARTY_MEMBERS = `
+  COALESCE(
+    (
+      SELECT json_agg(
+        json_build_object('firstName', member.first_name, 'lastName', member.last_name, 'phone', member.phone)
+        ORDER BY member.position
+      )
+      FROM hike_party_member AS member
+      WHERE member.hike_id = hike.id
+    ),
+    '[]'::json
+  )
+`;
 
 const COLUMNS = `
   id,
@@ -15,8 +32,29 @@ const COLUMNS = `
   departure_at AS "departureAt",
   return_at AS "returnAt",
   finished_at AS "finishedAt",
-  created_at AS "createdAt"
+  created_at AS "createdAt",
+  party_size AS "partySize",
+  ${PARTY_MEMBERS} AS "partyMembers"
 `;
+
+// Saves the other members of the party of a hike, in order (MH-23). Inside the transaction of the caller.
+const insertPartyMembers = async (hikeId, partyMembers) => {
+  if (partyMembers.length === 0) return;
+  await run(
+    `
+      INSERT INTO hike_party_member (hike_id, position, first_name, last_name, phone)
+      SELECT $1, member.position, member.first_name, member.last_name, member.phone
+      FROM unnest($2::TEXT[], $3::TEXT[], $4::TEXT[]) WITH ORDINALITY
+        AS member (first_name, last_name, phone, position)
+    `,
+    [
+      hikeId,
+      partyMembers.map(({ firstName }) => firstName),
+      partyMembers.map(({ lastName }) => lastName),
+      partyMembers.map(({ phone }) => phone ?? null),
+    ],
+  );
+};
 
 // The time a hike takes, as a range: the same as in the constraint hike_no_overlap. From its departure to
 // its expected return, or to the moment it was finished when that came first. A hike finished before its
@@ -27,22 +65,29 @@ const TAKEN = `tstzrange(
   '[)'
 )`;
 
-// Saves a hike. Returns the saved row, or null when its times overlap another hike of the same
-// hiker (the constraint hike_no_overlap decides, so two requests at the same time cannot both
+// Saves a hike with its party (MH-23: the party size, null when not specified, and the other members whose
+// details are known, maybe none), all or nothing. Returns the saved row, or null when its times overlap another
+// hike of the same hiker (the constraint hike_no_overlap decides, so two requests at the same time cannot both
 // succeed). A hike that starts when another ends does not overlap it. Any other error is thrown.
 // The savepoint of inTransaction keeps a transaction around it usable after a refused hike.
 export const insert = async ({
-  hikerId, start, destination, route, passagePoints, departureAt, returnAt,
+  hikerId, start, destination, route, passagePoints, departureAt, returnAt, partySize = null, partyMembers = [],
 }) => {
   try {
-    return await inTransaction(() => get(
-      `
-        INSERT INTO hike (hiker_id, start_point, destination, route, passage_points, departure_at, return_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING ${COLUMNS}
-      `,
-      [hikerId, start, destination, route, passagePoints, departureAt, returnAt],
-    ));
+    return await inTransaction(async () => {
+      const saved = await get(
+        `
+          INSERT INTO hike (
+            hiker_id, start_point, destination, route, passage_points, departure_at, return_at, party_size
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          RETURNING id
+        `,
+        [hikerId, start, destination, route, passagePoints, departureAt, returnAt, partySize],
+      );
+      await insertPartyMembers(saved.id, partyMembers);
+      return get(`SELECT ${COLUMNS} FROM hike WHERE id = $1`, [saved.id]);
+    });
   } catch (error) {
     if (error.constraint === 'hike_no_overlap') return null;
     throw error;
@@ -88,6 +133,29 @@ export const finish = ({ hikeId, hikerId, finishedAt }) => get(
   [hikeId, hikerId, finishedAt],
 );
 
+// Replaces the party of a hike of the hiker (MH-23): the party size and the other members, all of them, in one
+// transaction. Only while the hike can still be changed: it is not finished and its departure is after `now`
+// (product owner, #71: until the hike starts; a hike starts at its departure, the instant included, #53). The
+// condition is in the UPDATE, which also locks the row until the end of the transaction, so a hike finished
+// (MH-22) at the same time cannot get a new party, and two updates at the same time are saved one after the
+// other, never mixed. Returns the hike with its new party, or null when nothing was changed: the hike does not
+// exist, it is someone else's, it is finished or it has started (findOfHiker tells which). Nothing is saved then.
+export const updateParty = ({ hikeId, hikerId, partySize, partyMembers, now }) => inTransaction(async () => {
+  const updated = await get(
+    `
+      UPDATE hike
+      SET party_size = $3
+      WHERE id = $1::BIGINT AND hiker_id = $2 AND finished_at IS NULL AND departure_at > $4
+      RETURNING id
+    `,
+    [hikeId, hikerId, partySize, now],
+  );
+  if (updated === null) return null;
+  await run('DELETE FROM hike_party_member WHERE hike_id = $1', [updated.id]);
+  await insertPartyMembers(updated.id, partyMembers);
+  return get(`SELECT ${COLUMNS} FROM hike WHERE id = $1`, [updated.id]);
+});
+
 // All the hikes of a hiker, in order of departure.
 export const findByHiker = (hikerId) => all(
   `
@@ -100,9 +168,10 @@ export const findByHiker = (hikerId) => all(
 );
 
 // The active hikes of all hikers (MH-21): the ones whose departure is not after `now` and that are not
-// finished, with the name of the hiker, the soonest expected return first. A hike is started at its planned
-// departure time (product owner, PO issue 53 of the requirements repository), the departure instant
-// included. It stays active also past its expected return, until its hiker finishes it (MH-22).
+// finished, with the name and the phone of the hiker (the contact of the party, MH-23) and the party, the
+// soonest expected return first. A hike is started at its planned departure time (product owner, PO issue 53
+// of the requirements repository), the departure instant included. It stays active also past its expected
+// return, until its hiker finishes it (MH-22).
 export const findActive = (now) => all(
   `
     SELECT
@@ -113,9 +182,12 @@ export const findActive = (now) => all(
       hike.passage_points AS "passagePoints",
       hike.departure_at AS "departureAt",
       hike.return_at AS "returnAt",
+      hike.party_size AS "partySize",
+      ${PARTY_MEMBERS} AS "partyMembers",
       hiker.id AS "hikerId",
       hiker.first_name AS "firstName",
-      hiker.last_name AS "lastName"
+      hiker.last_name AS "lastName",
+      hiker.phone AS "phone"
     FROM hike
     JOIN app_user AS hiker ON hiker.id = hike.hiker_id
     WHERE hike.departure_at <= $1 AND hike.finished_at IS NULL
