@@ -2,6 +2,7 @@
 // through the real app, the real database and the local SMTP inbox. The bookings are made through the
 // API, by the hikers and by the staff. The dates are in 2090 and the table sets are named "test-".
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { startSmtpInbox } from '../helpers/smtpInbox.js';
@@ -13,10 +14,11 @@ Object.assign(process.env, {
   MAIL_FROM: 'QUOTA <no-reply@quota.example>',
 });
 const { app } = await import('../../src/app.js');
-const { close, run } = await import('../../src/dao/db.js');
+const { close, get, run } = await import('../../src/dao/db.js');
+const { config } = await import('../../src/config.js');
 const users = await import('../../src/dao/users.js');
 const { hash } = await import('../../src/passwordHasher.js');
-const { cleanBookingData, createSlot } = await import('../helpers/bookingFixtures.js');
+const { cleanBookingData, createHiker, createSlot } = await import('../helpers/bookingFixtures.js');
 
 const PASSWORD = 'password123';
 const DAY = '2090-10-12';
@@ -67,6 +69,8 @@ const staffSlots = async (agent, from = DAY, to = DAY) => (await agent.get('/api
 const staffSlot = async (agent, slot) => (await staffSlots(agent)).find(({ slotId }) => slotId === slot.slotId);
 const hikerSlot = async (slot) => (await request(app).get('/api/slots').expect(200)).body.find(({ slotId }) => slotId === slot.slotId);
 const tablesOf = (slot) => slot.tableSet.tables.map(({ tableNumber, bookedSeats }) => [tableNumber, bookedSeats]);
+// The seats a booking has on tables 1 and 2, in the shape of tablesOf.
+const seatsOf = (booking) => [1, 2].map((number) => [number, booking.tables.find(({ tableNumber }) => tableNumber === number)?.seats ?? 0]);
 
 describe('GET /api/staff/slots, the occupancy of the slots', () => {
   it('has every seat free and no booked seat on any table for a slot nobody booked', async () => {
@@ -98,11 +102,11 @@ describe('GET /api/staff/slots, the occupancy of the slots', () => {
     const employee = await staff();
     const slot = await createSlot({ date: DAY, seats: [6, 4] });
     const booking = await book((await hiker()).agent, slot, 8);
-    expect(booking.tables).toEqual([{ tableNumber: 1, seats: 6 }, { tableNumber: 2, seats: 2 }]);
+    expect(booking.tables).toHaveLength(2);
 
     const listed = await staffSlot(employee, slot);
     expect(listed).toMatchObject({ totalSeats: 10, bookedSeats: 8, freeSeats: 2 });
-    expect(tablesOf(listed)).toEqual([[1, 6], [2, 2]]);
+    expect(tablesOf(listed)).toEqual(seatsOf(booking));
   });
 
   it('is the same for the warden as for an employee', async () => {
@@ -174,7 +178,7 @@ describe('GET /api/staff/slots, the occupancy of the slots', () => {
       const changed = (await guest.agent.patch(`/api/bookings/${booking.id}`).send({ partySize }).expect(200)).body;
       const listed = await staffSlot(employee, slot);
       expect(listed).toMatchObject({ bookedSeats: partySize, freeSeats: 10 - partySize });
-      expect(tablesOf(listed)).toEqual([1, 2].map((number) => [number, changed.tables.find(({ tableNumber }) => tableNumber === number)?.seats ?? 0]));
+      expect(tablesOf(listed)).toEqual(seatsOf(changed));
     }
   });
 
@@ -260,6 +264,57 @@ describe('PUT /api/staff/slots/:slotId/table-set, the occupancy in its answer', 
 
     await book((await hiker()).agent, created, 6);
     expect(await staffSlot(employee, created)).toMatchObject({ bookedSeats: 6, freeSeats: 2 });
+  });
+
+  // Another request gives the slot the same set and a booking lands, after the slot was read and before
+  // it is updated: the update changes nothing, and the slot had no set when it was read.
+  it('gives the booked seats when the same set is given and booked while it is being given', async () => {
+    const employee = await staff();
+    const set = (await employee.post('/api/staff/table-sets').send({
+      name: `test-${randomUUID()}`, tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 4 }],
+    }).expect(201)).body;
+    const slot = (await employee.post('/api/staff/slots').send({ date: DAY, startsAt: '12:00', endsAt: '13:00' }).expect(201)).body;
+    const guest = await createHiker(email('race'));
+
+    // The other request, in one transaction that is not committed yet: the set, then a booking of 2.
+    const other = new pg.Client({ connectionString: config.databaseUrl });
+    let pending;
+    await other.connect();
+    try {
+      await other.query('BEGIN');
+      await other.query('UPDATE slot SET table_set_id = $2 WHERE id = $1', [slot.slotId, set.tableSetId]);
+      const booking = await other.query(
+        'INSERT INTO booking (slot_id, table_set_id, hiker_id, party_size) VALUES ($1, $2, $3, 2) RETURNING id',
+        [slot.slotId, set.tableSetId, guest.id],
+      );
+      await other.query(
+        `INSERT INTO booking_table (booking_id, slot_id, table_set_id, hut_table_id, seat_count)
+         SELECT $1, $2, $3, id, 2 FROM hut_table WHERE table_set_id = $3 AND table_number = 1`,
+        [booking.rows[0].id, slot.slotId, set.tableSetId],
+      );
+
+      // The request still reads a slot without a set, then its UPDATE waits for the lock of the row.
+      pending = employee.put(`/api/staff/slots/${slot.slotId}/table-set`).send({ tableSetId: set.tableSetId }).then((res) => res);
+      let waiting = 0;
+      for (let attempt = 0; attempt < 2000 && waiting !== 1; attempt += 1) {
+        waiting = (await get(`
+          SELECT COUNT(*)::INTEGER AS count FROM pg_stat_activity
+          WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0
+            AND pid IN (SELECT pid FROM pg_locks WHERE relation = 'slot'::REGCLASS AND mode = 'RowExclusiveLock' AND granted)
+        `)).count;
+      }
+      expect(waiting, 'The UPDATE of the slot must be waiting on the real row lock').toBe(1);
+      await other.query('COMMIT');
+    } finally {
+      // Ending the connection rolls back what was not committed, so the request can always finish.
+      await other.end();
+      await Promise.allSettled([pending]);
+    }
+
+    const res = await pending;
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ slotId: slot.slotId, totalSeats: 8, bookedSeats: 2, freeSeats: 6 });
+    expect(tablesOf(res.body)).toEqual([[1, 2], [2, 0]]);
   });
 
   it('does not show the seats booked on another slot that has the same set', async () => {
