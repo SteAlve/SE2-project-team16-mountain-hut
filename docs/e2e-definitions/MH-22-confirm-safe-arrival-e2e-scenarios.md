@@ -23,7 +23,10 @@ absence of an email are team decisions that the product owner has not confirmed
 yet (see the [mockup](../mockups/confirm-safe-arrival/README.md) and its open
 questions).
 
-Registering a hike, its validation and its confirmation email are covered by
+The backend integration tests (PRs #258 and #263) already cover the finish use
+case, authorization, invalid and repeated requests, database concurrency and the
+overlap constraints. These scenarios therefore test only what a browser adds: the
+page, its dialogs and states, and the effects on other pages. Registering a hike, its validation and its confirmation email are covered by
 MH-20; the staff list of active hikes by MH-21. They are used here only to
 create fixtures or to check what finishing a hike changes elsewhere. The alerts
 for late and overdue hikes (MH-24, MH-26), editing a hike (MH-27) and finishing
@@ -57,12 +60,13 @@ following observable behaviour to users and Playwright tests.
 1. A tab list named **Your hikes** has three tabs: **In progress**, **Planned**
    and **Finished**. Each tab's name carries its number of hikes (for example
    `In progress 1`).
-2. **In progress** lists the hikes in progress (at most one, because the hikes of
-   one hiker cannot overlap), **Planned** the hikes to come by departure date
-   and **Finished** the completed and the cancelled hikes by departure date,
+2. **In progress** lists the hikes in progress in order of departure (there can be
+   several: two hikes of one hiker may not overlap in time, but an earlier hike
+   stays in progress after its expected return until it is finished),
+   **Planned** the hikes to come by departure date and **Finished** the completed and the cancelled hikes by departure date,
    the most recent first.
-3. On load the page opens **In progress** when there is a hike in progress,
-   otherwise **Planned**. An empty tab says **No hike in progress.**,
+3. On load the page opens **In progress** when there is at least one hike in
+   progress, otherwise **Planned**. An empty tab says **No hike in progress.**,
    **No planned hikes.** or **No finished hikes yet.**
 4. After a hike is finished the page opens **Finished**, where the hike is.
 
@@ -127,43 +131,49 @@ following observable behaviour to users and Playwright tests.
 1. Days and times are the local time of the hut, as the API sends them
    (`YYYY-MM-DDTHH:MM`): the client converts no time zone. They are shown as
    `Sat 17 Jul · 15:12` (with the year when it is not the current one).
-2. The note about a finished hike is not stored: a reload of the page removes it.
+2. Only the confirmation note is temporary: a reload of the page removes it. The
+   finished hike and its time are persisted and stay visible in **Finished**.
 
 ## Shared constraints
 
 1. Only the hiker who registered a hike can finish it, with
-   `POST /api/hikes/{hikeId}/finish` (no body). Another hiker's hike gives the
-   same `404` as a hike that does not exist. An employee or the warden gets
-   `403` and a visitor `401`. Finishing a hike for a hiker is MH-30.
-2. The server saves the minute of the request, rounded down (seconds zero), as
-   `finished_at`. The status is decided from the server clock, not from the
+   `POST /api/hikes/{hikeId}/finish` (no body). Authorization, invalid ids, repeated
+   and simultaneous requests are covered by the backend integration tests. Finishing
+   a hike for a hiker is MH-30.
+2. The server saves the minute of the request, rounded down (seconds and
+   milliseconds zero), as `finished_at`. The status is decided from the server clock, not from the
    button pressed: a hike finished **before** its planned departure is
    `CANCELLED`, one finished at or after it is `COMPLETED`, also when the hiker
    never left.
 3. Finishing cannot be undone. A hike already finished answers `409` with the
    code `HIKE_ALREADY_FINISHED` and, in `details.hike`, its `destination`,
    `departureAt`, `returnAt`, `status` and `finishedAt`. Nothing writes
-   `finished_at` twice; of two simultaneous requests only one succeeds.
-4. An invalid `hikeId` (not a positive integer) or a request with a body that
-   has fields answers `400`.
-5. A finished hike leaves the list of the active hikes of the staff (MH-21) and
-   raises no alert (MH-24, MH-26). It stops taking time for the rule against
-   overlapping hikes of the same hiker (MH-20): its time ends at the moment it
-   was finished when that came first, and a cancelled hike takes none.
-6. No email is sent to anyone when a hike is finished.
-7. Status times and the order of the list use the hut time zone
+   `finished_at` twice.
+4. A finished hike leaves the list of the active hikes of the staff (MH-21). It
+   stops taking time for the rule against overlapping hikes of the same hiker
+   (MH-20): its time ends at the moment it was finished when that came first, and
+   a cancelled hike takes none. The enforcement of that rule is covered by the
+   existing DAO integration tests; here only a new registration that is allowed
+   afterwards is checked.
+5. MH-22 itself sends no email when a hike is finished. If the hike had overdue
+   alerts, MH-24 raises a "hiker returned" alert and emails the warden within a
+   minute; that belongs to MH-24. The no-email assertions below therefore use hikes
+   that are not overdue (less than 2 hours past their expected return, no alert).
+6. Status times and the order of the list use the hut time zone
    (`HUT_TIME_ZONE`, default `Europe/Rome`).
 
 ## Scenario 1: My hikes groups the hikes in tabs with their buttons
 
-Run desktop and a representative phone variant independently.
+Run desktop and a phone variant (390 × 844 CSS pixels) independently.
 
 **Given**
 
-1. A hiker is logged in. Distinct, identifiable hikes exist: one in progress,
-   two planned (different departures), one completed and one cancelled (the
-   completed one with the later departure). Seed them directly, because
-   registration refuses a hike that has already started.
+1. A hiker is logged in. Distinct, identifiable hikes exist, seeded directly
+   because registration refuses a hike that has already started: two in progress
+   that do not overlap (A departed 6 hours ago and was expected back 90 minutes
+   ago, so it is late but not overdue, and is still unfinished; B departed 1 hour
+   ago and is expected back in 3 hours), two planned (different departures), one
+   completed and one cancelled (the completed one with the later departure).
 2. In a second variant the hiker has no hike in progress.
 
 **When**
@@ -173,9 +183,9 @@ Run desktop and a representative phone variant independently.
 **Then**
 
 1. The page opens on **In progress** (on **Planned** in the second variant). The
-   tab names carry `1`, `2` and `2`.
-2. **In progress** shows the one hike with status **In progress**, the text
-   `Back, or never left? End the hike.` and **End hike**.
+   tab names carry `2`, `2` and `2` (`0`, `2` and `2` in the second variant).
+2. **In progress** shows A and then B (in order of departure), each with status
+   **In progress**, the text `Back, or never left? End the hike.` and **End hike**.
 3. **Planned** shows the two hikes by departure date, each with **Planned**, `Not
    leaving? Cancel the hike.` and **Cancel hike**.
 4. **Finished** shows the completed hike first and then the cancelled one (the
@@ -183,16 +193,18 @@ Run desktop and a representative phone variant independently.
    cancelled card says `Cancelled on ...` with its destination crossed out. Neither
    has a button.
 5. An empty tab shows its own message. Nothing is changed by looking.
-6. On a phone the status is above the destination and the buttons are as wide as
-   the card.
+6. On a phone (390 × 844 CSS pixels) the status is above the destination, the
+   three tabs share the width of the screen and the buttons are as wide as the card.
 
 ## Scenario 2: "I'm back safely" completes the hike in progress
 
-Run desktop and a representative phone variant independently.
+Run desktop and a phone variant (390 × 844 CSS pixels) independently.
 
 **Given**
 
-1. A hiker is logged in with one hike in progress (seeded) and no other.
+1. Hiker A is logged in with one hike in progress (seeded; not overdue) and no
+   other. Hiker B is logged in in another context with a different hike in
+   progress at an overlapping time.
 2. The mailbox is recorded (Mailpit) before the action.
 
 **When**
@@ -208,12 +220,17 @@ Run desktop and a representative phone variant independently.
 2. The dialog closes, the page opens **Finished** and shows `Welcome back! Your
    hike to <destination> is completed.`
 3. The hike is in **Finished** as **Completed**, with `Completed on <day ·
-   HH:MM>` where the time is the current minute in the hut time zone, and no
-   button. **In progress** now says **No hike in progress.** and its count is `0`;
+   HH:MM>` where the time is the minute of the request in the hut time zone (read
+   the server minute before and after the request and accept either value, since
+   the click can fall on a minute boundary), and no button. **In progress** now says **No hike in progress.** and its count is `0`;
    **Finished** counts the hike.
-4. After a reload the hike is still **Completed** with the same time, the note is
-   gone, and the database has `finished_at` with seconds equal to zero.
-5. No email is sent to the hiker or to anyone else.
+4. After a reload the note is gone, but the hike is still **Completed** in
+   **Finished** with the same time. The database has `finished_at` with seconds and
+   milliseconds equal to zero.
+5. B reloads **My hikes**: B's hike is still **In progress** with **End hike**, with
+   no trace of A's hike, and has no `finished_at`.
+6. No email is sent to the hiker or to the warden, because the hike was not
+   overdue.
 
 ## Scenario 3: "I didn't leave" finishes the hike as completed
 
@@ -236,7 +253,7 @@ Run desktop and a representative phone variant independently.
 
 ## Scenario 4: A planned hike can be cancelled
 
-Run desktop and a representative phone variant independently.
+Run desktop and a phone variant (390 × 844 CSS pixels) independently.
 
 **Given**
 
@@ -257,7 +274,8 @@ Run desktop and a representative phone variant independently.
 3. The hike is in **Finished** as **Cancelled**, with its destination crossed out,
    `Cancelled on <day · HH:MM>` and no button. **Planned** counts one hike and
    still has the other, untouched.
-4. After a reload the hike is still **Cancelled**. No email is sent.
+4. After a reload the note is gone and the hike is still **Cancelled** with its
+   time. No email is sent.
 
 ## Scenario 5: Closing a dialog changes nothing
 
@@ -284,8 +302,9 @@ Run **End hike** and **Cancel hike** variants independently.
 
 **Given**
 
-1. A hiker is logged in with a planned hike. The hiker opens **Cancel this hike?**
-   while the hike is still planned.
+1. A hiker is logged in whose only hike is this planned hike, so that moving its
+   departure cannot overlap another hike of the same hiker. The hiker opens
+   **Cancel this hike?** while the hike is still planned.
 2. Before the hiker confirms, the test moves the hike's departure to the past in
    the E2E database (the departure passes meanwhile). The browser keeps showing
    **Planned**.
@@ -307,7 +326,8 @@ Run **End hike** and **Cancel hike** variants independently.
 **Given**
 
 1. A hiker is logged in with a hike in progress whose expected return passed an
-   hour ago (seeded). It has not been finished.
+   hour ago (seeded; less than 2 hours, so it is not overdue). It has not been
+   finished.
 
 **When**
 
@@ -398,29 +418,24 @@ Run completed and cancelled variants independently.
    hike has the status of the first action.
 4. `finished_at` is the one of the first request: it was not written again.
 
-## Scenario 11: A hike that is not there, or not the hiker's, cannot be finished
+## Scenario 11: A hike that has disappeared cannot be finished
 
 **Given**
 
-1. Hiker A is logged in with a hike in progress. Hiker B has another hike in
-   progress.
-2. In a second variant the test removes A's hike from the database after the page
-   loaded.
+1. A hiker is logged in with a hike in progress. The page shows it.
+2. The test removes the hike from the database after the page loaded.
 
 **When**
 
-1. In the first variant, A calls `POST /api/hikes/{B's hikeId}/finish` and
-   `POST /api/hikes/{unused id}/finish` from the same browser context.
-2. In the second variant A presses **End hike** on the card of the removed hike.
-3. A selects **Close**.
+1. The hiker presses **End hike** on the card and then a choice (or, in a second
+   variant, **Cancel hike** on a planned hike removed in the same way).
+2. The hiker selects **Close**.
 
 **Then**
 
-1. Both API calls answer `404` with the same error, so the other hiker's hike
-   cannot be told from a missing one. B's hike is unchanged.
-2. In the second variant the dialog is titled **Hike not found** with the red note
-   `This hike cannot be found. Reload the page.` and only **Close**; **Close**
-   reloads the list, where the hike is gone.
+1. The request answers `404`. The dialog is titled **Hike not found** with the red
+   note `This hike cannot be found. Reload the page.` and only **Close**.
+2. **Close** closes the dialog and reloads the list, where the hike is gone.
 
 ## Scenario 12: An expired session returns to the login
 
@@ -441,59 +456,7 @@ Run completed and cancelled variants independently.
 2. After logging in the hiker returns to **My hikes**.
 3. The hike was not finished.
 
-## Scenario 13: The server rules for finishing a hike
-
-Run each case independently with the same browser context and an
-APIRequestContext.
-
-**Given**
-
-1. A hiker has a hike in progress, a planned hike and a finished hike.
-
-**When**
-
-1. The hiker finishes the hike in progress with `POST /api/hikes/{id}/finish`, and
-   then sends the same request again.
-2. Two simultaneous requests finish the planned hike.
-3. The hiker sends the request with an invalid id (`0`, `abc`) and with a body that
-   has fields.
-
-**Then**
-
-1. The first request answers `200` with `status` `COMPLETED` and a `finishedAt`
-   with the minute of the request. The second answers `409` with the code
-   `HIKE_ALREADY_FINISHED` and `details.hike` with the first `finishedAt`; the
-   stored value did not change.
-2. Exactly one of the two simultaneous requests answers `200` and the other `409`.
-   The stored `finished_at` is one value, with seconds zero.
-3. The invalid requests answer `400`. No hike is changed.
-4. `GET /api/hikes` lists every hike with its `status` and `finishedAt` (`null`
-   while it is not finished), in order of departure.
-
-## Scenario 14: Only a hiker can finish their own hike
-
-Run employee, warden, hiker (own hike) and visitor variants independently.
-
-**Given**
-
-1. A hiker owns a hike in progress with identifiable private details. Separate
-   browser contexts exist for an employee, the warden and a visitor.
-
-**When**
-
-1. Each of them sends `POST /api/hikes/{hikeId}/finish` for that hike from their
-   own context.
-2. The employee and the warden also open the staff page **Active hikes** and
-   **Slots & tables**.
-
-**Then**
-
-1. The employee and the warden get `403`, the visitor `401`. Neither body contains
-   the hike or its owner.
-2. The hike is unchanged: no `finished_at`.
-3. The staff pages offer no control to finish, cancel or complete a hike.
-
-## Scenario 15: A finished hike leaves the active hikes of the staff
+## Scenario 13: A finished hike leaves the active hikes of the staff
 
 Run completed and cancelled variants independently.
 
@@ -512,11 +475,15 @@ Run completed and cancelled variants independently.
 **Then**
 
 1. Before the action the hike in progress is listed; a planned hike is not.
-2. After it the finished hike is gone, the comparison hike is still listed, and the
-   count drops by one. A cancelled hike never appeared.
-3. The hike is still in the hiker's **Finished** tab.
+2. In the completed variant the finished hike is gone after the refresh, the
+   comparison hike is still listed, and the count drops by one.
+3. In the cancelled variant the list and the count are the same before and after:
+   the planned hike was never listed.
+4. The hike is still in the hiker's **Finished** tab.
+5. The staff page **Active hikes** stays read-only: its cards have no button to
+   finish, cancel or complete a hike, before and after the action.
 
-## Scenario 16: A finished hike frees its time for a new registration
+## Scenario 14: A finished hike frees its time for a new registration
 
 Run completed and cancelled variants independently.
 
@@ -539,25 +506,37 @@ Run completed and cancelled variants independently.
 1. The new registration succeeds and the new hike appears on **My hikes** (in
    **In progress** or **Planned**), while the finished hike stays in
    **Finished**.
-2. An interval that overlaps the part of a completed hike that was really walked
-   (before it was finished) is still refused.
+2. Refusals for an interval that overlaps the time a hike really took are not
+   repeated here: they are covered by the DAO integration tests.
 
-## Scenario 17: Each hiker finishes and sees only their own hikes
+## Scenario 15: The finish dialogs are centred on a phone
+
+Run the **End your hike?**, **Cancel this hike?**, error and already-finished
+variants independently.
 
 **Given**
 
-1. Two hikers are logged in in separate contexts, each with a hike in progress at
-   an overlapping time and with identifiable destinations.
+1. The browser viewport is fixed at 390 × 844 CSS pixels (a phone, below the
+   992 px breakpoint). A hiker is logged in with a hike in progress and a planned
+   hike.
 
 **When**
 
-1. Hiker A ends their hike. Hiker B reloads **My hikes**.
+1. The hiker opens **End your hike?**, then, in separate runs, **Cancel this
+   hike?**, the failure state (the finish request fails) and the **Hike already
+   finished** state.
+2. The test reads the bounding box of the dialog and of the viewport.
 
 **Then**
 
-1. A sees only their completed hike in **Finished**; B still has theirs in **In
-   progress** with **End hike**, and sees no trace of A's hike, route or note.
-2. B's `finished_at` is empty.
+1. In each state the dialog is a small dialog in the middle of the screen, not a
+   sheet attached to the bottom: its centre is within 8 CSS pixels of the centre
+   of the viewport, horizontally and vertically, and it lies completely inside
+   the viewport with space on both sides.
+2. Its text, the choices or buttons and any note are fully visible without
+   scrolling the page, and the buttons can be pressed.
+3. Nothing behind the dialog can be reached while it is open, and closing it with
+   **Not now**, **Keep the hike** or **Close** returns to the list.
 
 ## Test data and environment
 
@@ -569,8 +548,13 @@ Run completed and cancelled variants independently.
    has already started, every finished hike and every late hike directly in the
    database (hut-local times converted to instants, as in the MH-20 and MH-21
    fixtures). Register through the real form only where a scenario says so
-   (Scenario 16). Give each hike a unique destination and route so cards can be
+   (Scenario 14). Give each hike a unique destination and route so cards can be
    told apart.
+   The MH-24 job runs every minute in the E2E server. Every seeded in-progress
+   hike must therefore have its expected return in the future or less than 2
+   hours in the past: an older one becomes overdue, and the job raises alerts and
+   emails the warden during the test, which breaks the no-email checks and the
+   staff pop-ups of parallel workers.
 3. Use the configured `HUT_TIME_ZONE` (default `Europe/Rome`) and align the
    Playwright context time zone. The status and the finished time come from the
    **server** clock, which the standard launcher does not control. These
@@ -582,20 +566,25 @@ Run completed and cancelled variants independently.
    MH-21 Scenarios 3 and 4.
 4. For Scenario 8 intercept only the finish request and hold it; for Scenario 9
    fail only the first one. Everything else uses the real backend. Server
-   rejections (Scenarios 10 to 14) use the real backend and an
-   APIRequestContext with the browser context's cookies.
-5. For email checks use Mailpit (`MAILPIT_URL`): record the messages for the hiker
-   and the staff before the action, and compare after the request and the list
-   have been read, with no fixed sleep. Finishing a hike sends none.
+   conflicts (Scenario 10) use the real backend. Backend rules that PRs #258 and
+   #263 already test are not repeated through an APIRequestContext.
+5. For email checks use Mailpit (`MAILPIT_URL`): record the messages for the fixture's
+   hiker and for the warden address of the fixture before the action (the mailbox
+   is shared: filter by recipient and by the unique destination), and compare after the request and the list
+   have been read, with no fixed sleep. Use hikes that are not overdue: finishing
+   one sends no email (an overdue hike belongs to MH-24).
 6. Read `finished_at` and the status from the database or `GET /api/hikes` to
    complement the browser assertions. Check that a failed or refused request
-   leaves `finished_at` empty.
+   leaves `finished_at` empty. When a hike is finished, check that `finished_at`
+   has seconds and milliseconds equal to zero, as the integration tests of #263 do.
 7. Use accessible roles, the tab list **Your hikes**, the card names `Hike to
    <destination>` and stable user-facing text, not CSS classes. Match the status
    labels case-insensitively. Wait for the finish response, the reloaded list or
    a visible state; do not use `page.waitForTimeout()`.
-8. Run the desktop layout and a representative phone viewport for Scenarios 1, 2
-   and 4.
+8. Run the desktop layout and a fixed phone viewport of 390 × 844 CSS pixels for
+   Scenarios 1, 2 and 4, and Scenario 15 on the phone viewport only. Set the
+   viewport explicitly in the test (for example `page.setViewportSize`), not by
+   device emulation.
 
 ## Points to confirm
 
@@ -603,18 +592,16 @@ Run completed and cancelled variants independently.
    already finished (...)` and `already cancelled`; the `dev` code says `already
    completed` or `already cancelled`. The scenarios follow the code; align the
    mockup or the code.
-2. **Page note and the finished time.** Both are shown only until the next
-   reload or load. Confirm that no persistent trace is wanted.
-3. **Open questions of the mockup for the product owners:** can a finished hike be
+2. **Open questions of the mockup for the product owners:** can a finished hike be
    reopened, whether the time of the click is enough when a hiker finishes hours
    later, whether a hike finished after its departure is always *completed* even
    when the hiker never left, how long finished hikes stay on the page, and
    whether anyone should be emailed. Until they are answered the scenarios follow
    the team decisions.
-4. **Which tab opens.** The page chooses *In progress* or *Planned* only at the
+3. **Which tab opens.** The page chooses *In progress* or *Planned* only at the
    first load; after finishing a hike it opens *Finished*, and a reload chooses
    again. The scenarios assume this.
-5. **Exact boundary at the departure instant.** Not covered by these scenarios
+4. **Exact boundary at the departure instant.** Not covered by these scenarios
    without control of the server clock (Test data and environment, 3).
 
 ## Sources
