@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../../src/app.js';
@@ -77,7 +78,7 @@ describe('MH-22 finish a hike API', () => {
       status: 'COMPLETED',
     });
     expect([before, after]).toContain(response.body.finishedAt);
-    expect((await finishedAtOf(hike.id)).getSeconds()).toBe(0);
+    expect((await finishedAtOf(hike.id)).getTime() % 60000).toBe(0);
     expect((await agent.get('/api/hikes').expect(200)).body).toEqual([response.body]);
   });
 
@@ -129,10 +130,34 @@ describe('MH-22 finish a hike API', () => {
     const { agent, id: hikerId } = await login('HIKER');
     const hike = await inProgressHike(hikerId);
 
-    const statuses = (await Promise.all([
-      agent.post(`/api/hikes/${hike.id}/finish`),
-      agent.post(`/api/hikes/${hike.id}/finish`),
-    ])).map(({ status }) => status).sort();
+    const blocker = new pg.Client({ connectionString: config.databaseUrl });
+    let requests = [];
+    await blocker.connect();
+    try {
+      // Another transaction holds the row: both UPDATEs must wait for it, so they really run at the same time.
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM hike WHERE id = $1 FOR UPDATE', [hike.id]);
+      requests = [1, 2].map(() => agent.post(`/api/hikes/${hike.id}/finish`).then((response) => response));
+      let waiting = 0;
+      for (let attempt = 0; attempt < 2000 && waiting !== 2; attempt += 1) {
+        ({ count: waiting } = await get(`
+          SELECT COUNT(*)::INTEGER AS count FROM pg_stat_activity
+          WHERE datname = current_database() AND pid <> pg_backend_pid()
+            AND cardinality(pg_blocking_pids(pid)) > 0
+            AND pid IN (
+              SELECT pid FROM pg_locks
+              WHERE relation = 'hike'::REGCLASS AND mode = 'RowExclusiveLock' AND granted
+            )
+        `));
+      }
+      expect(waiting, 'Both finish UPDATEs must be waiting on the row lock').toBe(2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      await blocker.end();
+      await Promise.allSettled(requests);
+    }
+
+    const statuses = (await Promise.all(requests)).map(({ status }) => status).sort();
     expect(statuses).toEqual([200, 409]);
   });
 
