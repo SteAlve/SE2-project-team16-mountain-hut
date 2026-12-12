@@ -11,6 +11,8 @@ import { LogoutDialog } from '../../components/LogoutDialog/LogoutDialog.jsx';
 import { Navbar } from '../../components/Navbar/Navbar.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useLogout } from '../../hooks/useLogout.js';
+import { STAFF_ROLES } from '../../lib/roles.js';
+import { StaffHikeAlerts } from './StaffHikeAlerts.jsx';
 import styles from './AppLayout.module.css';
 
 export function AppLayout() {
@@ -44,6 +46,7 @@ export function AppLayout() {
       {/* Until the server says who is logged in, a logged-out navbar would flash. */}
       {!isLoading && <Navbar user={user} onLogout={() => setDialog('confirm')} />}
       <div className={styles.page}>{leaving === null && <Outlet />}</div>
+      {STAFF_ROLES.includes(user?.role) && <StaffHikeAlerts key={user.id} />}
       {dialog && (
         <LogoutDialog
           pending={isPending}

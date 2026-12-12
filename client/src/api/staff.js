@@ -119,3 +119,5 @@ export const getPreviousMenus = ({ exceptSlotId, search, limit, offset }) => {
 // first. Resolves to [{ id, start, destination, route, passagePoints, departureAt, returnAt, hiker: { id, firstName,
 // lastName } }], the times 'YYYY-MM-DDTHH:MM' in the hut's time and `start` null for the hut.
 export const listActiveHikes = () => request('/staff/hikes/active');
+
+export const listHikeAlerts = (signal) => request('/staff/hike-alerts', { signal });

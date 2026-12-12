@@ -18,7 +18,9 @@ const GOOD_TO_KNOW = [
   'A hike is on this list from its planned departure time until the hiker declares it finished.',
   'Hikes are listed by expected return time, the soonest first.',
   'A hike whose expected return time has passed stays on the list until it is finished.',
-  'The list refreshes by itself every 5 minutes. Use Refresh to update it now.',
+  'Green: on time. Yellow: late. Red: overdue, 2 hours or more late.',
+  'A hike starts and ends at the hut. The destination is the point it reaches.',
+  'The list refreshes every 5 minutes (:00, :05, :10…). Use Refresh to update it now.',
 ];
 
 const LOGIN_STATE = { from: '/hikes/active', page: 'see the active hikes' };
