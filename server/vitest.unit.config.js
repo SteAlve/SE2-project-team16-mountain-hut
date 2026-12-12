@@ -12,6 +12,7 @@ export default defineConfig({
       'test/dto/hikes.test.js',
       'test/dto/cancelBooking.test.js',
       'test/dto/menus.test.js',
+      'test/domain/monitorOccupancy.test.js',
     ],
     fileParallelism: false,
   },
