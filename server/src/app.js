@@ -69,6 +69,7 @@ import { makeListActiveHikes } from './usecases/listActiveHikes.js';
 import { makeListHikeAlerts } from './usecases/listHikeAlerts.js';
 import { makeListMyHikes } from './usecases/listMyHikes.js';
 import { makeRegisterHike } from './usecases/registerHike.js';
+import { makeUpdateHikeParty } from './usecases/updateHikeParty.js';
 import { makeRegisterHikeAndNotify } from './usecases/registerHikeAndNotify.js';
 import { makeGetSlotMenu } from './usecases/getSlotMenu.js';
 import { makeListPreviousMenus } from './usecases/listPreviousMenus.js';
@@ -107,6 +108,7 @@ import {
   makeListHikeAlertsController,
   makeListMyHikesController,
   makeRegisterHikeController,
+  makeUpdateHikePartyController,
 } from './controllers/hikes.js';
 import { makeListSlotsController, makeSeatingController } from './controllers/slots.js';
 import {
@@ -211,11 +213,12 @@ const bookingsRouter = makeBookingsRouter({
   requireAuth,
 });
 
-// the hikes that a hiker registers before leaving (MH-20) and finishes (MH-22)
+// the hikes that a hiker registers before leaving (MH-20), finishes (MH-22) and whose party they update (MH-23)
 const registerHike = makeRegisterHike({ hikes, clock, hutTimeZone: config.hutTimeZone });
 const registerHikeAndNotify = makeRegisterHikeAndNotify({ registerHike, mailer });
 const listMyHikes = makeListMyHikes({ hikes, clock, hutTimeZone: config.hutTimeZone });
 const finishHike = makeFinishHike({ hikes, clock, hutTimeZone: config.hutTimeZone });
+const updateHikeParty = makeUpdateHikeParty({ hikes, clock, hutTimeZone: config.hutTimeZone });
 // the check of the hikes that are not back (MH-24): index.js runs it every minute, and the staff reads its alerts
 // (GET /api/staff/hike-alerts, below)
 export const checkOverdueHikes = makeCheckOverdueHikes({
@@ -225,6 +228,7 @@ const hikesRouter = makeHikesRouter({
   registerHikeController: makeRegisterHikeController({ registerHikeAndNotify }),
   listMyHikesController: makeListMyHikesController({ listMyHikes }),
   finishHikeController: makeFinishHikeController({ finishHike }),
+  updateHikePartyController: makeUpdateHikePartyController({ updateHikeParty }),
   requireAuth,
 });
 

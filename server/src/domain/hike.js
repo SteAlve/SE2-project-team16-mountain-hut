@@ -2,7 +2,8 @@
  * The hikes that a hiker registers (MH-20) and finishes (MH-22). A hike has a start, a destination, a
  * route (a text), the passage points in order and a departure and an expected return. The start is
  * optional: null means the hut, where a hike usually starts. A hike finished by its hiker has the moment
- * it was finished.
+ * it was finished. A hike also has its party (MH-23, domain/hikeParty.js): the party size, null when it was
+ * not specified, and the other members whose details are known, maybe none.
  *
  * Pure functions. The times of the database are instants, while the API speaks in the local time of
  * the hut: 'YYYY-MM-DDTHH:MM'. The use cases turn the one into the other with the clock, and hand the
@@ -21,6 +22,10 @@ export const describeHike = (hike, toLocal) => ({
   passagePoints: hike.passagePoints,
   departureAt: toLocal(hike.departureAt),
   returnAt: toLocal(hike.returnAt),
+  partySize: hike.partySize ?? null,
+  partyMembers: (hike.partyMembers ?? []).map(({ firstName, lastName, phone }) => ({
+    firstName, lastName, phone: phone ?? null,
+  })),
 });
 
 export const HIKE_STATUS = {
@@ -57,10 +62,11 @@ export const splitLocalDateTime = (localDateTime) => {
   return { date, time };
 };
 
-// A hike of the list of the active hikes (MH-21): the hike, the hiker who registered it and, at `now`, its state
-// (on time, late, overdue) and the minutes it is late (MH-24). `now` is an instant (Date).
+// A hike of the list of the active hikes (MH-21): the hike, the hiker who registered it (with the phone, as the
+// contact of the party, MH-23; null when the hiker has none) and, at `now`, its state (on time, late, overdue) and
+// the minutes it is late (MH-24). `now` is an instant (Date).
 export const describeActiveHike = (hike, toLocal, now) => ({
   ...describeHike(hike, toLocal),
-  hiker: { id: hike.hikerId, firstName: hike.firstName, lastName: hike.lastName },
+  hiker: { id: hike.hikerId, firstName: hike.firstName, lastName: hike.lastName, phone: hike.phone ?? null },
   ...lateness(hike.returnAt, now),
 });

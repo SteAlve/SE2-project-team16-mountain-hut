@@ -180,6 +180,8 @@ describe('MH-20 hike API', () => {
         passagePoints: ['Old point'],
         departureAt: '2001-07-18T07:30',
         returnAt: '2001-07-18T17:00',
+        partySize: null,
+        partyMembers: [],
         finishedAt: null,
         status: 'IN_PROGRESS',
       },

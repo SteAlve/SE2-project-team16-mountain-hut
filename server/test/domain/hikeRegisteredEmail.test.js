@@ -23,7 +23,7 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
     expect(email.text).toBe([
       'Hello Mara Rossi,', '',
       'Your hike is registered. These are the details:', '',
-      'Name: Mara Rossi', 'Start: Pian del Re', 'Destination: Passo Alpe Lunga',
+      'Name: Mara Rossi', 'Party size: Not specified', 'Start: Pian del Re', 'Destination: Passo Alpe Lunga',
       'Route: Via the Chiaretto lake', 'Departure: 18 July 2090, 07:30',
       'Expected return: 19 July 2090, 17:00', 'Registered on: 17 July 2090, 12:01', '',
       'Passage points, in order:', '- Viso Mozzo', '- Lago Chiaretto', '',
