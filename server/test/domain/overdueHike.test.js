@@ -171,9 +171,12 @@ describe('describeActiveHike (MH-21 with the state of MH-24)', () => {
     passagePoints: [],
     departureAt: at('2090-07-17T08:00:00Z'),
     returnAt,
+    partySize: 2,
+    partyMembers: [{ firstName: 'Marco', lastName: 'Bianchi', phone: null }],
     hikerId: 7,
     firstName: 'Anna',
     lastName: 'Rossi',
+    phone: '+39 333 1234567',
   };
   const toLocal = (instant) => instant.toISOString().slice(0, 16);
 
@@ -186,7 +189,9 @@ describe('describeActiveHike (MH-21 with the state of MH-24)', () => {
       passagePoints: [],
       departureAt: '2090-07-17T08:00',
       returnAt: '2090-07-17T17:00',
-      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi' },
+      partySize: 2,
+      partyMembers: [{ firstName: 'Marco', lastName: 'Bianchi', phone: null }],
+      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi', phone: '+39 333 1234567' },
       state: HIKE_STATE.ON_TIME,
       minutesLate: 0,
     });
@@ -208,7 +213,9 @@ describe('toActiveHikeDto', () => {
       passagePoints: [],
       departureAt: '2090-07-17T08:00',
       returnAt: '2090-07-17T17:00',
-      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi', email: 'anna@example.com' },
+      partySize: 2,
+      partyMembers: [{ firstName: 'Marco', lastName: 'Bianchi', phone: '+39 333 7654321' }],
+      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi', email: 'anna@example.com', phone: '+39 333 1234567' },
       state: 'OVERDUE',
       minutesLate: 195,
     });
@@ -220,7 +227,9 @@ describe('toActiveHikeDto', () => {
       passagePoints: [],
       departureAt: '2090-07-17T08:00',
       returnAt: '2090-07-17T17:00',
-      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi' },
+      partySize: 2,
+      partyMembers: [{ firstName: 'Marco', lastName: 'Bianchi', phone: '+39 333 7654321' }],
+      hiker: { id: 7, firstName: 'Anna', lastName: 'Rossi', phone: '+39 333 1234567' },
       state: 'OVERDUE',
       minutesLate: 195,
     });
