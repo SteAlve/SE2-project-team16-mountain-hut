@@ -74,7 +74,6 @@ export function MyHikesPage() {
             )}
           </header>
 
-          {list.notice && <Alert variant="info">{list.notice}</Alert>}
           {list.alert && (
             <Alert>
               {list.alert}{' '}
@@ -97,11 +96,13 @@ export function MyHikesPage() {
           )}
 
           {list.hikes?.length > 0 && <HikeTabs groups={list.groups} selected={list.tab} onSelect={list.setTab} />}
+          {list.notice && <Alert variant="info">{list.notice}</Alert>}
           {list.hikes?.length > 0 && (
             list.groups[list.tab].length > 0 ? (
               <ul className={styles.list} aria-label="Your hikes">
                 {list.groups[list.tab].map((hike) => (
                   <HikeCard key={hike.id} hike={hike} contact={user} hutTime={list.hutTime} open={hike.id === list.newHikeId}
+                    partyExpanded={list.expandedPartyIds.has(hike.id)} onPartyExpandedChange={(expanded) => list.setPartyExpanded(hike.id, expanded)}
                     onEdit={list.openParty} onFinish={(item) => list.openFinish(item, 'end')} onCancel={(item) => list.openFinish(item, 'cancel')} />
                 ))}
               </ul>

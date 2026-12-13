@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { registerHike, updateHikeParty } from '../src/api/hikes.js';
 import {
-  buildPartyRequest, canAddMember, canEditParty, changePartyMember, identifiedCount, MAX_PARTY_SIZE,
-  partyCounter, partyDetailsNote, partySizeLabel, partyUpdateFailure, setPartySize, validatePartyMember,
+  buildPartyRequest, canAddMember, canEditParty, changePartyMember, hasUnfinishedPartyMember, identifiedCount, MAX_PARTY_SIZE,
+  partyCounter, partyDetailsNote, partyMemberFields, partySizeLabel, partyUpdateFailure, setPartySize, validatePartyMember,
 } from '../src/lib/hikeParty.js';
 
 const marco = { firstName: 'Marco', lastName: 'Bianchi', phone: '+39 333 7654321' };
@@ -60,6 +60,22 @@ test('mode changes preserve confirmed companions and enforce the minimum and tec
   const limit = { partySize: null, partyMembers: Array(99).fill(marco) };
   assert.equal(canAddMember(limit), false);
   assert.equal(changePartyMember(limit, 99, luca), limit);
+});
+
+test('only changed inline fields block leaving an editor, and discarding them preserves the confirmed party', () => {
+  const party = { partySize: 4, partyMembers: [marco, luca] };
+  const editing = { index: 1, values: partyMemberFields(luca) };
+  const adding = { index: 2, values: partyMemberFields() };
+  assert.equal(hasUnfinishedPartyMember(party, editing), false);
+  assert.equal(hasUnfinishedPartyMember(party, adding), false);
+
+  const changed = { ...editing, values: { ...editing.values, lastName: '' } };
+  const partial = { ...adding, values: { ...adding.values, firstName: 'Elena' } };
+  assert.equal(hasUnfinishedPartyMember(party, changed), true);
+  assert.equal(hasUnfinishedPartyMember(party, partial), true);
+  assert.equal(hasUnfinishedPartyMember(party, null), false);
+  assert.deepEqual(buildPartyRequest(party), { partySize: 4, partyMembers: [marco, luca] });
+  assert.deepEqual(buildPartyRequest(setPartySize(party, null)), { partySize: null, partyMembers: [marco, luca] });
 });
 
 test('member names are trimmed, required and single-line, and phone is optional', () => {

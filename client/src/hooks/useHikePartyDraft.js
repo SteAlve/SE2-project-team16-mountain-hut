@@ -1,10 +1,13 @@
+/**
+ * HOOKS: the local party draft shared by hike registration and party editing (MH-23).
+ * Keeps confirmed party data separate from the inline editor. `canLeaveEditor` guards mode changes, Back and
+ * submission. `discard` clears the inline editor, and `saveMember` validates and confirms its details locally.
+ */
 import { useState } from 'react';
 import {
-  buildPartyRequest, canAddMember, changePartyMember, partyMemberBody, setPartySize, validatePartyMember,
+  buildPartyRequest, canAddMember, changePartyMember, hasUnfinishedPartyMember, partyMemberBody, partyMemberFields,
+  setPartySize, validatePartyMember,
 } from '../lib/hikeParty.js';
-
-const EMPTY_MEMBER = { firstName: '', lastName: '', phone: '' };
-const rowValues = (member) => ({ ...member, phone: member.phone ?? '' });
 
 export function useHikePartyDraft(savedParty) {
   const [party, setParty] = useState(() => buildPartyRequest(savedParty));
@@ -12,18 +15,16 @@ export function useHikePartyDraft(savedParty) {
   const [blocked, setBlocked] = useState(false);
 
   const memberBefore = party.partyMembers[editor?.index];
-  const original = memberBefore ? rowValues(memberBefore) : EMPTY_MEMBER;
-  const unfinished = editor && Object.keys(original).some((field) => original[field] !== editor.values[field]);
+  const unfinished = hasUnfinishedPartyMember(party, editor);
 
   const canLeaveEditor = () => {
-    setBlocked(Boolean(unfinished));
+    setBlocked(unfinished);
     return !unfinished;
   };
 
   const edit = (index) => {
     if (editor?.index === index || !canLeaveEditor()) return;
-    const member = party.partyMembers[index];
-    setEditor({ index, values: member ? rowValues(member) : EMPTY_MEMBER, tried: false });
+    setEditor({ index, values: partyMemberFields(party.partyMembers[index]), tried: false });
   };
 
   const discard = () => {
@@ -51,7 +52,7 @@ export function useHikePartyDraft(savedParty) {
     setBlocked(false);
     const continueAdding = !memberBefore && canAddMember(next);
     setEditor(continueAdding
-      ? { index: next.partyMembers.length, values: EMPTY_MEMBER, tried: false }
+      ? { index: next.partyMembers.length, values: partyMemberFields(), tried: false }
       : null);
     return { continueAdding };
   };

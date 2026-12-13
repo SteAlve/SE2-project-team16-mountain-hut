@@ -1,3 +1,7 @@
+/**
+ * LIB: MH-23 party rules, display labels, request data and update errors.
+ * A null total is unspecified. The registering hiker counts as an identified person and stays outside partyMembers.
+ */
 import { GENERIC, sentence } from './changeBooking.js';
 import { isValidPhone } from './hikers.js';
 
@@ -45,6 +49,17 @@ export function changePartyMember(party, index, member) {
   const members = [...partyMembers];
   members.splice(index, 1, ...(member ? [member] : []));
   return { ...party, partyMembers: members };
+}
+
+export const partyMemberFields = ({ firstName = '', lastName = '', phone } = {}) => ({
+  firstName, lastName, phone: phone ?? '',
+});
+
+// An untouched editor can stay open after an addition. Only changed fields need an explicit decision.
+export function hasUnfinishedPartyMember(party, editor) {
+  if (!editor) return false;
+  const confirmed = partyMemberFields(party.partyMembers[editor.index]);
+  return Object.keys(confirmed).some((field) => confirmed[field] !== editor.values[field]);
 }
 
 export function validatePartyMember({ firstName, lastName, phone }) {

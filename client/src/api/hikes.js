@@ -1,6 +1,6 @@
 /**
- * API: the hikes of a hiker, one function per endpoint (see docs/openapi.json, tag "Hikes", stories MH-20 and MH-22).
- * Needs a logged-in hiker: the session cookie is sent by the browser.
+ * API: register, list and finish the authenticated hiker's trips, and replace the party of a planned hike.
+ * See docs/openapi.json, tag "Hikes" (MH-20, MH-22 and MH-23). Responses include the server's status and saved party.
  */
 import { request } from './request.js';
 
@@ -13,6 +13,7 @@ export const registerHike = ({ destination, route, passagePoints, departureAt, r
 // Includes the saved party and current status of each hike, in departure order.
 export const listMyHikes = () => request('/hikes');
 
+// Replaces both party fields. A departure or finish conflict includes the current saved hike in the error details.
 export const updateHikeParty = (hikeId, { partySize, partyMembers }) => request(`/hikes/${encodeURIComponent(hikeId)}/party`, {
   method: 'PUT',
   body: JSON.stringify({ partySize, partyMembers }),

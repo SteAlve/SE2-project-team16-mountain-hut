@@ -1,7 +1,7 @@
 /**
- * HOOKS: the "Register a hike" dialog (story MH-20, mockup docs/mockups/register-a-hike, screens 3-9).
- * It keeps every choice and sends nothing until `save`. The server decides; the client checks the same
- * rules (lib/hikes.js) only to say what is missing before sending.
+ * HOOKS: the two-step hike registration flow (MH-20 and MH-23).
+ * Keeps the route and dates while switching between the form and review. `review` validates the hike locally.
+ * `save` revalidates it and sends the confirmed party from useHikePartyDraft with the hike in one request.
  *
  *   values           { destination, route, departureDay, departureTime, returnDay, returnTime }
  *   set(field, value) changes one value

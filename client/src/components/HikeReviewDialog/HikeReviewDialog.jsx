@@ -1,3 +1,4 @@
+/** The shared review for registration, party editing and read-only departure or finish conflicts. */
 import { useEffect, useId, useRef } from 'react';
 import { formatMoment } from '../../lib/changeBooking.js';
 import { HUT_NAME, NOT_SAVED, startOf } from '../../lib/hikes.js';

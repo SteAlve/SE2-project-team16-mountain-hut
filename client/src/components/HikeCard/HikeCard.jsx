@@ -6,7 +6,7 @@ import { HikePartySize, PartyMembersDisclosure } from '../HikeParty/HikeParty.js
 import { PlannedRoute } from '../PlannedRoute/PlannedRoute.jsx';
 import styles from './HikeCard.module.css';
 
-export function HikeCard({ hike, contact, hutTime, open = false, onEdit, onFinish, onCancel }) {
+export function HikeCard({ hike, contact, hutTime, open = false, partyExpanded, onPartyExpandedChange, onEdit, onFinish, onCancel }) {
   const { weekday, day, month } = dayParts(hike.departureAt.slice(0, 10));
 
   return (
@@ -38,7 +38,9 @@ export function HikeCard({ hike, contact, hutTime, open = false, onEdit, onFinis
 
         <PlannedRoute hike={hike} open={open} />
       </div>
-      <div className={styles.party}><PartyMembersDisclosure party={hike} contact={contact} you /></div>
+      <div className={styles.party}>
+        <PartyMembersDisclosure party={hike} contact={contact} expanded={partyExpanded} onExpandedChange={onPartyExpandedChange} you />
+      </div>
       {hike.status === 'PLANNED' && (
         <footer className={styles.footer}>
           <span>Not leaving? Cancel the hike.</span>

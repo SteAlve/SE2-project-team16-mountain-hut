@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+/** Party size, contact and member rows shared by the hike cards and review. */
+import { useId } from 'react';
 import chevron from '../../assets/booking/chevron.svg';
 import peopleIcon from '../../assets/dietary/people.svg';
 import removeIcon from '../../assets/hike/remove.svg';
@@ -57,13 +58,12 @@ export function PartyMemberRows({ members = [], bounded = false, onEdit, onRemov
   );
 }
 
-export function PartyMembersDisclosure({ party, contact, you = false }) {
+export function PartyMembersDisclosure({ party, contact, expanded, onExpandedChange, you = false }) {
   const id = useId();
-  const [expanded, setExpanded] = useState(false);
   const note = partyDetailsNote(party);
   return (
     <div className={styles.disclosure}>
-      <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={id} onClick={() => onExpandedChange(!expanded)}>
         <img src={chevron} width="14" height="14" alt="" />
         <span>{expanded ? 'Hide party members' : 'Show party members'}</span>
         <span className={styles.counter}>{partyCounter(party)}</span>
