@@ -178,12 +178,14 @@ function payload(h) {
   };
 }
 const dto = (h) => ({ ...payload(h), start: null });
-// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
-// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
-// compare the hike as before.
+// A hike of the hiker also has its status and the moment it was finished (MH-22) and its party (MH-23).
+// None of these tests finishes a hike or gives a party, so it is Planned (In progress when it leaves now),
+// not finished and without a party. The other checks compare the hike as before.
 const withoutState = (value) => {
-  const one = ({ status, finishedAt, ...hike }) => {
+  const one = ({ status, finishedAt, partySize, partyMembers, ...hike }) => {
     expect(finishedAt).toBeNull();
+    expect(partySize).toBeNull();
+    expect(partyMembers).toEqual([]);
     expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
     return hike;
   };
