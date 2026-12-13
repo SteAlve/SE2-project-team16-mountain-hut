@@ -1,0 +1,124 @@
+.size,
+.note {
+  margin: 0;
+  color: var(--stone);
+  font-size: 14px;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size img { flex: none; }
+
+.disclosure {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mist);
+  color: var(--pine);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle img { flex: none; transform: rotate(90deg); }
+.toggle:hover { background: var(--moss-soft); }
+.toggle[aria-expanded='true'] img { transform: rotate(-90deg); }
+
+.counter {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.details:not([hidden]),
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.details { padding-top: 8px; }
+
+.members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--snow);
+  color: var(--ink);
+}
+
+.contact {
+  gap: 12px;
+  padding-block: 10px;
+}
+
+.person {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name, .label, .phone { margin: 0; }
+.name { font-size: 15px; font-weight: 600; }
+.name span { color: var(--stone); font-weight: 400; }
+.label, .phone { color: var(--stone); font-size: 13px; }
+.phone { font-family: var(--font-mono); font-size: 12px; }
+
+.initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--moss-soft);
+  color: var(--pine);
+  font: 700 14px var(--font-display);
+}
+
+.memberActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.memberActions button { padding-inline: 8px; }
+.memberActions img { display: block; }
+
+@media (min-width: 992px) {
+  .bounded {
+    max-height: 225px;
+    overflow-y: auto;
+  }
+}
