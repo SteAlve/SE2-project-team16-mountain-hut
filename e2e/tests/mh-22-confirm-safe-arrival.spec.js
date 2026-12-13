@@ -979,7 +979,7 @@ async function fillRegistration(page, { destination, route, departureAt, returnA
   await button(page, 'Register a hike').first().click();
   const d = registerDialog(page);
   await expect(d).toBeVisible();
-  await field(d, 'Destination').fill(destination);
+  await field(d, 'Hike destination').fill(destination);
   await field(d, 'Route').fill(route);
   for (const [label, moment] of [['Departure', departureAt], ['Expected return', returnAt]]) {
     await d.getByLabel(`${label}, day`, { exact: true }).fill(moment.slice(0, 10));
