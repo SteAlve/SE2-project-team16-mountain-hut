@@ -15,8 +15,9 @@
  *                back an old list
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { finishHike, listMyHikes } from '../api/hikes.js';
-import { GENERIC } from '../lib/changeBooking.js';
+import { finishHike, listMyHikes, updateHikeParty } from '../api/hikes.js';
+import { GENERIC, hutInstant, hutMoment } from '../lib/changeBooking.js';
+import { buildPartyRequest, canEditParty, partyUpdateFailure } from '../lib/hikeParty.js';
 import { finishFailure, hikeGroups, registeredNotice, sortHikes } from '../lib/hikes.js';
 
 export function useMyHikes() {
@@ -30,6 +31,11 @@ export function useMyHikes() {
   const [finishing, setFinishing] = useState(null);
   const [finishError, setFinishError] = useState(null);
   const [finishPending, setFinishPending] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [partyError, setPartyError] = useState(null);
+  const [partyPending, setPartyPending] = useState(false);
+  const [hutTime, setHutTime] = useState(() => hutMoment(new Date()));
+  const savingParty = useRef(false);
   // The number of the last load asked for: an answer of an older one is ignored.
   const lastLoad = useRef(0);
 
@@ -41,6 +47,7 @@ export function useMyHikes() {
       (list) => {
         if (mine !== lastLoad.current) return false;
         setHikes(list);
+        setHutTime(hutMoment(new Date()));
         const groups = hikeGroups(list);
         setTab((current) => current ?? (groups.inProgress.length ? 'inProgress' : 'planned'));
         setAlert(null);
@@ -62,6 +69,16 @@ export function useMyHikes() {
     // After the page is left no answer is wanted any more.
     return () => { load.current += 1; };
   }, [reload]);
+
+  // Hide party editing at the next departure even when the page stays open without a list reload.
+  const nextDeparture = hikes?.find((hike) => canEditParty(hike, hutTime))?.departureAt;
+  useEffect(() => {
+    if (!nextDeparture) return undefined;
+    const departure = hutInstant(nextDeparture.slice(0, 10), nextDeparture.slice(11)).getTime();
+    const delay = Math.min(Math.max(0, departure - Date.now()), 2_147_483_647);
+    const timer = setTimeout(() => setHutTime(hutMoment(new Date())), delay);
+    return () => clearTimeout(timer);
+  }, [nextDeparture, hutTime]);
 
   const registered = async (hike, email) => {
     setRegistering(false);
@@ -101,6 +118,52 @@ export function useMyHikes() {
     } finally { setFinishPending(null); }
   };
 
+  const openParty = (hike) => {
+    if (!canEditParty(hike, hutMoment(new Date()))) {
+      reload();
+      return;
+    }
+    setPartyError(null);
+    setEditing(hike);
+  };
+
+  const closeParty = () => {
+    if (savingParty.current) return;
+    setEditing(null);
+    setPartyError(null);
+  };
+
+  const replaceHike = (saved) => setHikes((current) => current.map((hike) => hike.id === saved.id ? saved : hike));
+
+  const saveParty = async (party) => {
+    if (!editing || savingParty.current || ['locked', 'missing'].includes(partyError?.kind)) return;
+    savingParty.current = true;
+    setPartyPending(true);
+    setPartyError(null);
+    try {
+      const saved = await updateHikeParty(editing.id, buildPartyRequest(party));
+      replaceHike(saved);
+      setEditing(null);
+      setNotice(`Party details for your hike to ${saved.destination} have been updated.`);
+      reload();
+    } catch (error) {
+      const failure = partyUpdateFailure(error);
+      if (failure.kind === 'loggedOut') {
+        setLoggedOut(true);
+        return;
+      }
+      setPartyError(failure);
+      if (failure.kind === 'locked' && failure.hike) {
+        replaceHike(failure.hike);
+        setEditing(failure.hike);
+      }
+      if (failure.kind === 'locked' || failure.kind === 'missing') reload();
+    } finally {
+      savingParty.current = false;
+      setPartyPending(false);
+    }
+  };
+
   return {
     hikes,
     isLoading: hikes === null && alert === null && !loggedOut,
@@ -115,5 +178,6 @@ export function useMyHikes() {
     reload,
     groups: hikeGroups(hikes ?? []), tab, setTab, finishing, finishError, finishPending,
     openFinish, closeFinish, finish,
+    editing, partyError, partyPending, hutTime, openParty, closeParty, saveParty,
   };
 }

@@ -6,6 +6,7 @@
  */
 import { hikerName, returnParts } from '../../lib/activeHikes.js';
 import { formatMoment } from '../../lib/changeBooking.js';
+import { HikePartySize, PartyMembersDisclosure } from '../HikeParty/HikeParty.jsx';
 import { PlannedRoute } from '../PlannedRoute/PlannedRoute.jsx';
 import styles from './ActiveHikeCard.module.css';
 
@@ -35,6 +36,7 @@ export function ActiveHikeCard({ hike }) {
           <h3 className={styles.hiker}>{name}</h3>
           {status && <span className={styles.badge}><span aria-hidden="true">{status.icon}</span>{status.label}</span>}
         </div>
+        <HikePartySize party={hike} />
         <p className={styles.where}>
           <span className={styles.destination}>{hike.destination}</span>
           <span className={styles.route}>{hike.route}</span>
@@ -46,6 +48,7 @@ export function ActiveHikeCard({ hike }) {
         </dl>
 
         <PlannedRoute hike={hike} />
+        <PartyMembersDisclosure party={hike} contact={hike.hiker} />
       </div>
     </li>
   );
