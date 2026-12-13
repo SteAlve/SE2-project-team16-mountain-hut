@@ -1,0 +1,8 @@
+.body { display: grid; gap: 16px; }
+.options { display: grid; gap: 10px; }
+.option { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--snow); text-align: left; color: var(--ink); cursor: pointer; }
+.option:first-child { border-color: var(--pine); background: var(--moss-soft); }
+.option:hover { border-color: var(--pine); }
+.option:disabled { opacity: .55; cursor: progress; }
+.option strong { font-size: 17px; }
+.option span { color: var(--stone); }

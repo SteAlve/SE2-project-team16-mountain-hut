@@ -9,20 +9,32 @@ import { formatMoment } from '../../lib/changeBooking.js';
 import { PlannedRoute } from '../PlannedRoute/PlannedRoute.jsx';
 import styles from './ActiveHikeCard.module.css';
 
+const STATUS = {
+  ON_TIME: { label: 'On time', icon: '✓' },
+  LATE: { label: 'Late', icon: '◷' },
+  OVERDUE: { label: 'Overdue', icon: '⚠︎' },
+};
+
 export function ActiveHikeCard({ hike }) {
   const back = returnParts(hike);
   const name = hikerName(hike);
+  const status = STATUS[hike.state];
+  const hoursLate = Math.min(6, Math.floor(hike.minutesLate / 60));
+  const delayLabel = hoursLate > 0 ? `${hoursLate} h late` : status?.label;
 
   return (
-    <li className={styles.card} aria-label={`${name}, hike to ${hike.destination}`}>
+    <li className={styles.card} data-state={hike.state} aria-label={`${name}, hike to ${hike.destination}`}>
       <div className={styles.return}>
-        <span className={styles.label}>Return</span>
+        <span className={styles.label}>{delayLabel ?? 'Return'}</span>
         <span className={styles.time}>{back.time}</span>
         <span className={styles.day}>{back.day}</span>
       </div>
 
       <div className={styles.details}>
-        <h3 className={styles.hiker}>{name}</h3>
+        <div className={styles.heading}>
+          <h3 className={styles.hiker}>{name}</h3>
+          {status && <span className={styles.badge}><span aria-hidden="true">{status.icon}</span>{status.label}</span>}
+        </div>
         <p className={styles.where}>
           <span className={styles.destination}>{hike.destination}</span>
           <span className={styles.route}>{hike.route}</span>

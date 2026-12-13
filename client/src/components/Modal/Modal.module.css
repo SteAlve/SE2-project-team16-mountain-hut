@@ -114,6 +114,15 @@
     min-height: 48px;
   }
 
+  .dialog[data-centered] {
+    width: min(440px, calc(100% - 32px));
+    margin: auto;
+    border-radius: 16px;
+  }
+
+  .dialog[data-centered] .handle { display: none; }
+  .dialog[data-centered] .content { padding-top: 20px; }
+
   .actions > [type='submit'] {
     min-height: 54px;
   }

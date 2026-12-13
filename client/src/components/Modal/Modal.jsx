@@ -12,7 +12,7 @@
 import { useEffect, useRef } from 'react';
 import styles from './Modal.module.css';
 
-export function Modal({ open, title, subtitle, titleId, wide = false, mark, wider = false, className = '', isPending, onCancel, onSubmit, actions, extra, children }) {
+export function Modal({ open, title, subtitle, titleId, wide = false, mark, wider = false, centeredOnPhone = false, className = '', isPending, onCancel, onSubmit, actions, extra, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -24,6 +24,7 @@ export function Modal({ open, title, subtitle, titleId, wide = false, mark, wide
   return (
     <dialog
       ref={ref}
+      data-centered={centeredOnPhone || undefined}
       className={`${styles.dialog} ${wide ? styles.wide : ''} ${wider ? styles.wider : ''} ${className}`}
       aria-labelledby={titleId}
       onCancel={(event) => {

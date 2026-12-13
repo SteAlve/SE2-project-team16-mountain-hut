@@ -32,7 +32,7 @@ export const nextDays = (from, count) => {
 
 // Days from `from` to `day`, both 'YYYY-MM-DD' (negative when `day` is before); NaN for a bad day.
 export const daysBetween = (from, day) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') ? Math.round((parseDay(day) - parseDay(from)) / 864e5) : NaN;
+  /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') ? Math.round((parseDay(day) - parseDay(from)) / 864e5) : Number.NaN;
 
 // { weekday: 'Sat', day: '17', month: 'Jul' }, for the day strip.
 export const dayParts = (day) => {

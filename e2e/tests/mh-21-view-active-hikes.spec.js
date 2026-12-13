@@ -139,6 +139,11 @@ const test = base.extend({
 });
 
 test.use({ timezoneId: ZONE });
+// MH-24 opens a pop-up over every staff page for a hike 2 hours late, and some hikes of these tests are that late.
+// MH-21 is about the list, so here there are no alerts (MH-24 has its own tests).
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/staff/hike-alerts', (route) => route.fulfill({ json: { overdue: [], returned: [] } }));
+});
 test.beforeAll(async ({ request }) => {
   const { url, name } = await validateEnvironment(request);
   const { Pool } = requireServer('pg');
@@ -209,17 +214,31 @@ async function json(response, status = 200) {
   return response.json();
 }
 
-// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
-// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
-// compare the hike as before.
+// A hike of the hiker also has its status and the moment it was finished (MH-22) and its party (MH-23).
+// None of these tests finishes a hike or gives a party, so it is Planned (In progress when it leaves now),
+// not finished and without a party. The other checks compare the hike as before.
 const withoutState = (value) => {
-  const one = ({ status, finishedAt, ...hike }) => {
+  const one = ({ status, finishedAt, partySize, partyMembers, ...hike }) => {
     expect(finishedAt).toBeNull();
+    expect(partySize).toBeNull();
+    expect(partyMembers).toEqual([]);
     expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
     return hike;
   };
   return Array.isArray(value) ? value.map(one) : one(value);
 };
+
+// A hike of the staff list also has its party (MH-23), the phone of the hiker and how late it is (MH-24).
+// The fixtures have no party and no phone, and the lateness depends on the time of the run.
+const activeOnly = (hikes) => hikes.map(({ partySize, partyMembers, state, minutesLate, hiker, ...hike }) => {
+  const { phone, ...owner } = hiker;
+  expect(partySize).toBeNull();
+  expect(partyMembers).toEqual([]);
+  expect(phone).toBeNull();
+  expect(['ON_TIME', 'LATE', 'OVERDUE']).toContain(state);
+  expect(minutesLate).toBeGreaterThanOrEqual(0);
+  return { ...hike, hiker: owner };
+});
 
 async function login(page, user) {
   await page.goto('/login');
@@ -236,12 +255,13 @@ async function openActive(page, { phone = false, via = 'navigation' } = {}) {
     responseFor(page),
     via === 'navigation' ? activeLink(page).click() : via === 'reload' ? page.reload() : page.goto(ACTIVE_PAGE),
   ]);
-  return json(response);
+  return activeOnly(await json(response));
 }
 
 async function refresh(page, status = 200) {
   const [response] = await Promise.all([responseFor(page), refreshButton(page).click()]);
-  return json(response, status);
+  const body = await json(response, status);
+  return status === 200 ? activeOnly(body) : body;
 }
 
 async function assertList(page, expected) {
@@ -269,12 +289,22 @@ function dayText(date) {
 }
 
 async function assertEndpoints(card, h) {
-  const rows = plannedRoute(card).locator(':scope > li');
-  await expect(rows).toHaveCount(h.passagePoints.length ? 3 : 2);
+  const route = plannedRoute(card);
+  const rows = route.locator(':scope > li');
+  const hutReturn = h.start === null;
+  const pointCount = hutReturn ? 3 : 2;
+  const destination = rows.nth(hutReturn ? -2 : -1);
+  await expect(rows).toHaveCount(pointCount + (h.passagePoints.length ? 1 : 0));
   await expect(text(rows.first(), 'Starting point')).toBeVisible();
   await expect(text(rows.first(), h.start ?? HUT)).toBeVisible();
-  await expect(text(rows.last(), 'Destination')).toBeVisible();
-  await expect(text(rows.last(), h.destination)).toBeVisible();
+  await expect(text(destination, 'Hike destination')).toBeVisible();
+  await expect(text(destination, h.destination)).toBeVisible();
+  if (hutReturn) {
+    await expect(text(rows.last(), 'Return point')).toBeVisible();
+    await expect(text(rows.last(), HUT)).toBeVisible();
+  } else {
+    await expect(text(route, 'Return point')).toHaveCount(0);
+  }
 }
 
 async function assertCard(page, h) {
@@ -282,7 +312,8 @@ async function assertCard(page, h) {
   await expect(card).toBeVisible();
   await expect(heading(card, ownerName(h.hiker))).toBeVisible();
   await expect(text(card, h.route)).toBeVisible();
-  const returnBlock = text(card, 'Return').locator('..');
+  // MH-24: the label of the return box says the state of the hike, no longer "Return".
+  const returnBlock = text(card, /^(On time|Late|[1-6] h late)$/).first().locator('..');
   await expect(text(returnBlock, h.returnAt.slice(11))).toBeVisible();
   await expect(text(returnBlock, dayText(h.returnAt.slice(0, 10)))).toBeVisible();
   await expect(text(card, 'Departure')).toBeVisible();
@@ -331,9 +362,9 @@ for (const layout of ['desktop', 'phone']) {
       const employee = await createUser(f, 'EMPLOYEE');
       // Start on earlier hut days so all three are eligible at any real time of day.
       const day = addDays(f.today, -1);
-      const nextDay = await seed(f, { departure: at(addDays(day, -1), '16:00'), back: at(f.today, '08:00'), start: 'Pian del Re' });
-      const afternoon = await seed(f, { departure: at(day, '08:00'), back: at(day, '15:00'), start: 'Pian della Regina' });
-      const noon = await seed(f, { departure: at(day, '09:00'), back: at(day, '12:00'), start: 'Bivacco Nord' });
+      const nextDay = await seed(f, { departure: at(addDays(day, -1), '16:00'), back: at(f.today, '08:00') });
+      const afternoon = await seed(f, { departure: at(day, '08:00'), back: at(day, '15:00') });
+      const noon = await seed(f, { departure: at(day, '09:00'), back: at(day, '12:00') });
       const expected = [noon, afternoon, nextDay];
       const before = await stored(f);
 
@@ -432,7 +463,7 @@ async function registerThroughForm(page, h) {
   expect(await json(await openList)).toEqual([]);
   await button(page, 'Register a hike').click();
   const dialog = page.getByRole('dialog', { name: 'Register a hike', exact: true });
-  for (const [label, value] of [['Start', h.start], ['Destination', h.destination], ['Route', h.route]]) {
+  for (const [label, value] of [['Hike destination', h.destination], ['Route', h.route]]) {
     await dialog.getByRole('textbox', { name: label, exact: true }).fill(value);
   }
   for (const [label, time] of [['Departure', h.departureAt], ['Expected return', h.returnAt]]) {
@@ -454,7 +485,9 @@ async function registerThroughForm(page, h) {
   return saved;
 }
 
-async function myHikePassages(page, h) {
+// MH-22: My hikes has a tab for each status, so the caller says which one has the hike.
+async function myHikePassages(page, h, tab) {
+  await page.getByRole('tablist', { name: 'Your hikes' }).getByRole('tab', { name: new RegExp(`^${tab} `) }).click();
   const card = page.getByRole('list', { name: 'Your hikes' }).getByRole('listitem', { name: `Hike to ${h.destination}`, exact: true });
   await expect(card).toBeVisible();
   if (await toggle(card, h.passagePoints.length).isVisible()) await toggle(card, h.passagePoints.length).click();
@@ -471,7 +504,7 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
   const futureDay = addDays(f.today, 1);
   const draft = hike(f, {
     departureAt: `${futureDay}T10:05`, returnAt: `${futureDay}T12:00`,
-    start: 'Pian della Regina', passagePoints: ['Forcella Alta', 'Lago Chiaretto'],
+    passagePoints: ['Forcella Alta', 'Lago Chiaretto'],
   });
   const hikerContext = await browser.newContext({ baseURL, timezoneId: ZONE });
   try {
@@ -481,15 +514,15 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
     await login(page, employee);
     f.registrationMail = { email: owner.email, destination: draft.destination };
     const saved = await registerThroughForm(hikerPage, draft);
-    const futurePoints = await myHikePassages(hikerPage, saved);
+    const futurePoints = await myHikePassages(hikerPage, saved, 'Planned');
 
     const departure = Date.now() + REAL_TIME_MARGIN;
     const { hiker, ...starting } = await seed(f, {
-      departure, start: 'Pian del Re', passagePoints: ['Colle Basso', 'Pian dei Fiori'],
+      departure, passagePoints: ['Colle Basso', 'Pian dei Fiori'],
     }, owner);
     const [myHikes] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
     expect(withoutState(await json(myHikes))).toEqual([starting, saved]);
-    const startingPoints = await myHikePassages(hikerPage, starting);
+    const startingPoints = await myHikePassages(hikerPage, starting, 'Planned');
     const before = await stored(f);
     expect(before).toHaveLength(3);
 
@@ -517,8 +550,8 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
     await assertList(page, [active, comparison]);
     const [reloaded] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
     expect(withoutState(await json(reloaded))).toEqual([starting, saved]);
-    expect(await myHikePassages(hikerPage, saved)).toEqual(futurePoints);
-    expect(await myHikePassages(hikerPage, starting)).toEqual(startingPoints);
+    expect(await myHikePassages(hikerPage, saved, 'Planned')).toEqual(futurePoints);
+    expect(await myHikePassages(hikerPage, starting, 'In progress')).toEqual(startingPoints);
     expect(await stored(f)).toEqual(before);
   } finally {
     await hikerContext.close();
@@ -550,7 +583,7 @@ test('S4 — an unfinished earlier-day hike stays listed before and after its re
   expect(await stored(f)).toEqual(before);
 });
 
-test('S5 — browser polls at five and ten minutes observe real departures', async ({ page, scenario: f }) => {
+test('S5 — browser polls on the five-minute marks observe real departures', async ({ page, scenario: f }) => {
   test.setTimeout(POLLING_TIMEOUT);
   const employee = await createUser(f, 'EMPLOYEE');
   await pauseBrowserAt(page, f.now);
@@ -587,16 +620,17 @@ test('S5 — browser polls at five and ten minutes observe real departures', asy
   let visible = [a];
   let updated = f.now;
   const times = [...initialRequests];
-  for (const [offset, departure, expected] of [[POLL, firstDeparture, [b, a]], [2 * POLL, secondDeparture, [b, c, a]]]) {
-    const boundary = f.now + offset;
-    await page.clock.runFor(POLL - 1);
+  // MH-24: the list reloads on the clock, 5 seconds after :00, :05, :10…, no longer 5 minutes after it opened.
+  const firstPoll = f.now + POLL - ((f.now - 5000) % POLL);
+  for (const [boundary, departure, expected] of [[firstPoll, firstDeparture, [b, a]], [firstPoll + POLL, secondDeparture, [b, c, a]]]) {
+    await page.clock.runFor(boundary - updated - 1);
     await waitPast(departure);
     expect(await requestTimes()).toEqual(times);
     await assertList(page, visible);
     await assertUpdated(page, updated);
 
     const [response] = await Promise.all([responseFor(page), page.clock.runFor(1)]);
-    expect(await json(response)).toEqual(expected);
+    expect(activeOnly(await json(response))).toEqual(expected);
     if (departure === firstDeparture) {
       expect(Date.now(), 'The first real poll answered before the second departure').toBeLessThan(secondDeparture);
     }
@@ -702,7 +736,7 @@ for (const mode of ['manual', 'automatic']) {
 }
 
 async function privateHikes(f) {
-  const nearby = await seed(f, { start: 'Pian del Re', passagePoints: ['Private waypoint west'] });
+  const nearby = await seed(f, { passagePoints: ['Private waypoint west'] });
   const distant = await seed(f, { back: f.now + 2 * HOUR, passagePoints: ['Private waypoint east'] });
   return [nearby, distant];
 }
@@ -740,7 +774,7 @@ for (const role of ['EMPLOYEE', 'WARDEN']) {
     await assertList(page, expected);
     for (const h of expected) await assertCard(page, h);
     await assertReadOnly(page, expected);
-    expect(await json(await page.request.get(ACTIVE_API))).toEqual(expected);
+    expect(activeOnly(await json(await page.request.get(ACTIVE_API)))).toEqual(expected);
   });
 }
 

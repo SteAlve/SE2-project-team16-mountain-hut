@@ -9,7 +9,8 @@ PO clarification #49 establishes a destination, a free-text route and optional
 intermediate passage points, and permits predefined hikes. #51 requires the
 departure and expected return date and time, with return strictly after
 departure. #57 approves starting with a fixed list of predefined hikes.
-The editable hut default, draft template behavior, ordered passage-point
+PO clarification [#64](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/64)
+fixes the starting and return locations to the hut. Draft template behavior, ordered passage-point
 controls, no meal reservation prerequisite, same-hiker overlap rule, past-hike
 listing and confirmation email are team or implementation decisions. The
 current-minute rule is the precision chosen for the fix to #172.
@@ -39,16 +40,19 @@ and staff management (MH-30) have their own scope.
    available in either state.
 2. Identify each card using its accessible name **Hike to [destination]**.
    Check the route description, **Departure**, **Return** and **Planned
-   route**, with the **Starting point** and **Destination** at the ends.
+   route**, including the hut as **Starting point** and **Return point**,
+   with the entered **Hike destination** before the return.
    The list is in ascending departure order and includes past hikes.
+   **Good to know** opens with “All hikes must start and end at the hut.”
 3. A visitor opening `/hikes` goes to **Log in**. An employee or warden
    opening it goes to their start page, **Slots & tables** (`/slots`).
 
 ### Registration dialog and accessible controls
 
 1. **Register a hike** opens the named dialog on desktop and a scrollable
-   sheet on phones. The form exposes **Start**, **Destination**, **Route**,
-   **Departure** and **Expected return**.
+   sheet on phones. **Starting point** and **Return to** display the hut as
+   static text. The form exposes **Hike destination**, **Route**, **Departure**
+   and **Expected return**.
 2. **Register hike** submits. While pending, the action reads
    **Registering…** and the controls are disabled. **Close** or Escape
    discards the draft when the dialog is idle.
@@ -56,19 +60,19 @@ and staff management (MH-30) have their own scope.
 ### Predefined hikes
 
 1. Select a named radio option in **Start from a popular hike**. The chosen
-   option fills or replaces **Destination**, **Route** and the ordered
-   intermediate points, keeping **Start**, **Departure** and **Expected
-   return** as entered.
+   option fills or replaces **Hike destination**, **Route** and the ordered
+   intermediate points. The hut stays fixed at both ends and the selected
+   **Departure** and **Expected return** stay in place.
 2. PR #183 and the updated mockup show direct selection. Use the immediate
    replacement implemented in the branch. Each selection changes the draft
    only, and subsequent edits leave the fixed template intact.
 
 ### Route editor and passage point controls
 
-1. **Your route** starts with the editable **Start** field, prefilled with
-   the hut. PR #183 supersedes the QA mockup's read-only start. An unchanged
-   default is represented as `start: null` in the saved response.
-   **Destination** stays last.
+1. **Your route** starts with **Starting point** and the hut name and
+   elevation. The editable **Hike destination** comes immediately before
+   **Return to** and the hut name. Both hut rows are static. The response
+   represents the hut with `start: null` and the return location is implicit.
 2. **Add a passage point** creates an editable **Passage point N** field.
    Scope **Move [point]** and **Remove [point]** to the identified row. Move
    a point by dragging its handle with the pointer or by pressing Arrow Up
@@ -78,8 +82,8 @@ and staff management (MH-30) have their own scope.
    collapsed on load in PR #183. A just-registered card starts expanded when
    it has points.
 4. The UI and DTO cap the list at 100, superseding the mockup's unlimited
-   wording. The UI disables the add control at the limit. **Start**,
-   **Destination** and each point use a 100-character field limit. **Route**
+   wording. The UI disables the add control at the limit. **Hike destination**
+   and each point use a 100-character field limit. **Route**
    stops at 500 and shows its count. These are technical limits.
 
 ### Date and time selection
@@ -119,16 +123,19 @@ and staff management (MH-30) have their own scope.
    hike remains registered, as covered by the injected-mailer test in
    PR #180. Mail capture supplies the delivery evidence.
 3. Capture the email with subject `Your hike is registered: [destination]`
-   for the hiker's address. The message includes **Start**, **Destination**,
-   **Route**, **Departure**, **Expected return** and ordered passage points
-   when supplied. With no points, the passage-point section is omitted.
+   for the hiker's address. The message includes **Starting point**,
+   **Hike destination** and **Return to**, followed by **Route**,
+   **Departure**, **Expected return** and **Registered on**. Both hut rows
+   name Rifugio Alpe Lunga. Include the passage-point section in saved
+   order when points were supplied.
 
 ## Shared constraints
 
 1. A logged-in hiker may register without a meal reservation and may list
    their own hikes. Only hiker accounts can access these operations.
-2. In the form, **Start**, **Destination**, **Route** and both date/time pairs
-   are required. The API treats an omitted or null start as the hut. Text is
+2. In the form, **Hike destination**, **Route** and both date/time pairs
+   are required. The API treats an omitted or null start as the hut and
+   rejects any non-null start with `400`. Text is
    trimmed. The form drops blank intermediate rows and keeps the remaining
    points in order.
 3. Compare times in the configured hut time zone. Departure must be at or
@@ -151,42 +158,47 @@ and staff management (MH-30) have their own scope.
 **When**
 
 1. From **My hikes**, open **Register a hike**. Enter a distinct destination,
-   route, departure and expected return. Leave **Start** at the hut and the
-   passage-point list empty. Leave the popular options unselected.
+   route, departure and expected return. Leave the passage-point list empty
+   and the popular options unselected.
 2. Select **Register hike**, inspect the saved card and reload **My hikes**.
 
 **Then**
 
 1. The dialog closes, a registration notice identifies the destination,
    and the new card displays the entered route and times.
-2. The hut is shown as the starting point, separately from the destination.
-   No intermediate points or expansion control are shown.
+2. The hut appears as **Starting point** and **Return point**. The entered
+   value appears as **Hike destination**. There is no passage-point control.
 3. The same hike appears after reload. The hiker can complete the flow using
    only their account.
 
-## Scenario 2: A hiker registers from a custom starting point
+## Scenario 2: A hiker registers a round trip from the hut
 
-Run same-day and next-day return variants independently.
+Run the same-day desktop and next-day phone variants independently.
+Send a direct API request with a custom start in a separate variant.
 
 **Given**
 
 1. A logged-in hiker has a valid, unused interval for the variant and distinct
-   text for the starting point, two intermediate points and the destination.
+   text for two intermediate points and the hike destination.
 
 **When**
 
-1. Open the form, replace **Start** and enter the destination, route and both
-   date/time pairs. Add and fill the two intermediate points in order.
+1. Open the form and enter the hike destination, route and both
+   date/time pairs. Add and fill the intermediate points in order. On the
+   phone, add extra passage points and scroll to **Return to**.
 2. Register, inspect the saved planned route, then reload and reopen the
    passage points on the same card.
+3. In the API variant, send an otherwise valid request with a non-null
+   `start`, such as `"Pian del Re"`.
 
 **Then**
 
 1. The card preserves the text and both dates and times, including a return
    on the next day in that variant.
-2. The custom start appears first and the destination last. The two
-   intermediate points are distinct from them and remain in their entered
-   order after reload.
+2. The hut appears first and last. The intermediate points keep
+   their entered order and precede the hike destination after reload.
+3. The API variant receives `400` with “start must be null (the hut)”.
+   The saved hikes and mailbox stay unchanged.
 
 ## Scenario 3: A hiker registers a predefined hike
 
@@ -217,12 +229,12 @@ Run the customization and switch variants independently.
 **Given**
 
 1. A logged-in hiker has a fresh draft, two different fixed options and
-   identifiable custom values for start, route, destination and a point.
+   identifiable custom values for route, destination and a point.
    Use a valid interval independent of other tests.
 
 **When**
 
-1. Select the first option and set the custom start and both date/time pairs.
+1. Select the first option and set both date/time pairs.
    Edit its destination, route and at least one point.
 2. In the customization variant, keep the edits. In the switch variant,
    select the second option after editing the draft. Inspect the resulting
@@ -234,12 +246,12 @@ Run the customization and switch variants independently.
 **Then**
 
 1. Switching immediately replaces the draft destination, route and passage
-   points with the second option's values. It preserves the custom start
+   points with the second option's values. It preserves the fixed hut rows
    and all four manually entered date and time values and sends no
    registration request.
 2. After reload, the customization variant shows its edited destination,
    route and points. The switch variant shows the second option's destination,
-   route and ordered points. Both saved hikes show the custom start and the
+   route and ordered points. Both saved hikes show the hut locations and the
    manually entered departure and return dates and times.
 3. Selecting the first option in a new draft still loads its original template.
 
@@ -265,21 +277,22 @@ drafts. Use a longer route in the pointer variant.
 
 **Then**
 
-1. The start and destination keep their positions. The saved list is D, A,
+1. The starting point, hike destination and return point keep their positions. The saved list is D, A,
    B revised, followed by E, F and G in the longer variant. The removed
    and blank rows are absent.
 2. All remaining point fields and registration controls are usable for the
-   longer route. The saved order survives reload.
+   longer route. **Return to** stays outside the desktop passage-point
+   scroller. The saved order survives reload.
 
 ## Scenario 6: Missing required information is rejected and can be corrected
 
-Run a fresh variant for each missing value. Use an empty start and
-destination and a whitespace-only route.
+Run a fresh variant for each missing value. Use an empty hike destination
+and a whitespace-only route.
 
 **Given**
 
 1. A logged-in hiker has an otherwise valid manual draft. The invalid field
-   is **Start** with the hut default cleared, **Destination**, **Route**, one
+   is **Hike destination**, **Route**, one
    component of **Departure**, or one component of **Expected return**.
    Run separate missing day and missing time variants for each date/time pair.
 
@@ -287,7 +300,7 @@ destination and a whitespace-only route.
 
 1. Select **Register hike** and inspect the field error and the remaining
    draft. Check the saved list in a separate page if needed and check mail
-   before correcting the draft.
+   before correcting the draft. The destination error is “Enter a hike destination.”
 2. Enter the missing value, resubmit and reload **My hikes**.
 
 **Then**
@@ -439,7 +452,7 @@ Run independent manual and predefined draft variants.
 
 1. The existing list is unchanged and no registration email for the draft
    appears.
-2. The new form has the default hut start and empty departure and return
+2. The new form has the fixed hut rows and empty departure and return
    controls, with no template selected or previous draft values present.
 
 ## Scenario 12: The form enforces hike input limits
@@ -449,7 +462,7 @@ Run the text-length and point-count variants separately.
 **Given**
 
 1. A logged-in hiker has a valid future interval. Prepare ASCII inputs of
-   101 characters for **Start**, **Destination** and one point, and 501
+   101 characters for **Hike destination** and one point, and 501
    for **Route**. Use identifiable final in-limit characters. In the
    point-count variant, use a fresh draft.
 
@@ -490,7 +503,7 @@ Run the text-length and point-count variants separately.
    hike**.
 2. The list shows the past, earlier future and later future hike in ascending
    departure order. Each card shows the right destination, route, departure,
-   return and start, and the order is stable after reload.
+   return time and hut locations. The order is stable after reload.
 
 ## Scenario 14: A hiker expands and collapses a saved route
 
@@ -509,7 +522,7 @@ Run the text-length and point-count variants separately.
 
 **Then**
 
-1. Start and destination stay visible. The toggle reports the correct count,
+1. The starting point, hike destination and return point stay visible. The toggle reports the correct count,
    opens the saved order and hides the intermediate list again. The
    zero-point card has no toggle.
 2. The saved data is unchanged after toggling and reload. In PR #183 the
@@ -517,8 +530,7 @@ Run the text-length and point-count variants separately.
 
 ## Scenario 15: A successful registration is confirmed on screen and by email
 
-Use independent mail fixtures for a custom start with ordered points and
-the default hut start with no points.
+Use independent hut-based fixtures with ordered points and with no points.
 
 **Given**
 
@@ -537,9 +549,9 @@ the default hut start with no points.
 1. The visible notice identifies the registered destination, and the list
    shows the persisted hike.
 2. Exactly one captured message matches the subject and recipient. It shows
-   the saved start, destination, route and hut-local departure and return.
-   The first mail includes the points in their saved order. The default-start
-   mail names the hut and omits the passage-point section.
+   the hut as **Starting point** and **Return to**, the saved **Hike destination**
+   and route, and the hut-local departure and return. The first mail includes
+   points in their saved order. The second omits the passage-point section.
 
 ## Scenario 16: Hikers see only their own hikes
 

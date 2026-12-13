@@ -10,7 +10,7 @@ import { formatMoment } from '../../lib/changeBooking.js';
 import { PlannedRoute } from '../PlannedRoute/PlannedRoute.jsx';
 import styles from './HikeCard.module.css';
 
-export function HikeCard({ hike, open = false }) {
+export function HikeCard({ hike, open = false, onFinish, onCancel }) {
   const { weekday, day, month } = dayParts(hike.departureAt.slice(0, 10));
 
   return (
@@ -22,7 +22,7 @@ export function HikeCard({ hike, open = false }) {
       </div>
 
       <div className={styles.details}>
-        <h3 className={styles.destination}>{hike.destination}</h3>
+        <div className={styles.heading}><span className={`${styles.status} ${styles[hike.status?.toLowerCase()]}`}>{hike.status === 'IN_PROGRESS' ? 'In progress' : hike.status?.toLowerCase()}</span><h3 className={`${styles.destination} ${hike.status === 'CANCELLED' ? styles.cancelled : ''}`}>{hike.destination}</h3></div>
         <p className={styles.route}>{hike.route}</p>
 
         <dl className={styles.times}>
@@ -37,6 +37,10 @@ export function HikeCard({ hike, open = false }) {
         </dl>
 
         <PlannedRoute hike={hike} open={open} />
+        {hike.status === 'PLANNED' && <footer className={styles.footer}><span>Not leaving? Cancel the hike.</span><button type="button" onClick={() => onCancel(hike)}>Cancel hike</button></footer>}
+        {hike.status === 'IN_PROGRESS' && <footer className={styles.footer}><span>Back, or never left? End the hike.</span><button type="button" className={styles.primary} onClick={() => onFinish(hike)}>End hike</button></footer>}
+        {hike.status === 'COMPLETED' && <footer className={styles.footer}>Completed on {formatMoment(hike.finishedAt)}.</footer>}
+        {hike.status === 'CANCELLED' && <footer className={styles.footer}>Cancelled on {formatMoment(hike.finishedAt)}.</footer>}
       </div>
     </li>
   );

@@ -5,6 +5,7 @@
  * at(date, time, timeZone) is the instant of a wall-clock time in a time zone;
  * today(timeZone) is the day as 'YYYY-MM-DD' in a time zone;
  * localDateTime(instantMs, timeZone) writes an instant as 'YYYY-MM-DDTHH:MM' in a time zone;
+ * instant(instantMs) is the instant of a number of milliseconds since 1970;
  * startOfMinute(instantMs) is the instant with the seconds dropped, as the times of a hike have none.
  *
  * Why at(): a slot is stored as a date and a time with no time zone (the local time of the hut),
@@ -56,6 +57,12 @@ export const clock = {
       month: '2-digit',
       day: '2-digit',
     }).format(new Date());
+  },
+
+  // The instant of a number of milliseconds since 1970: for the use cases that work out a moment as a number
+  // (domain/ and usecases/ cannot make a Date) and need it as an instant to ask the database.
+  instant(instantMs) {
+    return new Date(instantMs);
   },
 
   startOfMinute(instantMs) {

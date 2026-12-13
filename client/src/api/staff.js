@@ -15,7 +15,10 @@ export const createTableSet = ({ name, tables }) =>
   request('/staff/table-sets', { method: 'POST', body: JSON.stringify({ name, tables }) });
 
 // The slots from `from` to `to` ('YYYY-MM-DD', both included), also the ones without tables, in
-// order of day and time. Resolves to [{ slotId, date, startsAt, endsAt, tableSet, totalSeats, menu }].
+// order of day and time. Resolves to [{ slotId, date, startsAt, endsAt, tableSet, totalSeats,
+// bookedSeats, freeSeats, menu }] (MH-12): `tableSet` is null for a slot without tables, otherwise
+// { tableSetId, name, tables: [{ tableNumber, capacity, bookedSeats }], totalSeats }, with the booked
+// seats of each table in that slot.
 export const getStaffSlots = (from, to) =>
   request(`/staff/slots?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
 
@@ -116,3 +119,5 @@ export const getPreviousMenus = ({ exceptSlotId, search, limit, offset }) => {
 // first. Resolves to [{ id, start, destination, route, passagePoints, departureAt, returnAt, hiker: { id, firstName,
 // lastName } }], the times 'YYYY-MM-DDTHH:MM' in the hut's time and `start` null for the hut.
 export const listActiveHikes = () => request('/staff/hikes/active');
+
+export const listHikeAlerts = (signal) => request('/staff/hike-alerts', { signal });

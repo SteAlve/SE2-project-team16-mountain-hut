@@ -18,16 +18,21 @@ export const makeAssignTableSet = ({ slots, tableSets }) => async ({ user, slotI
   const tableSet = await tableSets.findById(tableSetId);
   if (tableSet === null) throw new NotFoundError(`Table set ${tableSetId} not found`);
 
-  if (slot.tableSetId !== tableSetId) {
+  // MH-12: a slot that had this set already can have bookings.
+  let mayBeBooked = slot.tableSetId === tableSetId;
+  if (!mayBeBooked) {
     const assigned = await slots.assignTableSet(slotId, tableSetId);
-    // Not assigned: someone gave the slot a set just now. It is fine only if it is the same one.
-    if (!assigned && (await slots.findById(slotId)).tableSetId !== tableSetId) {
-      throw new ConflictError(`Slot ${slotId} already has a different table set`);
+    if (!assigned) {
+      // Not assigned: someone gave the slot a set just now. It is fine only if it is the same one.
+      if ((await slots.findById(slotId)).tableSetId !== tableSetId) {
+        throw new ConflictError(`Slot ${slotId} already has a different table set`);
+      }
+      // The slot may have been booked in the meantime.
+      mayBeBooked = true;
     }
   }
 
-  // MH-12: only a slot that had this set already can have bookings.
-  const booked = slot.tableSetId === tableSetId
+  const booked = mayBeBooked
     ? bookedSeatsBySlot(await slots.findBookedSeatsBySlot(slotId)).get(slot.slotId)
     : undefined;
   return describeStaffSlot(slot, describeTableSet(tableSet), booked);
