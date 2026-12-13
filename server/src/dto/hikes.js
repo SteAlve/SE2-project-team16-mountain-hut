@@ -2,7 +2,7 @@
  * DTO of the hikes (MH-20): validates the body of POST /api/hikes (wrong input throws a
  * ValidationError, 400), reads the id of POST /api/hikes/:hikeId/finish, validates the party of
  * PUT /api/hikes/:hikeId/party (MH-23) and shapes the hikes that go out.
- * The start is optional: without it the hike starts at the hut, and it goes out as null.
+ * The use case enforces the hut starting point. Omitted and null start values both represent the hut.
  *
  * The departure and the return are the local date and time of the hut: 'YYYY-MM-DDTHH:MM'. Whether
  * the return is after the departure and whether the hike overlaps another one are rules of the hut:
@@ -19,7 +19,6 @@ import {
   requireTime,
 } from './fields.js';
 
-const MAX_START_LENGTH = 100;
 const MAX_DESTINATION_LENGTH = 100;
 const MAX_ROUTE_LENGTH = 500;
 const MAX_POINT_LENGTH = 100;
@@ -42,14 +41,6 @@ const requireLimitedText = (value, field, maxLength, { oneLine = false } = {}) =
   if (text.length > maxLength) throw new ValidationError(`${field} can be at most ${maxLength} characters`);
   if (oneLine && /[\r\n]/.test(text)) throw new ValidationError(`${field} must be on one line`);
   return text;
-};
-
-// An optional text of one line: null when it is not sent (or null), never blank when it is.
-const optionalLine = (value, field, maxLength) => {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== 'string') throw new ValidationError(`${field} must be a text`);
-  if (value.trim() === '') throw new ValidationError(`${field} cannot be empty`);
-  return requireLimitedText(value, field, maxLength, { oneLine: true });
 };
 
 // The passage points, in order. Optional: nothing, null or [] mean no passage points.
@@ -112,7 +103,7 @@ export function parseRegisterHike(body) {
     'start', 'destination', 'route', 'passagePoints', 'departureAt', 'returnAt', 'partySize', 'partyMembers',
   ]);
   return {
-    start: optionalLine(body.start, 'start', MAX_START_LENGTH),
+    start: body.start ?? null,
     destination: requireLimitedText(body.destination, 'destination', MAX_DESTINATION_LENGTH, { oneLine: true }),
     route: requireLimitedText(body.route, 'route', MAX_ROUTE_LENGTH),
     passagePoints: requirePassagePoints(body.passagePoints),

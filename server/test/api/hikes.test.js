@@ -39,7 +39,7 @@ const staffMember = async (role) => {
 };
 
 const hikeBody = {
-  start: 'Rifugio Quintino Sella',
+  start: null,
   destination: 'Passo Alpe Lunga',
   route: 'Via the Chiaretto lake',
   passagePoints: ['Viso Mozzo', 'Lago Chiaretto'],
@@ -87,6 +87,17 @@ describe('MH-20 hike API', () => {
     await hiker.post('/api/hikes').send({ ...hikeBody, departureAt: '2001-07-18T07:30' }).expect(400);
     await hiker.post('/api/hikes').send({ ...hikeBody, destination: '' }).expect(400);
     await hiker.post('/api/hikes').send({ ...hikeBody, unknown: true }).expect(400);
+
+    expect((await hiker.get('/api/hikes')).body).toEqual([]);
+  });
+
+  it('rejects every explicit non-null start without saving a hike', async () => {
+    const hiker = await registerHiker('custom-start');
+
+    for (const start of ['Pian del Re', '', '   ', 'Pian del Re\nLago Chiaretto', 12, false, {}]) {
+      const { body } = await hiker.post('/api/hikes').send({ ...hikeBody, start }).expect(400);
+      expect(body.message).toBe('start must be null (the hut)');
+    }
 
     expect((await hiker.get('/api/hikes')).body).toEqual([]);
   });
