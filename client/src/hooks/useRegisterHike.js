@@ -3,14 +3,14 @@
  * It keeps every choice and sends nothing until `save`. The server decides; the client checks the same
  * rules (lib/hikes.js) only to say what is missing before sending.
  *
- *   values           { start (the hut until changed), destination, route, departureDay, departureTime, returnDay, returnTime }
+ *   values           { destination, route, departureDay, departureTime, returnDay, returnTime }
  *   set(field, value) changes one value
  *   popularId        the popular hike chosen, or null; choosePopular(hike) fills the route, the passage points and
  *                    the destination (the times stay as they are)
  *   points           the passage points, in order: [{ id, text }]
  *   addPoint(), changePoint(id, text), removePoint(id)
  *   route            the dragging of the points: { attachList, scrollToEnd, drag, handleProps }, see useRouteDrag
- *   errors           the message under each field that needs attention, once a save was tried: { start, destination,
+ *   errors           the message under each field that needs attention, once a save was tried: { destination,
  *                    route, departure, return }. A departure in the past is one of them, also when the server says it (400)
  *   alert            the red note of the dialog when the server refused the hike, or null
  *   refused          true once a save was refused ("Nothing has been saved.")
@@ -25,7 +25,6 @@ import { useRef, useState } from 'react';
 import { registerHike } from '../api/hikes.js';
 import {
   buildHikeRequest,
-  HUT_LABEL,
   isPastDepartureFailure,
   movePoint,
   PAST_DEPARTURE,
@@ -35,7 +34,7 @@ import {
 } from '../lib/hikes.js';
 import { useRouteDrag } from './useRouteDrag.js';
 
-const EMPTY = { start: HUT_LABEL, destination: '', route: '', departureDay: '', departureTime: '', returnDay: '', returnTime: '' };
+const EMPTY = { destination: '', route: '', departureDay: '', departureTime: '', returnDay: '', returnTime: '' };
 
 export function useRegisterHike({ onRegistered }) {
   const [values, setValues] = useState(EMPTY);

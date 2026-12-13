@@ -61,7 +61,9 @@ describe('MH-20 hike email delivery', () => {
     expect(email.envelope).toEqual({ from: 'no-reply@quota.example', to: ['mh20-email-sent@example.com'] });
     expect(email.subject).toBe('Your hike is registered: Passo Alpe Lunga');
     for (const detail of [
-      'Start: Rifugio Alpe Lunga',
+      'Starting point: Rifugio Alpe Lunga',
+      'Hike destination: Passo Alpe Lunga',
+      'Return to: Rifugio Alpe Lunga',
       'Departure: 18 July 2090, 07:30',
       'Expected return: 18 July 2090, 17:00',
       '- Viso Mozzo\n- Lago Chiaretto',
@@ -78,6 +80,9 @@ describe('MH-20 hike email delivery', () => {
 
     await hiker.post('/api/hikes').send(hikeBody).expect(409);
     await hiker.post('/api/hikes').send({ ...hikeBody, destination: '' }).expect(400);
+    await hiker.post('/api/hikes').send({
+      ...hikeBody, start: 'Pian del Re', departureAt: '2090-07-19T07:30', returnAt: '2090-07-19T17:00',
+    }).expect(400);
 
     expect(inbox.emails).toEqual([]);
   });

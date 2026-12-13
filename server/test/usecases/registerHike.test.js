@@ -66,7 +66,16 @@ describe('registerHike', () => {
       passagePoints: ['Viso Mozzo'],
       departureAt: departure,
       returnAt: back,
+      partySize: null,
+      partyMembers: [],
     });
+  });
+
+  it('rejects a custom starting point before writing a hike', async () => {
+    const test = setup();
+
+    await expect(test.register({ ...input, start: 'Pian del Re' })).rejects.toThrow(ValidationError);
+    expect(test.hikes.insert).not.toHaveBeenCalled();
   });
 
   it('accepts a departure in the current minute but rejects one in the past', async () => {

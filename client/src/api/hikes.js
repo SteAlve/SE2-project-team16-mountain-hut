@@ -1,10 +1,10 @@
 /**
- * API: the hikes of a hiker, one function per endpoint (see docs/openapi.json, tag "Hikes", story MH-20).
+ * API: the hikes of a hiker, one function per endpoint (see docs/openapi.json, tag "Hikes", stories MH-20 and MH-22).
  * Needs a logged-in hiker: the session cookie is sent by the browser.
  */
 import { request } from './request.js';
 
-// Registers a planned hike (MH-20): `start` (optional: without it the hike starts at the hut), `destination`, `route`,
+// Registers a planned hike (MH-20): `start` (omitted or null for the hut), `destination`, `route`,
 // `passagePoints` (in order, maybe empty), and the planned `departureAt` and expected `returnAt`, both
 // 'YYYY-MM-DDTHH:MM' in the hut's time.
 // Resolves to the saved hike { id, start, destination, route, passagePoints, departureAt, returnAt }; the server also
@@ -15,7 +15,7 @@ import { request } from './request.js';
 export const registerHike = ({ start, destination, route, passagePoints, departureAt, returnAt }) =>
   request('/hikes', {
     method: 'POST',
-    // A `start` left undefined is not in the JSON: the server starts the hike at the hut.
+    // JSON omits an undefined `start`. The start and return locations are the hut.
     body: JSON.stringify({ start, destination, route, passagePoints, departureAt, returnAt }),
   });
 
@@ -23,3 +23,9 @@ export const registerHike = ({ start, destination, route, passagePoints, departu
 // [{ id, start, destination, route, passagePoints, departureAt, returnAt }]; `start` is null for the hut.
 // Rejects with ApiError 401 (not logged in) or 403 (not a hiker).
 export const listMyHikes = () => request('/hikes');
+
+// Finishes a hike. The server decides whether it is COMPLETED or CANCELLED from the current minute.
+export const finishHike = (hikeId) => request(`/hikes/${encodeURIComponent(hikeId)}/finish`, {
+  method: 'POST',
+  body: JSON.stringify({}),
+});

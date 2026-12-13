@@ -1,0 +1,59 @@
+dialog.dialog {
+  width: min(440px, calc(100% - 32px));
+  border-radius: 16px;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.details {
+  display: grid;
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.destination {
+  color: var(--stone);
+  font-size: 14px;
+}
+
+.badge {
+  margin-inline-start: auto;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--full-soft);
+  color: var(--full);
+  font: 500 12px/1.35 var(--font-mono);
+}
+
+.row[data-returned] {
+  border-color: var(--free);
+}
+
+.row[data-returned] .badge {
+  background: var(--free-soft);
+  color: var(--free);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}

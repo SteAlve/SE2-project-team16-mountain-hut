@@ -1,0 +1,5 @@
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; padding: 12px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--stone); font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button:hover { color: var(--pine); background: var(--mist); }
+.tabs button.selected { border-bottom-color: var(--pine); color: var(--pine); }
+.tabs span { font-family: var(--font-mono); font-size: 12px; }

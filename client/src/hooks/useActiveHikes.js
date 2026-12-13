@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listActiveHikes } from '../api/staff.js';
-import { REFRESH_MS } from '../lib/activeHikes.js';
+import { scheduleHikeRefresh } from './scheduleHikeRefresh.js';
 import { GENERIC } from '../lib/changeBooking.js';
 
 export function useActiveHikes() {
@@ -47,10 +47,9 @@ export function useActiveHikes() {
   // The first load, then one every 5 minutes. After the page is left no answer is wanted any more.
   useEffect(() => {
     const loads = lastLoad;
-    void load(); // load() handles its own errors (SonarQube S9383)
-    const timer = setInterval(load, REFRESH_MS);
+    const stop = scheduleHikeRefresh(load);
     return () => {
-      clearInterval(timer);
+      stop();
       loads.current += 1;
     };
   }, [load]);
