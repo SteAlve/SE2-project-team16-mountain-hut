@@ -5,7 +5,7 @@
  *
  * Rules (product owner, #71): the party can be updated until the hike starts, so only while it is planned: not
  * finished (completed or cancelled, MH-22) and before its planned departure, by the clock of the server (a hike
- * starts at its departure, the instant included, #53). The check and the write are one UPDATE that locks the hike
+ * starts at its departure, the instant included, #53). The DAO locks the hike before sampling the clock and checking the deadline
  * (dao/hikes.js, updateParty), so a hike that starts, or is finished, while the hiker is editing cannot get the new
  * party: nothing is saved and the saved party stays as it was. A known party size is not smaller than the people
  * identified (domain/hikeParty.js, #58). Nothing is emailed (team decision: the email of MH-20 is a snapshot of
@@ -30,17 +30,15 @@ export const makeUpdateHikeParty = ({ hikes, clock, hutTimeZone }) => async ({
   checkPartyFits({ partySize, partyMembers });
 
   const toLocal = (instant) => clock.localDateTime(instant.getTime(), hutTimeZone);
-  const now = clock.now();
-
-  // One UPDATE decides, so the hike cannot start or be finished between the check and the write.
-  const updated = await hikes.updateParty({ hikeId, hikerId: user.id, partySize, partyMembers, now });
-  if (updated !== null) return describeMyHike(updated, toLocal, now);
+  // Sample the clock after the DAO has acquired the row lock, including any wait.
+  const updated = await hikes.updateParty({ hikeId, hikerId: user.id, partySize, partyMembers, now: () => clock.now() });
+  if (updated !== null) return describeMyHike(updated, toLocal, clock.now());
 
   // Nothing was saved: the hike is not there, it is finished or it has started.
   const existing = await hikes.findOfHiker({ hikeId, hikerId: user.id });
   if (existing === null) throw new NotFoundError(`Hike ${hikeId} not found`);
 
-  const hike = describeMyHike(existing, toLocal, now);
+  const hike = describeMyHike(existing, toLocal, clock.now());
   if (hike.status === HIKE_STATUS.COMPLETED || hike.status === HIKE_STATUS.CANCELLED) {
     const what = hike.status === HIKE_STATUS.CANCELLED ? 'cancelled' : 'completed';
     throw new ConflictError(
