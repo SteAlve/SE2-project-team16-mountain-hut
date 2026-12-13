@@ -6,6 +6,7 @@
 // helper and are tested in hikeAlertEmails.test.js. Other tests may leave hikes and wardens in the database:
 // the assertions only look at the hikes made here.
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import pg from 'pg';
 import request from 'supertest';
 import { startSmtpInbox } from '../helpers/smtpInbox.js';
 import { clock } from '../../src/clock.js';
@@ -95,7 +96,34 @@ describe('MH-24 the check of the overdue hikes', () => {
     const { id: hikerId } = await login('HIKER');
     const hike = await newHike(hikerId, 2 * HOUR + 10 * MINUTE);
 
-    await Promise.all([checkOverdueHikes(), checkOverdueHikes()]);
+    const blocker = new pg.Client({ connectionString: config.databaseUrl });
+    let checks = [];
+    await blocker.connect();
+    try {
+      // Another transaction holds the row of the hike: the INSERT of the alert of each check must wait for it
+      // (the foreign key of hike_alert locks the hike), so the two checks really insert at the same time.
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM hike WHERE id = $1 FOR UPDATE', [hike.id]);
+      checks = [checkOverdueHikes(), checkOverdueHikes()];
+      let waiting = 0;
+      for (let attempt = 0; attempt < 2000 && waiting !== 2; attempt += 1) {
+        ({ count: waiting } = await get(`
+          SELECT COUNT(*)::INTEGER AS count FROM pg_stat_activity
+          WHERE datname = current_database() AND pid <> pg_backend_pid()
+            AND cardinality(pg_blocking_pids(pid)) > 0
+            AND pid IN (
+              SELECT pid FROM pg_locks
+              WHERE relation = 'hike_alert'::REGCLASS AND mode = 'RowExclusiveLock' AND granted
+            )
+        `));
+      }
+      expect(waiting, 'Both INSERTs of the alert must be waiting on the row lock').toBe(2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      await blocker.end();
+      await Promise.allSettled(checks);
+    }
+    await Promise.all(checks);
     await checkOverdueHikes();
 
     expect(await alertsOf(hike.id)).toEqual([{ kind: 'OVERDUE', hoursLate: 2 }]);
