@@ -1,8 +1,8 @@
 /**
- * DAO of the hikes of the hikers (table hike, MH-20). It only reads and writes rows: the rules of the
- * hut are in the use cases, and the one the database decides (two hikes of a hiker cannot overlap in
- * time) is the constraint hike_no_overlap. The departure and the return are instants (Date). A null
- * start means the hut.
+ * DAO of the hikes of the hikers (table hike, MH-20 and MH-22). It only reads and writes rows: the rules
+ * of the hut are in the use cases, and the one the database decides (two hikes of a hiker cannot overlap
+ * in time) is the constraint hike_no_overlap. The departure, the return and the moment a hike was
+ * finished (null while it is not) are instants (Date). A null start means the hut.
  */
 import { all, get, inTransaction } from './db.js';
 
@@ -14,8 +14,18 @@ const COLUMNS = `
   passage_points AS "passagePoints",
   departure_at AS "departureAt",
   return_at AS "returnAt",
+  finished_at AS "finishedAt",
   created_at AS "createdAt"
 `;
+
+// The time a hike takes, as a range: the same as in the constraint hike_no_overlap. From its departure to
+// its expected return, or to the moment it was finished when that came first. A hike finished before its
+// departure (a cancelled one) takes none: the range is empty.
+const TAKEN = `tstzrange(
+  departure_at,
+  GREATEST(departure_at, LEAST(return_at, COALESCE(finished_at, return_at))),
+  '[)'
+)`;
 
 // Saves a hike. Returns the saved row, or null when its times overlap another hike of the same
 // hiker (the constraint hike_no_overlap decides, so two requests at the same time cannot both
@@ -39,17 +49,43 @@ export const insert = async ({
   }
 };
 
-// The hike of the hiker whose times overlap the given ones (the first by departure), or null.
-// It names the hike in the way when insert() refused one.
+// The hike of the hiker whose time overlaps the given one (the first by departure), or null. It uses the
+// time a hike takes, as the constraint does: a hike finished does not stand in the way of the time it
+// no longer takes. It names the hike in the way when insert() refused one.
 export const findOverlapping = ({ hikerId, departureAt, returnAt }) => get(
   `
     SELECT ${COLUMNS}
     FROM hike
-    WHERE hiker_id = $1 AND departure_at < $3 AND return_at > $2
+    WHERE hiker_id = $1 AND ${TAKEN} && tstzrange($2::TIMESTAMPTZ, $3::TIMESTAMPTZ, '[)')
     ORDER BY departure_at, id
     LIMIT 1
   `,
   [hikerId, departureAt, returnAt],
+);
+
+// One hike of a hiker, whatever its status, or null when there is none: it does not exist or it is
+// someone else's. The id is compared as a BIGINT: an id too big for INTEGER is a hike that does not
+// exist, not an "out of range" error.
+export const findOfHiker = ({ hikeId, hikerId }) => get(
+  `
+    SELECT ${COLUMNS}
+    FROM hike
+    WHERE id = $1::BIGINT AND hiker_id = $2
+  `,
+  [hikeId, hikerId],
+);
+
+// Finishes a hike of the hiker (MH-22): saves the minute it was finished (the use case rounds it down), once. The condition is in the
+// UPDATE, so two requests at the same time cannot both win. Returns the hike, or null when there is none to
+// finish: it does not exist, it is someone else's or it was finished already (findOfHiker tells which).
+export const finish = ({ hikeId, hikerId, finishedAt }) => get(
+  `
+    UPDATE hike
+    SET finished_at = $3
+    WHERE id = $1::BIGINT AND hiker_id = $2 AND finished_at IS NULL
+    RETURNING ${COLUMNS}
+  `,
+  [hikeId, hikerId, finishedAt],
 );
 
 // All the hikes of a hiker, in order of departure.
@@ -63,11 +99,10 @@ export const findByHiker = (hikerId) => all(
   [hikerId],
 );
 
-// The active hikes of all hikers (MH-21): the ones whose departure is not after `now`, with the name
-// of the hiker, the soonest expected return first. A hike is started at its planned departure time
-// (product owner, PO issue 53 of the requirements repository), the departure instant included. It
-// stays active also past its expected return: declaring it finished is MH-22, which adds its
-// condition here.
+// The active hikes of all hikers (MH-21): the ones whose departure is not after `now` and that are not
+// finished, with the name of the hiker, the soonest expected return first. A hike is started at its planned
+// departure time (product owner, PO issue 53 of the requirements repository), the departure instant
+// included. It stays active also past its expected return, until its hiker finishes it (MH-22).
 export const findActive = (now) => all(
   `
     SELECT
@@ -83,7 +118,7 @@ export const findActive = (now) => all(
       hiker.last_name AS "lastName"
     FROM hike
     JOIN app_user AS hiker ON hiker.id = hike.hiker_id
-    WHERE hike.departure_at <= $1
+    WHERE hike.departure_at <= $1 AND hike.finished_at IS NULL
     ORDER BY hike.return_at, hike.id
   `,
   [now],

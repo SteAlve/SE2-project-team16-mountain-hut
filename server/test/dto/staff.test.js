@@ -183,11 +183,14 @@ describe('output', () => {
   });
 
   it('writes the times of a slot as HH:MM, with its table set or null', () => {
-    const slot = { slotId: 12, date: '2026-10-28', startsAt: '12:00:00', endsAt: '13:30:00', tableSet, totalSeats: 4 };
+    const slotTableSet = { ...tableSet, tables: [{ tableNumber: 1, capacity: 4, bookedSeats: 3 }] };
+    const slot = {
+      slotId: 12, date: '2026-10-28', startsAt: '12:00:00', endsAt: '13:30:00', tableSet: slotTableSet, totalSeats: 4, bookedSeats: 3, freeSeats: 1, menu: null,
+    };
     expect(toStaffSlotDto(slot)).toEqual({
       slotId: 12, date: '2026-10-28', startsAt: '12:00', endsAt: '13:30',
-      tableSet: { tableSetId: 3, name: 'Lunch', tables: [{ tableNumber: 1, capacity: 4 }], totalSeats: 4 },
-      totalSeats: 4,
+      tableSet: { tableSetId: 3, name: 'Lunch', tables: [{ tableNumber: 1, capacity: 4, bookedSeats: 3 }], totalSeats: 4 },
+      totalSeats: 4, bookedSeats: 3, freeSeats: 1, menu: null,
     });
     expect(toStaffSlotDto({ ...slot, tableSet: null, totalSeats: 0 })).toMatchObject({ tableSet: null, totalSeats: 0 });
   });

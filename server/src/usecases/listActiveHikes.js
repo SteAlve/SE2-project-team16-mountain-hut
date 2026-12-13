@@ -1,8 +1,8 @@
 /**
  * Use case: the hikes in progress of all hikers, for the staff (MH-21, the page "Active hikes"),
  * the soonest expected return first, each with the name of its hiker. A hike is active from its planned
- * departure time (dao/hikes.js, findActive); it stays on the list past its expected return, until it is declared
- * finished (MH-22, not built yet). The times are the local date and time of the hut: 'YYYY-MM-DDTHH:MM'.
+ * departure time (dao/hikes.js, findActive); it stays on the list past its expected return, until its hiker
+ * finishes it (MH-22): a finished hike, completed or cancelled, is not on the list. The times are the local date and time of the hut: 'YYYY-MM-DDTHH:MM'.
  *
  * Errors: 403 the user is not staff.
  */

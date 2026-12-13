@@ -20,7 +20,7 @@ const rows = [
   },
   {
     id: 2,
-    start: 'Rifugio',
+    start: null,
     destination: 'Passo Alpe Lunga',
     route: 'Ridge path',
     passagePoints: ['Viso Mozzo'],
@@ -55,7 +55,7 @@ describe('listActiveHikes', () => {
       },
       {
         id: 2,
-        start: 'Rifugio',
+        start: null,
         destination: 'Passo Alpe Lunga',
         route: 'Ridge path',
         passagePoints: ['Viso Mozzo'],

@@ -146,13 +146,24 @@ export const toTableSetDto = ({ tableSetId, name, tables, totalSeats }) => ({
   totalSeats,
 });
 
-export const toStaffSlotDto = ({ slotId, date, startsAt, endsAt, tableSet, totalSeats, menu }) => ({
+// The table set of a slot (MH-12): as toTableSetDto, each table also with its booked seats in that
+// slot. toTableSetDto stays as it is for the table-sets endpoints, which have no slot.
+const toStaffSlotTableSetDto = ({ tableSetId, name, tables, totalSeats }) => ({
+  tableSetId,
+  name,
+  tables: tables.map(({ tableNumber, capacity, bookedSeats }) => ({ tableNumber, capacity, bookedSeats })),
+  totalSeats,
+});
+
+export const toStaffSlotDto = ({ slotId, date, startsAt, endsAt, tableSet, totalSeats, bookedSeats, freeSeats, menu }) => ({
   slotId,
   date,
   startsAt: toHourMinute(startsAt),
   endsAt: toHourMinute(endsAt),
-  tableSet: tableSet === null ? null : toTableSetDto(tableSet),
+  tableSet: tableSet === null ? null : toStaffSlotTableSetDto(tableSet),
   totalSeats,
+  bookedSeats,
+  freeSeats,
   menu,
 });
 

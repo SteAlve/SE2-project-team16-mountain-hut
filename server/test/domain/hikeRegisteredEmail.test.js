@@ -5,7 +5,7 @@ const details = {
   email: 'mara@example.com',
   firstName: 'Mara',
   lastName: 'Rossi',
-  start: 'Pian del Re',
+  start: null,
   destination: 'Passo Alpe Lunga',
   route: 'Via the Chiaretto lake',
   passagePoints: ['Viso Mozzo', 'Lago Chiaretto'],
@@ -23,7 +23,8 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
     expect(email.text).toBe([
       'Hello Mara Rossi,', '',
       'Your hike is registered. These are the details:', '',
-      'Name: Mara Rossi', 'Start: Pian del Re', 'Destination: Passo Alpe Lunga',
+      'Name: Mara Rossi', 'Starting point: Rifugio Alpe Lunga', 'Hike destination: Passo Alpe Lunga',
+      'Return to: Rifugio Alpe Lunga',
       'Route: Via the Chiaretto lake', 'Departure: 18 July 2090, 07:30',
       'Expected return: 19 July 2090, 17:00', 'Registered on: 17 July 2090, 12:01', '',
       'Passage points, in order:', '- Viso Mozzo', '- Lago Chiaretto', '',
@@ -36,7 +37,8 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
 
     expect(html).toMatch(/<h1\b[^>]*>Your hike is registered<\/h1>/);
     for (const [label, value] of [
-      ['Name', 'Mara Rossi'], ['Start', 'Pian del Re'], ['Destination', 'Passo Alpe Lunga'],
+      ['Name', 'Mara Rossi'], ['Starting point', 'Rifugio Alpe Lunga'], ['Hike destination', 'Passo Alpe Lunga'],
+      ['Return to', 'Rifugio Alpe Lunga'],
       ['Route', 'Via the Chiaretto lake'], ['Departure', '18 July 2090, 07:30'],
       ['Expected return', '19 July 2090, 17:00'], ['Registered on', '17 July 2090, 12:01'],
       ['In order', 'Viso Mozzo<br>Lago Chiaretto'],
@@ -46,11 +48,15 @@ describe('hikeRegisteredEmail (MH-20, email mockup 6)', () => {
     expect(html).toContain('Have a good hike!');
   });
 
-  it('names the hut when the hike has no start', () => {
-    const { text, html } = hikeRegisteredEmail({ ...details, start: null });
+  it('shows the recorded legacy start and omits the return location in both formats', () => {
+    const { text, html } = hikeRegisteredEmail({ ...details, start: 'Pian del Re' });
 
-    expect(text).toContain('Start: Rifugio Alpe Lunga\n');
-    expect(html).toContain('>Rifugio Alpe Lunga</td>');
+    expect(text).toContain('Starting point: Pian del Re\nHike destination: Passo Alpe Lunga');
+    expect(text).not.toContain('Return to:');
+    expect(text).toContain('Expected return: 19 July 2090, 17:00');
+    expect(html).toMatch(/>Starting point<\/td>\s*<td\b[^>]*>Pian del Re<\/td>/);
+    expect(html).not.toContain('>Return to</td>');
+    expect(html).toMatch(/>Expected return<\/td>\s*<td\b[^>]*>19 July 2090, 17:00<\/td>/);
   });
 
   it('leaves the passage points out when there are none', () => {

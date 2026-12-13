@@ -209,6 +209,18 @@ async function json(response, status = 200) {
   return response.json();
 }
 
+// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
+// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
+// compare the hike as before.
+const withoutState = (value) => {
+  const one = ({ status, finishedAt, ...hike }) => {
+    expect(finishedAt).toBeNull();
+    expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
+    return hike;
+  };
+  return Array.isArray(value) ? value.map(one) : one(value);
+};
+
 async function login(page, user) {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill(user.email);
@@ -257,12 +269,22 @@ function dayText(date) {
 }
 
 async function assertEndpoints(card, h) {
-  const rows = plannedRoute(card).locator(':scope > li');
-  await expect(rows).toHaveCount(h.passagePoints.length ? 3 : 2);
+  const route = plannedRoute(card);
+  const rows = route.locator(':scope > li');
+  const hutReturn = h.start === null;
+  const pointCount = hutReturn ? 3 : 2;
+  const destination = rows.nth(hutReturn ? -2 : -1);
+  await expect(rows).toHaveCount(pointCount + (h.passagePoints.length ? 1 : 0));
   await expect(text(rows.first(), 'Starting point')).toBeVisible();
   await expect(text(rows.first(), h.start ?? HUT)).toBeVisible();
-  await expect(text(rows.last(), 'Destination')).toBeVisible();
-  await expect(text(rows.last(), h.destination)).toBeVisible();
+  await expect(text(destination, 'Hike destination')).toBeVisible();
+  await expect(text(destination, h.destination)).toBeVisible();
+  if (hutReturn) {
+    await expect(text(rows.last(), 'Return point')).toBeVisible();
+    await expect(text(rows.last(), HUT)).toBeVisible();
+  } else {
+    await expect(text(route, 'Return point')).toHaveCount(0);
+  }
 }
 
 async function assertCard(page, h) {
@@ -319,9 +341,9 @@ for (const layout of ['desktop', 'phone']) {
       const employee = await createUser(f, 'EMPLOYEE');
       // Start on earlier hut days so all three are eligible at any real time of day.
       const day = addDays(f.today, -1);
-      const nextDay = await seed(f, { departure: at(addDays(day, -1), '16:00'), back: at(f.today, '08:00'), start: 'Pian del Re' });
-      const afternoon = await seed(f, { departure: at(day, '08:00'), back: at(day, '15:00'), start: 'Pian della Regina' });
-      const noon = await seed(f, { departure: at(day, '09:00'), back: at(day, '12:00'), start: 'Bivacco Nord' });
+      const nextDay = await seed(f, { departure: at(addDays(day, -1), '16:00'), back: at(f.today, '08:00') });
+      const afternoon = await seed(f, { departure: at(day, '08:00'), back: at(day, '15:00') });
+      const noon = await seed(f, { departure: at(day, '09:00'), back: at(day, '12:00') });
       const expected = [noon, afternoon, nextDay];
       const before = await stored(f);
 
@@ -420,7 +442,7 @@ async function registerThroughForm(page, h) {
   expect(await json(await openList)).toEqual([]);
   await button(page, 'Register a hike').click();
   const dialog = page.getByRole('dialog', { name: 'Register a hike', exact: true });
-  for (const [label, value] of [['Start', h.start], ['Destination', h.destination], ['Route', h.route]]) {
+  for (const [label, value] of [['Hike destination', h.destination], ['Route', h.route]]) {
     await dialog.getByRole('textbox', { name: label, exact: true }).fill(value);
   }
   for (const [label, time] of [['Departure', h.departureAt], ['Expected return', h.returnAt]]) {
@@ -436,7 +458,7 @@ async function registerThroughForm(page, h) {
     await dialog.getByRole('textbox', { name: `Passage point ${i + 1}`, exact: true }).fill(point);
   }
   const [response] = await Promise.all([responseFor(page, MY_API, 'POST'), button(dialog, 'Register hike').click()]);
-  const saved = await json(response, 201);
+  const saved = withoutState(await json(response, 201));
   expect(saved).toEqual({ id: expect.any(Number), ...h });
   await expect(dialog).toBeHidden();
   return saved;
@@ -459,7 +481,7 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
   const futureDay = addDays(f.today, 1);
   const draft = hike(f, {
     departureAt: `${futureDay}T10:05`, returnAt: `${futureDay}T12:00`,
-    start: 'Pian della Regina', passagePoints: ['Forcella Alta', 'Lago Chiaretto'],
+    passagePoints: ['Forcella Alta', 'Lago Chiaretto'],
   });
   const hikerContext = await browser.newContext({ baseURL, timezoneId: ZONE });
   try {
@@ -473,10 +495,10 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
 
     const departure = Date.now() + REAL_TIME_MARGIN;
     const { hiker, ...starting } = await seed(f, {
-      departure, start: 'Pian del Re', passagePoints: ['Colle Basso', 'Pian dei Fiori'],
+      departure, passagePoints: ['Colle Basso', 'Pian dei Fiori'],
     }, owner);
     const [myHikes] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
-    expect(await json(myHikes)).toEqual([starting, saved]);
+    expect(withoutState(await json(myHikes))).toEqual([starting, saved]);
     const startingPoints = await myHikePassages(hikerPage, starting);
     const before = await stored(f);
     expect(before).toHaveLength(3);
@@ -504,7 +526,7 @@ test('S3 — register through My hikes and observe a separate hike start on Refr
     expect(await refresh(page)).toEqual([active, comparison]);
     await assertList(page, [active, comparison]);
     const [reloaded] = await Promise.all([responseFor(hikerPage, MY_API), hikerPage.reload()]);
-    expect(await json(reloaded)).toEqual([starting, saved]);
+    expect(withoutState(await json(reloaded))).toEqual([starting, saved]);
     expect(await myHikePassages(hikerPage, saved)).toEqual(futurePoints);
     expect(await myHikePassages(hikerPage, starting)).toEqual(startingPoints);
     expect(await stored(f)).toEqual(before);
@@ -690,7 +712,7 @@ for (const mode of ['manual', 'automatic']) {
 }
 
 async function privateHikes(f) {
-  const nearby = await seed(f, { start: 'Pian del Re', passagePoints: ['Private waypoint west'] });
+  const nearby = await seed(f, { passagePoints: ['Private waypoint west'] });
   const distant = await seed(f, { back: f.now + 2 * HOUR, passagePoints: ['Private waypoint east'] });
   return [nearby, distant];
 }

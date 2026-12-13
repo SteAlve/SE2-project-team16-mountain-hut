@@ -17,7 +17,7 @@ const rows = [
   },
   {
     id: 2,
-    start: 'Rifugio',
+    start: null,
     destination: 'Passo Alpe Lunga',
     route: 'Ridge path',
     passagePoints: ['Viso Mozzo'],
@@ -29,7 +29,7 @@ const rows = [
 describe('listMyHikes', () => {
   it('lists all hikes of the logged-in hiker using hut-local times', async () => {
     const hikes = { findByHiker: vi.fn().mockResolvedValue(rows) };
-    const clock = { localDateTime: vi.fn(realClock.localDateTime) };
+    const clock = { now: () => new Date('2090-07-16T00:00:00Z'), localDateTime: vi.fn(realClock.localDateTime) };
     const list = makeListMyHikes({ hikes, clock, hutTimeZone: zone });
 
     await expect(list({ user })).resolves.toMatchObject([

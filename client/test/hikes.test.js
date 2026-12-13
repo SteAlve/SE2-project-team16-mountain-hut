@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildHikeRequest,
-  HUT_LABEL,
   dropTarget,
   formatHikeRange,
   formatPickedDay,
@@ -14,6 +13,7 @@ import {
   registeredNotice,
   registerFailure,
   sortHikes,
+  startOf,
   toMoment,
   validateHike,
 } from '../src/lib/hikes.js';
@@ -24,7 +24,6 @@ const NOW = new Date(Date.UTC(2027, 6, 1, 10, 0));
 const check = (form) => validateHike(form, NOW);
 
 const filled = {
-  start: HUT_LABEL,
   destination: 'Passo Alpe Lunga',
   route: 'Ridge path',
   departureDay: '2027-07-17',
@@ -38,10 +37,9 @@ test('a complete form has nothing wrong', () => {
 });
 
 test('an empty form says what is missing under each field', () => {
-  const errors = check({ start: '', destination: '', route: '', departureDay: '', departureTime: '', returnDay: '', returnTime: '' });
+  const errors = check({ destination: '', route: '', departureDay: '', departureTime: '', returnDay: '', returnTime: '' });
   assert.deepEqual(errors, {
-    start: 'Enter a starting point.',
-    destination: 'Enter a destination.',
+    destination: 'Enter a hike destination.',
     route: 'Describe your route.',
     departure: 'Choose the departure day and time.',
     return: 'Choose the return day and time.',
@@ -50,7 +48,7 @@ test('an empty form says what is missing under each field', () => {
 
 test('text with only spaces counts as missing', () => {
   const errors = check({ ...filled, destination: '   ', route: ' ' });
-  assert.equal(errors.destination, 'Enter a destination.');
+  assert.equal(errors.destination, 'Enter a hike destination.');
   assert.equal(errors.route, 'Describe your route.');
 });
 
@@ -78,15 +76,15 @@ test('the departure cannot be in the past, the current minute at the hut is not 
   assert.equal(at('2027-07-01', '12:05'), undefined);
 });
 
-test('the start is the hut until it is changed, and it cannot be left empty', () => {
-  assert.equal(check({ ...filled, start: '  ' }).start, 'Enter a starting point.');
-  assert.equal(check({ ...filled, start: 'Rifugio Basso' }).start, undefined);
+test('a saved hike starts at the hut unless it has a legacy starting point', () => {
+  assert.equal(startOf({ start: null }), 'Rifugio Alpe Lunga');
+  assert.equal(startOf({ start: 'Pian del Re' }), 'Pian del Re');
 });
 
-test('the start is sent only when the hiker changed it', () => {
-  assert.equal('start' in buildHikeRequest(filled, []), false);
-  assert.equal('start' in buildHikeRequest({ ...filled, start: ` ${HUT_LABEL} ` }, []), false);
-  assert.equal(buildHikeRequest({ ...filled, start: ' Rifugio Basso ' }, []).start, 'Rifugio Basso');
+test('registration omits the fixed start and return locations', () => {
+  const request = buildHikeRequest({ ...filled, start: 'Pian del Re' }, []);
+  assert.equal('start' in request, false);
+  assert.equal('returnPoint' in request, false);
 });
 
 test('the request has the trimmed text, the moments of the hut and the points in order', () => {

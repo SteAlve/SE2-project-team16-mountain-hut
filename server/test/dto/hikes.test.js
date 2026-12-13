@@ -3,7 +3,7 @@ import { parseRegisterHike, toActiveHikeDto, toHikeDto } from '../../src/dto/hik
 import { ValidationError } from '../../src/domain/errors.js';
 
 const valid = {
-  start: 'Rifugio Quintino Sella',
+  start: null,
   destination: 'Passo Alpe Lunga',
   route: 'Via the Chiaretto lake',
   passagePoints: ['Viso Mozzo', 'Lago Chiaretto'],
@@ -35,13 +35,12 @@ describe('hike DTOs', () => {
     ['returnAt', { ...valid, returnAt: '2090-07-18T17:60' }],
     ['passagePoints', { ...valid, passagePoints: ['Viso Mozzo\nLago Chiaretto'] }],
     ['passagePoints', { ...valid, passagePoints: ['   '] }],
-    ['start', { ...valid, start: 12 }],
   ])('rejects invalid %s', (_field, body) => {
     expect(() => parseRegisterHike(body)).toThrow(ValidationError);
   });
 
-  it.each(['start', 'destination'])('rejects a %s on more than one line', (field) => {
-    expect(() => parseRegisterHike({ ...valid, [field]: 'Viso Mozzo\nLago Chiaretto' })).toThrow(ValidationError);
+  it('rejects a destination on more than one line', () => {
+    expect(() => parseRegisterHike({ ...valid, destination: 'Viso Mozzo\nLago Chiaretto' })).toThrow(ValidationError);
   });
 
   it('accepts a route on more than one line', () => {
@@ -49,12 +48,7 @@ describe('hike DTOs', () => {
     expect(parseRegisterHike({ ...valid, route }).route).toBe(route);
   });
 
-  it.each(['', '   '])('rejects a blank start (%j), which is different from no start', (start) => {
-    expect(() => parseRegisterHike({ ...valid, start })).toThrow(ValidationError);
-  });
-
   it.each([
-    ['start', 100],
     ['destination', 100],
     ['route', 500],
   ])('accepts a %s of at most %i characters', (field, max) => {
@@ -77,6 +71,7 @@ describe('hike DTOs', () => {
 
   it('rejects unknown fields and an invalid passage-point collection', () => {
     expect(() => parseRegisterHike({ ...valid, popularHikeId: 1 })).toThrow(ValidationError);
+    expect(() => parseRegisterHike({ ...valid, returnPoint: 'Rifugio Alpe Lunga' })).toThrow(ValidationError);
     expect(() => parseRegisterHike({ ...valid, passagePoints: 'Viso Mozzo' })).toThrow(ValidationError);
   });
 

@@ -180,6 +180,36 @@ export const findBetween = (from, to) => all(
   [from, to],
 );
 
+const BOOKED_SEATS_SELECT = `
+  SELECT
+    booking_table.slot_id AS "slotId",
+    hut_table.table_number AS "tableNumber",
+    SUM(booking_table.seat_count)::INTEGER AS "bookedSeats"
+  FROM booking_table
+  JOIN booking ON booking.id = booking_table.booking_id
+  JOIN hut_table ON hut_table.id = booking_table.hut_table_id
+  JOIN slot ON slot.id = booking_table.slot_id
+  WHERE booking.cancelled_at IS NULL
+`;
+const BOOKED_SEATS_GROUP = `
+  GROUP BY booking_table.slot_id, hut_table.table_number
+  ORDER BY booking_table.slot_id, hut_table.table_number
+`;
+
+// MH-12: the booked seats of each table of the slots from a day to another, both included, as
+// [{ slotId, tableNumber, bookedSeats }]. Only the tables with at least one booked seat are listed.
+// Cancelled bookings do not count; bookings made by a hiker and by the staff do.
+export const findBookedSeatsBetween = (from, to) => all(
+  `${BOOKED_SEATS_SELECT} AND slot.service_date BETWEEN $1 AND $2 ${BOOKED_SEATS_GROUP}`,
+  [from, to],
+);
+
+// MH-12: the booked seats of each table of one slot, in the same shape as findBookedSeatsBetween.
+export const findBookedSeatsBySlot = (slotId) => all(
+  `${BOOKED_SEATS_SELECT} AND booking_table.slot_id = $1 ${BOOKED_SEATS_GROUP}`,
+  [slotId],
+);
+
 // Every complete seven-day period from a day to another, with the slots and active bookings needed by
 // the staff schedule-copy picker. Cancelled bookings no longer block replacement and are removed when
 // their destination slots are replaced.

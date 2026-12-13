@@ -169,8 +169,10 @@ describe('POST /api/staff/slots', () => {
       date: DAY,
       startsAt: '12:00',
       endsAt: '13:30',
-      tableSet,
+      tableSet: { ...tableSet, tables: tableSet.tables.map((table) => ({ ...table, bookedSeats: 0 })) },
       totalSeats: 6,
+      bookedSeats: 0,
+      freeSeats: 6,
       menu: null,
     });
   });
@@ -181,7 +183,7 @@ describe('POST /api/staff/slots', () => {
     const res = await employee.post('/api/staff/slots').send(slotBody());
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ slotId: expect.any(Number), date: DAY, startsAt: '12:00', endsAt: '13:00', tableSet: null, totalSeats: 0, menu: null });
+    expect(res.body).toEqual({ slotId: expect.any(Number), date: DAY, startsAt: '12:00', endsAt: '13:00', tableSet: null, totalSeats: 0, bookedSeats: 0, freeSeats: 0, menu: null });
   });
 
   it('creates more slots on one day, also one after the other, and lists them in order of time', async () => {
@@ -353,7 +355,12 @@ describe('PUT /api/staff/slots/:slotId/table-set', () => {
     const res = await give(employee, slot.slotId, tableSet.tableSetId);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ...slot, tableSet, totalSeats: 6 });
+    expect(res.body).toEqual({
+      ...slot,
+      tableSet: { ...tableSet, tables: tableSet.tables.map((table) => ({ ...table, bookedSeats: 0 })) },
+      totalSeats: 6,
+      freeSeats: 6,
+    });
     expect(await listStaffSlots(employee)).toEqual([res.body]);
   });
 
