@@ -30,12 +30,15 @@ dialog.dialog { border-radius: 12px; }
 
 .heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .optional {
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 6px;
   background: var(--moss-soft);
-  font: 500 11px var(--font-mono);
-  letter-spacing: 0.6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
+  color: var(--stone);
 }
 
 .modes {
