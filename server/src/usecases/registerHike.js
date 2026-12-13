@@ -8,7 +8,8 @@
  * The party (MH-23) is optional: the party size (null: not specified) and the other members whose details
  * are known (maybe none). They are saved with the hike, all or nothing.
  *
- * Rules: the departure is not in the past, because the story registers a hike before leaving (#172);
+ * Rules: all hikes start and return at the hut (product owner, #64). The departure is not in the past
+ * because the story registers a hike before leaving (#172);
  * the times have no seconds, so a departure in the current minute is fine: the hiker leaves now. The
  * return is after the departure, and the times of the hike do not overlap another hike of the same
  * hiker (a hike that starts when another ends is fine). A known party size is not smaller than the
@@ -47,9 +48,10 @@ export const makeRegisterHike = ({ hikes, clock, hutTimeZone }) => {
   };
 
   return async ({
-    user, start, destination, route, passagePoints, departureAt, returnAt, partySize = null, partyMembers = [],
+    user, start = null, destination, route, passagePoints, departureAt, returnAt, partySize = null, partyMembers = [],
   }) => {
     if (user.role !== ROLES.HIKER) throw new ForbiddenError('Only hikers can register a hike');
+    if (start !== null) throw new ValidationError('start must be null (the hut)');
 
     const departure = toInstant(departureAt);
     const back = toInstant(returnAt);
