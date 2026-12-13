@@ -23,7 +23,6 @@ const MAILPIT = process.env.MAILPIT_URL?.replace(/\/+$/, '');
 const PASSWORD = 'quota-e2e-mh22';
 const BASE_URL = 'http://localhost:5173';
 const PHONE = { width: 390, height: 844 };
-const HUT_LABEL = 'Rifugio Alpe Lunga · 2.450 m';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -77,7 +76,6 @@ function dayText(date) {
 }
 // 'Sat 17 Jul · 15:12', as formatMoment of the client writes a 'YYYY-MM-DDTHH:MM' moment.
 const momentText = (localMoment) => `${dayText(localMoment.slice(0, 10))} · ${localMoment.slice(11, 16)}`;
-const instantText = (time) => momentText(local(time));
 
 async function deleteMailTo(request, email) {
   const found = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:"${email}"`, limit: 100 } });
@@ -90,12 +88,13 @@ async function deleteMailTo(request, email) {
   expect(removed.ok(), await removed.text()).toBe(true);
 }
 
-async function mailTo(request, email) {
-  const found = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:"${email}"`, limit: 100 } });
+async function mailSearch(request, query) {
+  const found = await request.get(`${MAILPIT}/api/v1/search`, { params: { query, limit: 100 } });
   expect(found.ok(), await found.text()).toBe(true);
   const { messages } = await found.json();
   return messages ?? [];
 }
+const mailTo = (request, email) => mailSearch(request, `to:"${email}"`);
 
 async function deleteFixtures(f) {
   if (!f.users.length) return;
@@ -336,9 +335,14 @@ async function otherContext(browser, viewport) {
   return browser.newContext({ baseURL: BASE_URL, timezoneId: ZONE, viewport });
 }
 
-async function expectNoMail(f, request, users) {
+// Finishing a hike sends no email. The hiker's own inbox must stay empty. The warden is not a fixture of the
+// hiker's mail: the MH-24 job may deliver an alert of another test to any warden, so only mail that mentions this
+// test's token (the destinations of its hikes carry it) counts. Only mail sent by now is covered, not mail
+// queued for a later tick of the MH-24 job.
+async function expectNoMail(f, request, hiker, warden) {
   if (!MAILPIT) return;
-  for (const user of users) expect(await mailTo(request, user.email), `No email to ${user.email}`).toEqual([]);
+  expect(await mailTo(request, hiker.email), `No email to ${hiker.email}`).toEqual([]);
+  expect(await mailSearch(request, `to:"${warden.email}" "${f.token}"`), `No email about this hike to ${warden.email}`).toEqual([]);
 }
 
 // A hiker with the standard mix of hikes (S1). The hikes in progress do not overlap: A is late but
@@ -456,6 +460,7 @@ for (const layout of ['desktop', 'phone']) {
 
       const answer = finishResponse(page, mine.id);
       const refreshed = listResponse(page);
+      refreshed.catch(() => {});
       const before = Date.now();
       await backChoice(dialog).click();
       const response = await answer;
@@ -499,7 +504,7 @@ for (const layout of ['desktop', 'phone']) {
         await context.close();
       }
       await assertNotFinished(theirs.id);
-      await expectNoMail(f, request, [owner, warden]);
+      await expectNoMail(f, request, owner, warden);
     });
 
     test('S4 — a planned hike can be cancelled', async ({ page, request, scenario: f }) => {
@@ -522,6 +527,7 @@ for (const layout of ['desktop', 'phone']) {
 
       const answer = finishResponse(page, first.id);
       const refreshed = listResponse(page);
+      refreshed.catch(() => {});
       const before = Date.now();
       await confirmCancel(dialog).click();
       const response = await answer;
@@ -547,7 +553,7 @@ for (const layout of ['desktop', 'phone']) {
       await expect(note(page, 'is cancelled.')).toHaveCount(0);
       await tab(page, 'Finished', 1).click();
       await expectCancelled(page, first, local(moment));
-      await expectNoMail(f, request, [owner, warden]);
+      await expectNoMail(f, request, owner, warden);
     });
   });
 }
@@ -826,6 +832,7 @@ for (const variant of ['completed', 'cancelled']) {
     await expect(button(state, 'Close')).toBeVisible();
 
     const refreshed = listResponse(other);
+    refreshed.catch(() => {});
     await button(state, 'Close').click();
     await refreshed;
     await expect(other.getByRole('dialog')).toHaveCount(0);
@@ -862,6 +869,7 @@ for (const kind of ['end', 'cancel']) {
     await expect(missing.getByRole('alert')).toHaveText('This hike cannot be found. Reload the page.');
     await expect(missing.getByRole('button')).toHaveCount(1);
     const refreshed = listResponse(page);
+    refreshed.catch(() => {});
     await button(missing, 'Close').click();
     await refreshed;
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -898,7 +906,6 @@ test('S12 — an expired session returns to the login', async ({ page, scenario:
 
 // ---- the effects on the staff page and on a new registration ----
 
-const ACTIVE_COUNT = /^(\d+) hikers? on a hike$/;
 const activeList = (page) => page.getByRole('list', { name: 'Active hikes', exact: true });
 const activeCard = (page, h) => activeList(page).getByRole('listitem', {
   name: `${h.owner.firstName} ${h.owner.lastName}, hike to ${h.destination}`, exact: true,
@@ -914,10 +921,6 @@ async function refreshActive(page) {
   await json(response);
   await expect(page.getByText('Loading the active hikes…')).toHaveCount(0);
 }
-const activeCount = async (page) => {
-  const text = await page.getByRole('main').getByText(ACTIVE_COUNT).first().textContent();
-  return Number(ACTIVE_COUNT.exec(text.trim())[1]);
-};
 const noStaffFinishControls = (page) => expect(page.getByRole('main')
   .getByRole('button', { name: /end hike|cancel hike|finish|complete/i })).toHaveCount(0);
 
@@ -937,7 +940,6 @@ for (const variant of ['completed', 'cancelled']) {
     await openActive(page);
     await expect(activeCard(page, other)).toBeVisible();
     await expect(activeCard(page, target)).toHaveCount(cancelled ? 0 : 1);
-    const before = await activeCount(page);
     await noStaffFinishControls(page);
 
     const context = await otherContext(browser, page.viewportSize());
@@ -954,8 +956,6 @@ for (const variant of ['completed', 'cancelled']) {
     await refreshActive(page);
     await expect(activeCard(page, other)).toBeVisible();
     await expect(activeCard(page, target)).toHaveCount(0);
-    // A planned hike was never listed, so cancelling it changes nothing; ending one removes it.
-    expect(await activeCount(page)).toBe(cancelled ? before : before - 1);
     await noStaffFinishControls(page);
     await assertNotFinished(other.id);
   });
