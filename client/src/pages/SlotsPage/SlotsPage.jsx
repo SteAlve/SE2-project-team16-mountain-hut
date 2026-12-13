@@ -10,6 +10,9 @@
  * over the editor and copies the chosen menu into it. A slot that has started keeps its menu as it is.
  * A slot just saved in Add a slot goes straight on to Write the menu (screen 12), where Skip for now leaves it
  * without a menu (it can be written later from the slot).
+ * The occupancy (MH-12, mockup docs/mockups/occupancy): each slot with tables shows its booked and free
+ * seats, and each table its booked seats, coloured as the legend under the day title says. They are as
+ * current as the slots of the page: they do not refresh by themselves.
  * The navbar and Log out come from AppLayout; RequireRole keeps hikers and visitors out.
  */
 import { useState } from 'react';
@@ -22,6 +25,7 @@ import { CopyWeekDialog } from '../../components/CopyWeekDialog/CopyWeekDialog.j
 import { DayStrip } from '../../components/DayStrip/DayStrip.jsx';
 import { MenuDialog } from '../../components/MenuDialog/MenuDialog.jsx';
 import { NewTableSetDialog } from '../../components/NewTableSetDialog/NewTableSetDialog.jsx';
+import { OccupancyLegend } from '../../components/OccupancyLegend/OccupancyLegend.jsx';
 import { PreviousMenusDialog } from '../../components/PreviousMenusDialog/PreviousMenusDialog.jsx';
 import { ShowMenuDialog } from '../../components/ShowMenuDialog/ShowMenuDialog.jsx';
 import { SlotRow } from '../../components/SlotRow/SlotRow.jsx';
@@ -204,6 +208,8 @@ export function SlotsPage() {
               + Add a slot
             </Button>
           </div>
+
+          {slots?.some((slot) => slot.tableSet) && <OccupancyLegend />}
 
           {slots === null ? (
             !page.alert && <p className={styles.loading}>Loading…</p>

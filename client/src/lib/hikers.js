@@ -13,8 +13,8 @@ export const MAX_SEARCH_RESULTS = 20;
 // The two ways to enter a hiker who is not found.
 export const HIKER_MODES = Object.freeze({ QUICK: 'quick', FULL: 'full' });
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[\d ]*\d[\d ]*$/;
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const PHONE = /^\+?[\d ]+$/;
 
 const isBlank = (value) => value.trim() === '';
 
@@ -47,7 +47,7 @@ export function validateNewHiker({ mode, firstName, lastName, email, phone }) {
   if (mode === HIKER_MODES.FULL && !EMAIL.test(email.trim())) {
     errors.email = 'Enter a valid email, like name@example.com.';
   }
-  if (!isBlank(phone) && !PHONE.test(phone.trim())) errors.phone = 'Enter a valid phone number.';
+  if (!isBlank(phone) && (!PHONE.test(phone.trim()) || !/\d/.test(phone))) errors.phone = 'Enter a valid phone number.';
   return errors;
 }
 
