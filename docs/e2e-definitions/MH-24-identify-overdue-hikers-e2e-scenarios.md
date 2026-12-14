@@ -441,24 +441,6 @@ following observable behaviour to users and Playwright tests.
    computed style.
 9. Set the phone viewport explicitly in Scenario 13 (`page.setViewportSize`).
 
-## Points to confirm
-
-1. **A shared computer.** **Close** is remembered by the browser, not by the user:
-   after an employee closes a notification, a warden who logs in on the same
-   browser does not see it. The mockup says both that **Close** affects only that
-   browser and that who logs in after a notification still sees it once.
-2. **The day is missing.** A row says `back by HH:MM`: for a hike one or more days
-   late it looks like a time of today.
-3. **Two dialogs in a row.** The mockup says that one dialog lists all the new
-   notifications; the code shows the returned hikers and then the overdue ones.
-   Scenario 11 follows the code.
-4. **Open questions of the mockup for the product owner:** from when the 6 hours
-   are counted, who sees the pop-ups, whether a late login still sees them,
-   whether someone can stop the notifications, what happens to hikes more than 6
-   hours late, and what the emails must contain. Until they are answered the
-   scenarios follow the team decisions.
-5. **Duration.** The check runs every minute and cannot be shortened from the
-   outside: the scenarios that wait for it add several minutes to the E2E job.
 
 ## Sources
 
