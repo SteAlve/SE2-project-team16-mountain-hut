@@ -135,12 +135,19 @@ export const finish = ({ hikeId, hikerId, finishedAt }) => get(
 
 // Replaces the party of a hike of the hiker (MH-23): the party size and the other members, all of them, in one
 // transaction. Only while the hike can still be changed: it is not finished and its departure is after `now`
-// (product owner, #71: until the hike starts; a hike starts at its departure, the instant included, #53). The
-// condition is in the UPDATE, which also locks the row until the end of the transaction, so a hike finished
+// (product owner, #71: until the hike starts; a hike starts at its departure, the instant included, #53).
+// Lock the owner's row first, then sample the supplied clock callback. A Date is also accepted for callers
+// operating at a fixed instant. The condition is in the UPDATE, so a hike finished
 // (MH-22) at the same time cannot get a new party, and two updates at the same time are saved one after the
 // other, never mixed. Returns the hike with its new party, or null when nothing was changed: the hike does not
 // exist, it is someone else's, it is finished or it has started (findOfHiker tells which). Nothing is saved then.
 export const updateParty = ({ hikeId, hikerId, partySize, partyMembers, now }) => inTransaction(async () => {
+  const locked = await get(
+    'SELECT id FROM hike WHERE id = $1::BIGINT AND hiker_id = $2 FOR UPDATE',
+    [hikeId, hikerId],
+  );
+  if (locked === null) return null;
+  const checkedAt = typeof now === 'function' ? now() : now;
   const updated = await get(
     `
       UPDATE hike
@@ -148,7 +155,7 @@ export const updateParty = ({ hikeId, hikerId, partySize, partyMembers, now }) =
       WHERE id = $1::BIGINT AND hiker_id = $2 AND finished_at IS NULL AND departure_at > $4
       RETURNING id
     `,
-    [hikeId, hikerId, partySize, now],
+    [hikeId, hikerId, partySize, checkedAt],
   );
   if (updated === null) return null;
   await run('DELETE FROM hike_party_member WHERE hike_id = $1', [updated.id]);
