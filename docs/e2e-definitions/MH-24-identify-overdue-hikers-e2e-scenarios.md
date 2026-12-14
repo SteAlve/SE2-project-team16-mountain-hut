@@ -9,36 +9,77 @@
 > notification is sent after each following hour until 6 hours reached. The
 > notification is a pop-up on the app web page and an email to the warden."
 
-These Given/When/Then scenarios define end-to-end coverage for the alerts about
-the hikes that are not back: the pop-up **Overdue hiker** on the staff pages, the
-pop-up **Hiker returned**, the emails to the warden and the three states on
-**Active hikes**. They are written so that they can be translated directly into
-Playwright tests.
-
-PO clarification #52 says that after a period in which the server was not working
-or not reachable a single notification is enough. PO clarification #69 (in the
-story) says that when a hiker marks a safe arrival after the warden was notified,
-the notifications stop, the hike leaves the active hikes, the warden gets a
-"hiker returned" email and the staff sees a pop-up. The 6 hours counted from the
-expected return (alerts at +2, +3, +4, +5 and +6 hours), who sees the pop-up,
-what **Close** does, the three states and the moments of the checks are team
-decisions that the product owner has not confirmed yet (see the
-[mockup](../mockups/overdue-hikers/README.md) and its open questions).
+These Given/When/Then scenarios define end-to-end coverage for YouTrack story
+MH-226: the pop-up **Overdue hiker** on the staff pages, the pop-up **Hiker
+returned**, the emails to the warden and the three states on **Active hikes**.
+They are written so that they can be translated directly into Playwright tests.
 
 The unit and integration tests of MH-24 (PRs #265 and #266) already cover the
-alert rules and their boundaries, the API and its authorization, the text of the
-emails, email failures, a hut without a warden and concurrent checks. These
-scenarios therefore test only what they cannot: the running server with its
-periodic check and its email service, and what the staff sees in the browser.
-Registering a hike is covered by MH-20, the list of the active hikes by MH-21 and
-finishing a hike by MH-22. They are used here only to create fixtures or to check
-what an alert changes. The notifications of late hikers (MH-26), the emergency
-details (MH-25) and ending a hike for a hiker (MH-30) have their own scope.
+alert rules and their boundaries, the complete hourly sequence, the API and its
+authorization, the text of the emails, email failures, a hut without a warden and
+concurrent checks. These scenarios therefore test only what they cannot: the
+running server with its periodic check and its email service, and what the staff
+sees in the browser. Registering a hike is covered by MH-20, the list of the
+active hikes by MH-21 and finishing a hike by MH-22. They are used here only to
+create fixtures or to check what an alert changes. The notifications of late
+hikers (MH-26), the emergency details (MH-25) and ending a hike for a hiker
+(MH-30) have their own scope.
 
 Left out on purpose: a real restart of the server after hours down (#52 is checked
 with a hike already late, Scenario 3), the 6 hours for which a returned hiker is
 still shown (integration tests), and the automatic refresh of **Active hikes** on
 the 5-minute marks (the MH-21 suite already tests it).
+
+> **Implementation note:** the QA baseline contains the MH-24 mockup (PR #240),
+> backend (PR #260), frontend (PR #270), unit tests (PR #265) and integration
+> tests (PR #266). No MH-24 work is pending. The MH-23 frontend (PR #279) has
+> merged into `dev` and is pending promotion to `qa`: it adds party information
+> to the cards of **Active hikes**, a line to **Good to know** and changes to **My
+> hikes**. The scenarios do not depend on it, and their assertions are written to
+> hold with and without it.
+
+## Requirements and decisions
+
+### Confirmed by the product owner
+
+1. A hiker who does not record the end of the hike is missing 2 hours after the
+   expected return. A new notification is sent after each following hour, until 6
+   hours are reached. The notification is a pop-up on the web page and an email to
+   the warden (story).
+2. After a period in which the server was not working or not reachable, a single
+   notification is enough (#52).
+3. A hike starts and ends at the hut (#64).
+4. When a hiker marks a safe arrival after the warden was notified, the
+   notifications stop, the hike leaves the active hikes, the warden gets a "hiker
+   returned" email and the staff sees a pop-up (#69).
+
+### Team decisions not confirmed by the product owner
+
+See the [mockup](../mockups/overdue-hikers/README.md) and its open questions.
+
+1. The 6 hours are counted from the expected return: alerts at +2, +3, +4, +5 and
+   +6 hours.
+2. Employees and the warden see the pop-up; hikers and visitors never do.
+3. **Close** affects only that browser, and the notification of the next hour is
+   shown again. Who logs in after a notification still sees it, once.
+4. One dialog lists all the new notifications; these dialogs never stack.
+5. **Active hikes** marks each hike as on time, late or overdue.
+6. The server checks the hikes periodically; the browser asks at login and every 5
+   minutes on the clock.
+
+### Behaviour of the implementation
+
+The scenarios follow the code where the mockup does not say.
+
+1. The server checks at start-up and then every minute. The browser also asks when
+   the tab becomes visible again.
+2. Returned and overdue hikers are not in the same dialog: the returned ones are
+   shown first, then the overdue ones.
+3. A dismissed notification is remembered by the browser, not by the user: another
+   member of the staff who logs in on the same browser does not see it.
+4. A row shows the time of the expected return without its day.
+5. **I'm back safely** and **I didn't leave** send the same request: a hike already
+   started is completed with both, and only the message to the hiker differs.
 
 ## Frontend contract for E2E testability
 
@@ -75,9 +116,9 @@ following observable behaviour to users and Playwright tests.
 
 ### Checks and Close
 
-1. The browser asks for the alerts when the staff page is loaded (so at login and
-   at a reload), then every 5 minutes on the clock, 5 seconds after :00, :05,
-   :10…, and when the tab becomes visible again.
+1. The browser asks for the alerts (`GET /api/staff/hike-alerts`) when a staff
+   page is loaded (so at login and at a reload), then every 5 minutes on the
+   clock, 5 seconds after :00, :05, :10…, and when the tab becomes visible again.
 2. A notification that arrives while the dialog is open is added to it.
 3. **Close** hides the notifications shown, in that browser only: the other tabs
    of the browser close them too, and they are not shown again after a reload or a
@@ -102,13 +143,13 @@ following observable behaviour to users and Playwright tests.
 3. **Good to know** has the lines `Green: on time. Yellow: late. Red: overdue, 2
    hours or more late.`, `A hike starts and ends at the hut. The destination is
    the point it reaches.` and `The list refreshes every 5 minutes (:00, :05,
-   :10…). Use Refresh to update it now.`
+   :10…). Use Refresh to update it now.` Other stories may add lines.
 
 ## Shared constraints
 
 1. The server checks the hikes at start-up and then every minute (one second after
-   the minute). An alert is a row of `hike_alert`, raised once for each hike and
-   level. A check raises only the level reached at that moment.
+   the minute). An alert is a row of `hike_alert`, raised once for each hike, kind
+   and level. A check raises only the level reached at that moment.
 2. A hike that has not started, or was finished before it was 2 hours late, never
    has an alert.
 3. The warden gets one email for each new level: subject `Overdue hiker: <name>
@@ -124,15 +165,16 @@ following observable behaviour to users and Playwright tests.
 
 **Given**
 
-1. An employee is logged in on **Slots & tables**, and the warden is logged in in
-   another context. No alert exists.
-2. Three hikes of three hikers are seeded: A started, unfinished and expected back
-   2 hours and 5 minutes ago; B expected back 1 hour ago; C expected back in 2
-   hours.
+1. An employee and the warden are logged in, each in its own browser context with
+   its own session. Both are on **Slots & tables**, their first check has answered
+   and no alert exists.
+2. Three hikes of three hikers are then seeded together. All three have started
+   and are unfinished: A is expected back 2 hours and 5 minutes ago, B 1 hour ago
+   and C in 2 hours.
 
 **When**
 
-1. The test waits for the server to raise the alert of A.
+1. The test waits for the server to raise the alert of A and to email it.
 2. Each browser checks again (the tab becomes visible).
 
 **Then**
@@ -141,184 +183,306 @@ following observable behaviour to users and Playwright tests.
    destination, `back by HH:MM` and `2 h late`, with **Close** and **View active
    hikes**.
 2. The page behind is still **Slots & tables**.
-3. The warden receives one email `Overdue hiker: <name of A> (2 h late)`. The
+3. A has one alert, of level 2; B and C have none.
+4. The warden receives one email `Overdue hiker: <name of A> (2 h late)`. The
    employee and A receive none. No email is about B or C.
 
 ## Scenario 2: A page left open gets the pop-up at the next 5-minute mark
 
+The clock of the browser is controlled as in the MH-21 suite. It drives only the
+timers and the date of the browser: the server and the database keep the real
+clock, and the fixtures are derived from the real one.
+
 **Given**
 
-1. The browser clock is controlled (`page.clock`), installed before the page
-   loads. An employee is logged in on **Slots & tables** and no alert exists.
-2. After the first check, an overdue hike with its alert is seeded.
+1. `T0` is the real time at the start of the test. Before the first page loads,
+   the browser clock is installed (`page.clock.install`) and paused at `T0`
+   (`page.clock.pauseAt`). The requests for the alerts are recorded from then on.
+2. An employee logs in on **Slots & tables**. The first check has answered with no
+   alert and no dialog is shown.
+3. An overdue hike is then seeded with its alert.
 
-**When**
+**When** (up to the mark)
 
-1. The browser clock runs up to one millisecond before the next mark (:00, :05…
-   plus 5 seconds).
-2. It runs one millisecond more.
+1. The browser clock runs up to one millisecond before `M`, the first instant
+   after `T0` that is 5 seconds after :00, :05, :10…
 
 **Then**
 
-1. Before the mark no request for the alerts is made and no dialog is shown.
-2. At the mark exactly one request is made and **Overdue hiker** opens.
+1. No new request for the alerts was made and no dialog is shown.
+
+**When** (at the mark)
+
+1. The browser clock runs one millisecond more.
+
+**Then**
+
+1. Exactly one new request is made and, once it has answered, **Overdue hiker**
+   opens with the seeded hike.
 
 ## Scenario 3: Several overdue hikers, one notification each
 
 **Given**
 
 1. A warden exists. No alert exists. Three unfinished hikes of three hikers are
-   seeded at the same time: A expected back 2 hours and 5 minutes ago, B 4 hours
-   and 5 minutes ago, C 3 days ago.
+   seeded together: A expected back 2 hours and 5 minutes ago, B 4 hours and 5
+   minutes ago, C 3 days ago.
 
-**When**
+**When** (first login)
 
-1. The test waits for the server to raise the three alerts.
+1. The test waits for the server to raise and email the three alerts.
 2. An employee logs in.
 
 **Then**
 
 1. The dialog is **Overdue hikers** and lists C (`6 h · last alert`), B (`4 h
    late`) and A (`2 h late`), in this order.
-2. B has exactly one alert, of level 4, and C exactly one, of level 6: the missed
-   hours are not sent one by one (#52). The warden receives one email for each
-   hike, the one of C with the subject `Last alert: <name> (6 h late)`.
-3. With the dialog still open, a fourth overdue hike with its alert is seeded and
-   the browser checks again: it is added to the same dialog, which now has four
-   rows. There is one dialog.
+2. A, B and C have exactly one alert each, of level 2, 4 and 6: the missed hours
+   are not sent one by one (#52).
+3. The warden receives one email for each hike, the one of C with the subject
+   `Last alert: <name> (6 h late)`.
+
+**When** (a fourth hiker, with the dialog still open)
+
+1. A hike D, expected back 3 hours and 5 minutes ago, is seeded with its alert and
+   the browser checks again.
+
+**Then**
+
+1. D is added to the same dialog, which lists C, B, D and A. There is one dialog.
 
 ## Scenario 4: Close stays closed in that browser only
+
+Run the **Close** and the **Escape** variants independently.
 
 **Given**
 
 1. An employee is on **Slots & tables** with the dialog **New table set** open and
-   a value typed in it. The warden is logged in in another context. A second tab of
-   the employee's browser is open.
-2. An overdue hike with its alert is seeded, and the employee's two tabs check.
+   a value typed in it. A second tab of the same browser context is open.
+2. The warden is logged in in another context.
+3. An overdue hike is seeded with its alert, and both tabs of the employee check.
 
-**When**
+**When** (dismissal)
 
-1. The employee presses **Close** (second variant: **Escape**).
-2. The employee reloads, moves to another page and checks again.
-3. The warden's browser checks.
-4. The employee logs in from a new browser, presses **Close** and reloads.
+1. In the first tab the employee presses **Close** (variant: **Escape**).
+
+**Then**, before any reload
+
+1. The pop-up closes and **New table set** is still open, with the value typed
+   unchanged.
+2. The pop-up closes in the second tab too.
+
+**When** (same browser)
+
+1. The employee closes **New table set**, reloads, moves to another page and the
+   tab becomes visible again.
+2. The employee logs out and logs in again in the same browser context.
 
 **Then**
 
-1. The pop-up closes and **New table set** is still open with the value typed.
-2. The pop-up closes in the other tab of the employee too.
-3. The employee does not see that notification again.
-4. The warden still sees it: **Close** acts on one browser only.
-5. The new browser shows the notification once: after **Close**, the reload does
-   not show it again.
+1. The notification is not shown again, either before or after the new login.
+
+**When** (other browsers)
+
+1. The warden's browser checks.
+2. The employee logs in from a new browser context.
+
+**Then**
+
+1. The warden still sees the notification: **Close** acts on one browser only.
+2. The new browser shows it once: after **Close**, a reload does not show it again.
 
 ## Scenario 5: View active hikes opens the list
 
+Run the variants from **Slots & tables**, **Reservations** and the hut page
+independently.
+
 **Given**
 
-1. An employee is on **Slots & tables** (other variants: **Reservations** and the
-   hut page); an overdue hike with its alert exists.
+1. An employee is on the page of the variant; an overdue hike with its alert
+   exists.
 
-**When**
+**When** (first pop-up)
 
 1. The employee presses **View active hikes**.
-2. A second overdue hike with its alert is seeded and the browser checks, on
-   **Active hikes**.
 
 **Then**
 
 1. The dialog closes and **Active hikes** opens with the overdue hike on it.
-2. The second dialog has **Close** and no **View active hikes**.
+
+**When** (a pop-up on Active hikes)
+
+1. A second overdue hike is seeded with its alert and the browser checks, on
+   **Active hikes**.
+
+**Then**
+
+1. The dialog has **Close** and no **View active hikes**.
 
 ## Scenario 6: Hikers and visitors are never alerted
+
+Run the hiker, the visitor and the after-logout variants independently. In all of
+them the observation window is deterministic: the browser clock is controlled as
+in Scenario 2, the requests for the alerts are recorded, the tab becomes visible
+again (`visibilitychange`) and the clock then runs 10 minutes, past two polling
+marks.
 
 **Given**
 
 1. An overdue hike with its alert belongs to hiker A.
+2. In the after-logout variant an employee is logged in, has closed the pop-up and
+   has logged out.
 
 **When**
 
-1. A opens **My hikes** and moves to other pages, and the tab becomes visible
-   again. A visitor opens the hut page.
+1. Hiker variant: A logs in, opens **My hikes** and moves to the hut page.
+   Visitor variant: a visitor opens the hut page. After-logout variant: A logs in
+   on the browser the employee has just left.
+2. The observation window runs.
 
 **Then**
 
-1. Neither sees a pop-up.
-2. Neither browser requests `/api/staff/hike-alerts`.
-3. In a second variant an employee closes the pop-up, logs out, and A logs in on
-   the same browser: no pop-up and no further request.
+1. No pop-up is shown.
+2. No request for the alerts is made: none at all for the hiker and the visitor,
+   none after the logout in the third variant.
 
 ## Scenario 7: A new notification every hour, up to 6 hours
+
+Representative levels are enough: the backend tests cover the whole sequence.
 
 **Given**
 
 1. An employee is logged in and a warden exists. One hike is seeded, expected back
-   2 hours and 5 minutes ago. Its first pop-up is closed and its email received.
+   2 hours and 5 minutes ago.
+2. The server has raised and emailed its first alert, and the employee has closed
+   the first pop-up.
 
-**When**
+**When** (3 hours late)
 
-1. The test moves departure and expected return one hour earlier, so the hike is
-   3 hours late, waits for the alert and makes the browser check.
-2. The employee closes the dialog; the test moves the hike to 6 hours late, waits
-   and checks again.
-3. After the last alert, the hike is moved 3 hours earlier still.
+1. The test moves departure and expected return 1 hour earlier, waits for the
+   alert and its email and makes the browser check.
 
 **Then**
 
-1. At 3 hours the pop-up opens again with `3 h late`, and the warden receives
-   `Overdue hiker: <name> (3 h late)`.
-2. At 6 hours it opens with `6 h · last alert`, and the warden receives `Last
-   alert: <name> (6 h late)`.
-3. After that no new alert, pop-up or email is raised for the hike, although a
-   check has run (see *Negative checks* in the test data).
-4. The hike is still on **Active hikes** with `6 h late`.
+1. The pop-up opens again with `3 h late`, and the warden receives `Overdue hiker:
+   <name> (3 h late)`.
+
+**When** (6 hours late)
+
+1. The employee closes the dialog. The test moves the hike 3 hours earlier, waits
+   for the alert and its email and makes the browser check.
+
+**Then**
+
+1. The pop-up shows `6 h · last alert`, and the warden receives `Last alert:
+   <name> (6 h late)`.
+
+**When** (after the last alert)
+
+1. The employee closes the dialog.
+2. The test moves the hike 3 hours earlier still, then seeds a sentinel hike and
+   waits for its alert and its email, which proves that a later check has run.
+3. The browser checks, and the employee closes the pop-up of the sentinel.
+
+**Then**
+
+1. That pop-up lists the sentinel and not the hike of this scenario, and no pop-up
+   remains after it.
+2. The hike has no alert and the warden no email beyond those of levels 2, 3 and
+   6.
+3. On **Active hikes** its card is still **Overdue** with `6 h late`.
 
 ## Scenario 8: A failed check is retried
 
+Run the server error and the network failure variants independently. Only the
+requests said to fail are intercepted.
+
 **Given**
 
-1. An employee is logged in and an overdue hike with its alert exists.
-2. The first request for the alerts fails (server error; second variant: network
-   failure).
+1. An employee and an overdue hike with its alert exist.
+2. The first request for the alerts is set to fail.
 
-**When**
+**When** (failed first check)
 
-1. The page loads, then the tab becomes visible again.
-2. With the dialog open, the next request fails.
-3. The session of the employee is removed and the browser checks.
+1. The employee logs in.
 
 **Then**
 
-1. After the failed first check there is no dialog and no error message; after the
-   second the dialog opens.
-2. After the failed later check the dialog and its row are still there.
-3. After the `401` the dialog is gone.
+1. There is no dialog and no error message.
+
+**When** (next check)
+
+1. The tab becomes visible again.
+
+**Then**
+
+1. The dialog opens with the hike.
+
+**When** (failed later check)
+
+1. With the dialog open, the next request is made to fail and the tab becomes
+   visible again.
+
+**Then**
+
+1. The dialog and its row are still there.
+
+**When** (session removed)
+
+1. The cookies of the context are cleared and the tab becomes visible again, so
+   the real server answers `401`.
+
+**Then**
+
+1. The dialog is gone.
 
 ## Scenario 9: The hiker ends the hike after the alerts
 
+Run the **I'm back safely** and the **I didn't leave** variants independently.
+
 **Given**
 
-1. An employee is logged in with the pop-up of hiker A's overdue hike open, and a
-   warden exists. The alert of the hike is already emailed.
-2. A is logged in in another context.
-3. In a second variant A selects **I didn't leave** instead of **I'm back safely**:
-   the outcomes are the same.
+1. A warden exists, an employee is logged in and hiker A is logged in in another
+   context.
+2. A hike of A is seeded, expected back 2 hours and 5 minutes ago, with no alert.
+3. The server has raised its alert, the warden has really received the overdue
+   email in Mailpit, and the employee's browser shows **Overdue hiker** with A.
 
-**When**
+**When** (the hiker ends the hike)
 
-1. A opens **My hikes**, selects **End hike** and **I'm back safely**.
-2. The test waits for the server to raise the returned alert, and the employee's
-   browser checks.
+1. A opens **My hikes**, selects **End hike** and the choice of the variant.
+2. The test waits for the server to raise the returned alert and to email it, and
+   the employee's browser checks.
 
 **Then**
 
 1. The dialog is **Hiker returned** with A: `<destination> · back at HH:MM`, the
    time A ended the hike, and `Safe`. It has **Close** and no **View active
    hikes**. The overdue row of A is gone.
-2. The warden receives `Hiker returned: <name>`, and no further overdue email.
-3. After **Close** and **Refresh**, the hike is no longer on **Active hikes**.
-4. An employee who logs in afterwards sees **Hiker returned** once, and no
-   overdue pop-up for that hike.
+2. The warden receives `Hiker returned: <name>`.
+
+**When** (afterwards)
+
+1. The employee closes the dialog and opens **Active hikes**.
+2. Another employee logs in from a new browser context and closes the dialog.
+
+**Then**
+
+1. The hike is not on **Active hikes**.
+2. The second employee sees **Hiker returned** for A once, and no overdue pop-up
+   for that hike.
+
+**When** (beyond the next threshold)
+
+1. The test moves departure and expected return of the finished hike 1 hour
+   earlier, so that 3 hours have passed since the expected return.
+2. A sentinel hike is seeded, the test waits for its alert and email, and both
+   employees' browsers check.
+
+**Then**
+
+1. The hike of A has no new alert and no new email.
+2. The pop-ups list the sentinel only.
 
 ## Scenario 10: A hiker back before 2 hours causes nothing
 
@@ -329,118 +493,188 @@ following observable behaviour to users and Playwright tests.
 
 **When**
 
-1. The hiker ends the hike.
-2. The test waits for a check to run, and the employee's browser checks.
+1. The hiker ends the hike with **I'm back safely**.
+2. A sentinel hike is seeded, the test waits for its alert and email, and the
+   employee's browser checks.
 
 **Then**
 
-1. The hike has no alert of either kind.
-2. No pop-up and no email is about this hiker.
+1. The hike of the hiker has no alert of either kind.
+2. The pop-up is **Overdue hiker** with the sentinel only, and **Hiker returned**
+   is never shown.
+3. No email is about this hiker.
 
 ## Scenario 11: Returned and overdue hikers at the same time
 
 **Given**
 
-1. Seeded alerts: returned alerts for hikes A and D (finished; D's alert is the
-   newer) and overdue alerts for hikes B and C.
+1. An employee exists. These hikes and alerts are seeded together, all marked as
+   emailed: hikes A and D, finished, with their overdue and returned alerts (the
+   returned alert of D is the newer); unfinished hikes B, expected back 4 hours
+   and 5 minutes ago, and C, 2 hours and 5 minutes ago, with their overdue alerts.
 
-**When**
+**When** (login)
 
-1. An employee logs in, reads the dialog and presses **Close**, then **Close**
-   again.
+1. The employee logs in.
 
 **Then**
 
-1. First one dialog **Hiker returned** with a row each for D and A, the newest
-   first, each with `Safe`.
-2. Then **Overdue hikers** with B and C.
-3. Then no dialog. At no moment are two of these dialogs open.
+1. There is one dialog, **Hiker returned**, with a row each for D and A, the
+   newest first, each with `Safe`.
+
+**When** (first Close)
+
+1. The employee presses **Close**.
+
+**Then**
+
+1. The dialog is **Overdue hikers** with B and C.
+
+**When** (second Close)
+
+1. The employee presses **Close**.
+
+**Then**
+
+1. No dialog remains. At no moment were two of these dialogs open.
 
 ## Scenario 12: Active hikes shows on time, late and overdue
 
 **Given**
 
-1. An employee is logged in. Four unfinished hikes are seeded, expected back: in 2
-   hours, 20 minutes ago, 1 hour and 20 minutes ago, 2 hours and 20 minutes ago.
-   The alert of the last one is already closed in this browser.
+1. Four unfinished hikes, each with its own hiker and destination: A expected back
+   2 hours and 20 minutes ago, with its alert; B 1 hour and 20 minutes ago; C 20
+   minutes ago; D in 2 hours.
+2. An employee has logged in and closed the pop-up of A.
 
-**When**
+**When** (first view)
 
 1. The employee opens **Active hikes**.
-2. The first hike is moved so that its return was 20 minutes ago, and the
-   employee selects **Refresh**.
 
 **Then**
 
-1. The cards are ordered by expected return, the soonest first: overdue, late 1
-   hour, late, on time.
-2. They show **Overdue** with `2 h late`, **Late** with `1 h late`, **Late** with
-   `Late`, **On time** with `On time`.
+1. The cards are ordered by expected return, the earliest first: A, B, C, D.
+2. A shows **Overdue** with `2 h late`, B **Late** with `1 h late`, C **Late**
+   with `Late`, D **On time** with `On time`.
 3. The background of each badge and the outline of each card are the colour of
    the state.
-4. **Good to know** has the three lines of the contract.
-5. After **Refresh** the first hike is **Late**.
-6. The overdue card stays marked although its pop-up was closed.
+4. **Good to know** contains the three lines of the contract.
+5. A stays marked although its pop-up was closed.
+
+**When** (expected return modified)
+
+1. The test moves A so that it was expected back 40 minutes ago, and the employee
+   selects **Refresh**.
+
+**Then**
+
+1. The cards are ordered B, A, C, D.
+2. A shows **Late** with `Late`; B, C and D are unchanged.
 
 ## Scenario 13: The pop-ups and the states on a phone
 
 **Given**
 
-1. The viewport is 390 × 844 CSS pixels. An employee is logged in. Two overdue
-   hikes with alerts exist, one with a long name and destination.
+1. The viewport is 390 × 844 CSS pixels.
+2. Four unfinished hikes are seeded: A, overdue, with a long name and destination,
+   and B, overdue, both with their alerts; C, late by 20 minutes; D, on time.
+3. An employee is logged in.
 
-**When**
+**When** (the pop-up)
 
-1. The pop-up opens, the employee selects **View active hikes**.
-2. A returned alert is seeded for a third hike and the browser checks.
+1. The pop-up opens.
 
 **Then**
 
-1. The dialog is in the middle of the screen, inside the viewport, with about 16
-   CSS pixels on each side; it is not a sheet on the bottom edge.
-2. Every row, its delay and both buttons are fully visible and can be pressed;
-   long texts wrap without horizontal scrolling.
-3. On **Active hikes** the badge and the state of each card are visible, and the
-   page does not scroll horizontally.
-4. **Hiker returned** is in the middle of the screen too, with its row, `Safe`
+1. The dialog is horizontally centred, entirely inside the viewport with space on
+   both sides; it is not a sheet on the bottom edge.
+2. Names, delays and both buttons are readable and reachable by their accessible
+   names; long texts wrap and nothing scrolls horizontally.
+
+**When** (Active hikes)
+
+1. The employee selects **View active hikes**.
+
+**Then**
+
+1. A and B are **Overdue**, C is **Late** and D **On time**, with badge and state
+   visible on each card.
+2. The page does not scroll horizontally.
+
+**When** (a returned hiker)
+
+1. A finished hike E is seeded with its returned alert and the browser checks.
+
+**Then**
+
+1. **Hiker returned** is centred and inside the viewport too, with its row, `Safe`
    and **Close** fully visible.
 
 ## Test data and environment
 
-1. Use the dedicated, migrated PostgreSQL database in `E2E_DATABASE_URL` and the
-   login and fixture patterns of the existing suites (MH-20, MH-21, MH-22).
-   Create hikers, employees and wardens with unique names and emails. Delete the
-   hikes of the fixture before their users: their alerts are deleted with them.
-2. The pop-up lists every overdue hike of the database. Before each scenario check
+### Configuration and fixtures
+
+1. Use the existing [Playwright configuration](../../e2e/playwright.config.js),
+   with its single worker, and the dedicated, migrated PostgreSQL database in
+   `E2E_DATABASE_URL`.
+2. Reuse the login and fixture patterns of the existing suites, above all
+   [MH-21](../../e2e/tests/mh-21-view-active-hikes.spec.js): a random token in
+   names, emails and destinations, one hiker for each hike.
+3. The pop-up lists every overdue hike of the database. Before each scenario check
    that no unfinished hike of others is 2 hours late and that no alert exists, and
-   fail with a clear message otherwise, as the MH-21 suite does.
-3. Seed hikes directly in the database (MH-20 refuses a departure in the past),
-   with instants relative to now, one hiker for each hike and a unique
-   destination. Keep a margin of at least 5 minutes from every boundary.
-4. **Real check or seeded alert.** Scenarios 1, 3, 7, 9 (the returned alert) and
-   10 use the server's own check: poll `hike_alert` with `expect.poll` and a
-   timeout of at least 75 seconds, and raise the timeout of the test accordingly.
-   The other scenarios test the page only, so they insert the alert rows: with
+   fail with a clear message otherwise.
+4. Seed hikes directly in the database (MH-20 refuses a departure in the past).
+   Insert the hikes and alerts of one step in a single transaction, so that the
+   running server never sees a hike without its alert.
+5. Delete the hikes of the fixture before their users: their alerts are deleted
+   with them. Remove only the records and the emails that the test created.
+
+### Time
+
+1. Derive the instants from the real clock of the host, which is the server's, and
+   never from the controlled clock of the browser. Keep a margin of at least 5
+   minutes from every boundary.
+2. Format the expected days and times in `HUT_TIME_ZONE`, and give the browser
+   contexts that `timezoneId`.
+3. Control the browser clock only for the timers and the polling of the browser
+   (Scenarios 2 and 6).
+
+### Real check or seeded alert
+
+1. Scenarios 1, 3, 7, 9 and 10 use the server's own check: wait for `hike_alert`
+   and Mailpit with `expect.poll`, with a timeout of at least 75 seconds for each
+   check.
+2. Set the timeout of a test from the number of checks it waits for, plus a minute
+   for the rest: one in Scenarios 1, 3 and 10, three in Scenario 9, four in
+   Scenario 7.
+3. The other scenarios test the page only and insert the alert rows: with
    `hours_late` equal to the delay of the seeded hike, so that the server's check
-   adds nothing, and with `emailed_at` set, so that it sends nothing. In Scenario
-   9 the overdue alert is inserted in the same way and the returned one is raised
-   by the server.
-5. **Negative checks.** To prove that a check has run without raising something,
-   seed afterwards a second "sentinel" overdue hike and wait for its alert and its
-   email. A run that sees the sentinel has also seen what was there before it.
-6. Make the browser check by loading the page or by dispatching
-   `visibilitychange`; control the browser clock only in Scenario 2. Wait for the
-   response of `GET /api/staff/hike-alerts` before asserting that there is no
-   dialog. Do not use `page.waitForTimeout()`.
-7. The E2E server must send its emails to Mailpit (`SMTP_HOST`, `SMTP_PORT`;
+   adds nothing, and with `emailed_at` set, so that it sends nothing. A row marked
+   as emailed is not a delivered email: assert deliveries only in Mailpit.
+
+### Negative assertions
+
+1. Assert that something was not raised or sent only after a later check has run:
+   seed a sentinel hike, 2 hours late, and wait for its alert and its email.
+2. Scope those assertions to the hike under test (its rows in `hike_alert`, the
+   unique name of its hiker in Mailpit).
+3. Before asserting that there is no dialog, wait for the response of the request
+   for the alerts.
+
+### Emails, browser and interception
+
+1. The E2E server must send its emails to Mailpit (`SMTP_HOST`, `SMTP_PORT`;
    `MAILPIT_URL` for the test). The mailbox is shared and an alert email goes to
    all the wardens: filter by the unique name of the hiker in the subject, and
    check that the fixture's warden is among the recipients.
-8. Use accessible roles (dialog names, list items, buttons) and stable
+2. Make the browser check by loading the page or by dispatching
+   `visibilitychange`. Do not use `page.waitForTimeout()`.
+3. All the successful flows use the real backend. Intercept requests only to
+   simulate the failures of Scenario 8; recording them does not intercept them.
+4. Use accessible roles (dialog names, list items, buttons) and stable
    user-facing text, not CSS classes. Read the colours of Scenario 12 with the
    computed style.
-9. Set the phone viewport explicitly in Scenario 13 (`page.setViewportSize`).
-
+5. Set the phone viewport explicitly in Scenario 13 (`page.setViewportSize`).
 
 ## Sources
 
@@ -450,6 +684,12 @@ following observable behaviour to users and Playwright tests.
   and [a missing hiker who completes the hike (#69)](https://github.com/SE2-Polito/AY26-27-Mountain-Hut/issues/69).
 - [Overdue hikers mockup](../mockups/overdue-hikers/README.md) and
   [emails mockup](../mockups/emails/README.md) (emails 7, 8 and 9).
+- Implementation:
+  [mockup PR #240](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/240),
+  [backend PR #260](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/260),
+  [frontend PR #270](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/270),
+  [unit tests PR #265](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/265)
+  and [integration tests PR #266](https://github.com/SteAlve/SE2-project-team16-mountain-hut/pull/266).
 - The frontend (`StaffHikeAlerts`, `useStaffHikeAlerts`, `scheduleHikeRefresh`,
   `ActiveHikeCard`, `ActiveHikesPage`) and the backend
   (`usecases/checkOverdueHikes.js`, `usecases/listHikeAlerts.js`,
@@ -459,4 +699,11 @@ following observable behaviour to users and Playwright tests.
   hikes).
 - Existing E2E definitions for [MH-20](MH-20-register-a-hike-e2e-scenarios.md),
   [MH-21](MH-21-view-active-hikes-e2e-scenarios.md) and
-  [MH-22](MH-22-confirm-safe-arrival-e2e-scenarios.md).
+  [MH-22](MH-22-confirm-safe-arrival-e2e-scenarios.md), and their Playwright specs
+  [MH-20](../../e2e/tests/mh-20-register-a-hike.spec.js),
+  [MH-21](../../e2e/tests/mh-21-view-active-hikes.spec.js) and
+  [MH-22](../../e2e/tests/mh-22-confirm-safe-arrival.spec.js).
+- [E2E environment setup](../../README.md),
+  [Playwright configuration](../../e2e/playwright.config.js),
+  [server launcher](../../e2e/start-server.js) and
+  [CI workflow](../../.github/workflows/ci.yml).
