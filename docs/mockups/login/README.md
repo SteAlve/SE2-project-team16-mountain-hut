@@ -7,8 +7,8 @@ Mockup for the login frontend ([MH-55](https://polito-se2-26-16.youtrack.cloud/i
 | Figma page | What it holds |
 |---|---|
 | **Brand · QUOTA** | Name, logo, palette, typography, motifs and usage rules |
-| **MH-45 Login & sign-up** | The 17 desktop screens and the 15 phone screens below |
-| **Components** | Logo, trail blaze, eye icon, button, text field (with the show/hide password toggle), alert, navbars, log out dialog, brand panel, phone browser bar and top bar, and the colour variables |
+| **MH-45 Login & sign-up** | The 18 desktop screens and the 15 phone screens below |
+| **Components** | Logo, trail blaze, eye icon, button (with its hover and focus states), text field (with the show/hide password toggle), alert, navbars, log out dialog, brand panel, phone browser bar and top bar, and the colour variables |
 
 ## The brand in one paragraph
 
@@ -35,6 +35,7 @@ The app is called **QUOTA**. In Italian *quota* is altitude (huts are signed "qu
 | 15 | Change the password at the first login (account made by the staff) | ![Change the password at the first login](15-change-password-first-login.png) |
 | 16 | Change the password: the current one is wrong (`422`) | ![Current password wrong](16-change-password-wrong-current.png) |
 | 17 | Change the password: the new one is the same as the current one (`422`) | ![New password same as the current one](17-change-password-same-as-current.png) |
+| 18 | Navbar buttons: pointer on them and reached with Tab | ![Navbar buttons on hover and focus](18-navbar-buttons-hover-focus.png) |
 
 Login and sign-up are split screens: the **brand panel** on the left (hut name and altitude on a contour map), the form on the right.
 
