@@ -6,7 +6,7 @@ This report documents a **manual browser test session** of **MH-22 - Confirm saf
 
 The checks follow the 15 scenarios of the [MH-22 E2E scenarios](../e2e-definitions/MH-22-confirm-safe-arrival-e2e-scenarios.md), the [Confirm safe arrival mockup](../mockups/confirm-safe-arrival/README.md), the product owner's clarifications (PO issues 53 and 64) and the actual observable frontend behaviour.
 
-**Result: 60 manual checks performed, 58 Pass, 2 Fail.** Every check of the 15 scenarios passed. The two failures come from the exploratory part: dates of another year are shown without the year, so a hike of last year reads as tomorrow (MH22-M57, O-02), and the **Finished** tab has no paging (MH22-M58, O-03).
+**Result: 61 manual checks performed, 57 Pass, 4 Fail.** One check of the 15 scenarios failed: pressing **Esc** twice closes a dialog while its request is pending (MH22-M30, O-05). The other three failures come from the exploratory part: dates of another year are shown without the year, so a hike of last year reads as tomorrow (MH22-M57, O-02), the **Finished** tab has no paging (MH22-M58, O-03), and an unknown URL has no "page not found" page (MH22-M61, O-04).
 
 | Run details | Value |
 | --- | --- |
@@ -17,7 +17,7 @@ The checks follow the 15 scenarios of the [MH-22 E2E scenarios](../e2e-definitio
 | Environment | Local QUOTA deployment using Docker Compose, built from the source (`docker compose up --build`) |
 | Application | `http://localhost:3001` (frontend and API) |
 | Email capture | Mailpit, `http://localhost:8025` |
-| Browser | Chromium (Claude desktop app browser) |
+| Browser | Chromium |
 | Time zone | Browser and hut in `Europe/Rome` |
 | Responsive viewport | **390 × 844** |
 | Database | New local PostgreSQL database of the Docker Compose application, seeded with `npm run db:seed` on the test day |
@@ -27,7 +27,7 @@ The checks follow the 15 scenarios of the [MH-22 E2E scenarios](../e2e-definitio
 
 ### Scenarios that worked
 
-All 15 scenarios of the E2E definition passed (MH22-M01 to M52):
+The 15 scenarios of the E2E definition (MH22-M01 to M52) passed, except MH22-M30 in Scenario 8:
 
 | Scenario | What was verified | Checks |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ All 15 scenarios of the E2E definition passed (MH22-M01 to M52):
 | 5 | **Not now**, **Keep the hike** and **Esc** change nothing | M23 - M25 |
 | 6 | A cancellation confirmed after the departure completes the hike | M26 |
 | 7 | A late hike can still be ended, at the time of the click | M27, M28 |
-| 8 | Pending state: one request, buttons disabled, dialog kept open | M29, M30 |
+| 8 | Pending state: one request, buttons disabled; the dialog is kept open after one **Esc**, but **Esc** twice closes it (M30 ❌) | M29, M30 |
 | 9 | Server and network errors keep the hike unchanged; the retry works | M31 - M35 |
 | 10 | A hike finished in another session gives **Hike already finished** | M36 - M38 |
 | 11 | A hike that no longer exists gives **Hike not found** | M39, M40 |
@@ -54,9 +54,10 @@ Confirmed by the tester in the browser:
 
 | Finding | Check | Observation | GitHub issue |
 | --- | --- | --- | --- |
-| Dates of another year are shown without the year: in **Departure** and **Return**, in the day box of the card and in "Completed on / Cancelled on" | MH22-M57 ❌ | O-02 | Issue 218 (already open from MH-20) |
+| **Esc** pressed twice closes a dialog while its request is pending | MH22-M30 ❌ | O-05 | Issue 299 |
+| Dates of another year are shown without the year: in **Departure** and **Return**, in the day box of the card, in "Completed on / Cancelled on", in the **Cancel this hike?** text, in the "already completed / cancelled" note and on the staff **Active hikes** card | MH22-M57 ❌ | O-02 | Issue 218 (already open from MH-20) |
 | The **Finished** tab has no paging: every finished hike is on one page | MH22-M58 ❌ | O-03 | Issue 283 |
-| A URL that does not exist opens the home page, with no "page not found" page | | O-04 | Issue 284 |
+| A URL that does not exist opens the home page, with no "page not found" page | MH22-M61 ❌ | O-04 | Issue 284 |
 
 The tester also checked the longest destination accepted: the form stops at **100 characters**, the same limit as the server (`server/src/dto/hikes.js:22`), and a 100 character name with no space still fits the card and the dialogs (MH22-M54). This is the intended behaviour.
 
@@ -68,7 +69,7 @@ A hike that has already started cannot be registered from the UI (MH-20 refuses 
 
 Some states needed a special setup:
 
-- **Pending state** (MH22-M29, M30): the finish request was held in the page for 3 to 8 seconds before it went to the real server.
+- **Pending state** (MH22-M29, M30): the finish request was held in the page for 3 to 8 seconds before it went to the real server. The **Esc** twice re-run of M30 (15 December, after the review of PR 285) used Chrome DevTools network throttling (**Slow 3G**) instead.
 - **Server error and network error** (MH22-M31 to M35, M50): the first finish request was answered in the page with a `500`, or failed as a network error; the retry went to the real server.
 - **Cancellation confirmed after the departure** (MH22-M26): the dialog was opened while the hike was planned, then its departure was moved to the past in the database before confirming.
 - **Already finished** (MH22-M36 to M38, M51): the same hiker finished the hike from a second session (`curl`) while the page still showed it.
@@ -81,15 +82,17 @@ The test moment **T** is **Monday 14 December 2026, 22:40** (hut time). The main
 | --- | --- | --- | --- |
 | Mara Testa | Colle Basso | Mon 14 Dec 16:40 - 21:10, in progress, late | Tabs, late hike (M05 - M08, M27, M28) |
 | Mara Testa | Lago Fiorenza | Mon 14 Dec 21:40 - Tue 15 Dec 01:40, in progress | Tabs, pending state (M05, M29) |
-| Mara Testa | Monte Granero, Punta Venezia | Wed 16 Dec and Fri 18 Dec, planned | Tabs, closing the dialogs, pending cancel (M07, M23 - M25, M30) |
+| Mara Testa | Monte Granero, Punta Venezia | Wed 16 Dec and Fri 18 Dec, planned | Tabs, closing the dialogs (M07, M23 - M25) |
 | Mara Testa | Rocca la Meja, Pian del Re | Completed 12 Dec, cancelled 8 Dec | Finished tab (M08) |
 | Carla Villa | Viso Mozzo, Lago Superiore + finished ones | Planned 15 and 17 Dec | No hike in progress, cancel (M09, M20 - M22, M51) |
 | Bruno Neri / Dario Galli | Monte Meidassa / Punta Udine | Mon 14 Dec 20:40 - Tue 15 Dec 01:40, in progress, same times | I'm back safely, I didn't leave, other hiker untouched (M12 - M19) |
-| Elisa Ferri | Rifugio Quintino Sella, Monte Ferra, Rocca Senghi | Planned, then moved / in progress / planned | Started meanwhile, expired session, Active hikes (M26, M41 - M44) |
+| Bruno Neri | Monte Bracco | In progress for 3 hours from about 22:45, added after M13 | Already completed (M36) |
+| Dario Galli | Rocca Bianca | In progress for 3 hours from about 22:45, added after M19, then deleted | Not found (M39) |
+| Elisa Ferri | Rifugio Quintino Sella, then Monte Ferra and Rocca Senghi | Planned, then moved / in progress / planned; the last two added after M26 | Started meanwhile, expired session, Active hikes (M26, M41 - M44) |
 | Franco Riva | Pian della Regina, Lago Fiorenza Alto, Colle di Luca | In progress, planned, planned | Errors and retry, already cancelled (M31 - M35, M37) |
 | Xena Bold | A 100 character destination with no space; `<img src=x onerror=alert(1)><b>Bold</b>`; a hike of 14 Dec 2025; a hike of 3 Jan 2027; two planned hikes | In progress, completed, planned | Exploratory part (M53 - M57, M60) |
 | Yuri Long | 150 completed hikes, one per day back to July | Completed | Long history (M58) |
-| Gina Sala | Lago Grande, Colle Armoine | Mon 14 Dec 21:45 - Tue 15 Dec 03:45, Tue 15 Dec 22:45 - Wed 16 Dec 03:45 | Pending cancel, time freed (M30, M45, M46) |
+| Gina Sala | Lago Grande, Colle Armoine, Monte Losetta | Mon 14 Dec 21:45 - Tue 15 Dec 03:45, Tue 15 Dec 22:45 - Wed 16 Dec 03:45, Wed 16 Dec, planned | Pending cancel on Monte Losetta, time freed after cancelling Colle Armoine (M30, M45, M46) |
 
 ## Manual checklist - access
 
@@ -135,8 +138,8 @@ The test moment **T** is **Monday 14 December 2026, 22:40** (hut time). The main
 | MH22-M23 | As Mara, open **End your hike?** and select **Not now**. | The dialog closes; nothing changes. | ✅ | |
 | MH22-M24 | Open **Cancel this hike?** and select **Keep the hike**. | The dialog closes; nothing changes. | ✅ | |
 | MH22-M25 | Open both dialogs again and press **Esc**; check the network and the database. | The dialogs close; no finish request; tabs, buttons and counts unchanged; no `finished_at`. | ✅ | |
-| MH22-M26 | As Elisa, open **Cancel this hike?** on her only hike (departure 23:40); move its departure to 22:10 in the database; confirm. | **200** with `COMPLETED`; **Finished** opens with "Your hike to Rifugio Quintino Sella had already started, so it is completed, not cancelled."; the card says "Completed on ...". | ✅ | The browser still showed **Planned** before confirming. |
-| MH22-M27 | As Mara, look at Colle Basso, expected back at 21:10 (94 minutes earlier). | **In progress** with **End hike**. | ✅ | |
+| MH22-M26 | As Elisa, open **Cancel this hike?** on Rifugio Quintino Sella, her only hike at that moment (departure 23:40); move its departure to 22:10 in the database; confirm. | **200** with `COMPLETED`; **Finished** opens with "Your hike to Rifugio Quintino Sella had already started, so it is completed, not cancelled."; the card says "Completed on ...". | ✅ | The browser still showed **Planned** before confirming. |
+| MH22-M27 | As Mara, look at Colle Basso, expected back at 21:10, checked at 22:44 (94 minutes later). | **In progress** with **End hike**. | ✅ | |
 | MH22-M28 | End it with **I’m back safely**. | **Completed** at the time of the click, not at the expected return. | ✅ | "Completed on Mon 14 Dec · 22:44." |
 
 ## Manual checklist - pending, errors and conflicts (Scenarios 8 to 12)
@@ -144,7 +147,7 @@ The test moment **T** is **Monday 14 December 2026, 22:40** (hut time). The main
 | ID | Manual check | Expected | Result | Observed behaviour |
 | --- | --- | --- | --- | --- |
 | MH22-M29 | With the request held, choose **I’m back safely**, then press every button and **Esc**. | The choice reads **Saving…**; the other choice and **Not now** are disabled; the dialog stays open; one request. | ✅ | The choice pressed is disabled too. |
-| MH22-M30 | With the request held, confirm **Cancel hike**, then press the buttons and **Esc**. | **Cancelling…**; both buttons disabled; the dialog stays open; one request. | ✅ | Checked with real clicks (see "Not covered"). |
+| MH22-M30 | As Gina, with the request held, confirm **Cancel hike** on Monte Losetta, then press the buttons and **Esc**, once and then twice quickly. | **Cancelling…**; both buttons disabled; the dialog stays open; one request. | ❌ | Buttons disabled and one request; one **Esc** keeps the dialog open, but a second **Esc** closes it while it still says **Cancelling…** (re-run on 15 December, see O-05). |
 | MH22-M31 | Make the first request of **I’m back safely** fail with `500`. | The dialog stays open with the red note "Your hike is not ended yet: something went wrong on our side, try again."; the choices are active again. | ✅ | |
 | MH22-M32 | Select **Not now** after the failure. | The hike is still **In progress**; no `finished_at`. | ✅ | |
 | MH22-M33 | Open the dialog again, fail once, then choose again. | The retry succeeds; the hike is **Completed** once. | ✅ | |
@@ -190,12 +193,13 @@ The test moment **T** is **Monday 14 December 2026, 22:40** (hut time). The main
 | MH22-M58 | A hiker with 150 finished hikes opens **Finished**. | All hikes are reachable; the page stays usable, with paging or a way to load older hikes. | ❌ | 150 cards drawn at once on one page about 59,000 px tall, with no paging or "Show older hikes"; finding an old hike means scrolling through all of them (see O-03). |
 | MH22-M59 | The list request fails when opening **My hikes**. | An error message and a way to retry; no empty state that suggests the hiker has no hikes. | ✅ | "Something went wrong on our side. Try again in a minute." with **Try again**. |
 | MH22-M60 | Keyboard only: **Tab** to **Cancel hike**, **Enter**, then **Tab** through the dialog. | The dialog opens with focus on the safe choice **Keep the hike**; **Tab** stays inside the dialog. | ✅ | |
+| MH22-M61 | While logged in, type `http://localhost:3001/hikes/999` in the address bar. | A "page not found" page with a way back. | ❌ | The home page opens with no explanation (see O-04). |
 
 ## Not covered
 
 - **The exact boundary at the departure instant** (finishing at the departure or one millisecond before): the server uses its real clock. It is covered by the backend tests with an injected clock.
 - **A real network outage:** the network error was produced in the page (the request fails before reaching the server), not by switching the browser off line.
-- **Escape during a pending request with synthetic clicks:** when the dialog was opened and confirmed by script, the browser let **Esc** close it while the request was pending. With real mouse clicks (M30) **Esc** is blocked, as the code intends (`client/src/components/Modal/Modal.jsx`). Chromium only lets a page block **Esc** after a real user gesture, so this is not a defect of the app.
+- **Esc twice in End your hike?** (M29) was not re-run; the dialog uses the same `Modal` as **Cancel this hike?**, so O-05 most likely applies to it too.
 - **M46 used the API:** the cancelled variant of Scenario 14 sent `POST /api/hikes` with the body of the form, instead of filling the form a second time; the completed variant (M45) used the real form.
 - **Two tabs at once:** finishing the same hike in two browser tabs was covered through a second session (`curl`, M36 and M37), not two tabs of the page.
 - **Overdue hikes:** finishing a hike that had MH-24 alerts ("hiker returned") belongs to MH-24 and was not tested here.
@@ -205,9 +209,10 @@ The test moment **T** is **Monday 14 December 2026, 22:40** (hut time). The main
 | ID | Observation |
 | --- | --- |
 | O-01 | The planned cards also have the **Edit** button of MH-23, next to **Cancel hike**. The MH-22 definition lists only **Cancel hike**; the two do not conflict. |
-| O-02 | The cards and the "Completed on / Cancelled on" line never show the year (`formatMoment` in `client/src/lib/changeBooking.js:73`), while the registration form does (`formatPickedDay` in `client/src/lib/hikes.js:39`). The **Finished** tab keeps hikes forever, so after a year a past hike can show a date that is later than today (MH22-M57). |
+| O-02 | `formatMoment` (`client/src/lib/changeBooking.js:73`) never shows the year, against the MH-22 definition (Formatting, item 1: "with the year when it is not the current one"). It is used for **Departure**, **Return** and "Completed on / Cancelled on" on the cards, in the **Cancel this hike?** text and in the "already completed / cancelled" note (`client/src/components/FinishHikeDialog/FinishHikeDialog.jsx:14` and `:17`), and on the staff card (`client/src/components/ActiveHikeCard/ActiveHikeCard.jsx:45`); the day box of the card has no year either. The registration form does show it (`formatPickedDay` in `client/src/lib/hikes.js:39`). The **Finished** tab keeps hikes forever, so after a year a past hike can show a date that is later than today (MH22-M57). |
 | O-03 | The **Finished** tab has no paging: every finished hike stays on one page, so a regular hiker gets a longer and longer page, and the list request returns every hike (37 KB for 150 hikes). The tab needs paging or a "Show older hikes" button (MH22-M58). |
-| O-04 | A typed URL that does not exist (`/hikes/999`) silently opens the home page, with no "page not found" page. This affects the whole app, not only MH-22. |
+| O-04 | A typed URL that does not exist (`/hikes/999`) silently opens the home page, with no "page not found" page. This affects the whole app, not only MH-22 (MH22-M61). |
+| O-05 | `client/src/components/Modal/Modal.jsx:30-32` blocks **Esc** only with `preventDefault()` in the `cancel` event of the native `<dialog>`. Chromium honours that once per user activation, so a second **Esc** closes the dialog while the request is pending, against the MH-22 definition ("While a request is pending the dialog cannot be closed"). If the request then fails, the red note goes into a closed dialog and the hiker believes the hike was ended (MH22-M30). |
 
 ## Sources
 
