@@ -14,6 +14,19 @@ describe('the pages of the client', () => {
     expect(isClientPage('//')).toBe(true);
   });
 
+  // The router of the client decodes each part of the address before it looks for the page.
+  it('decodes the address as the router does', () => {
+    expect(isClientPage('/%68ikes')).toBe(true);
+    expect(isClientPage('/%68ikes/%61ctive')).toBe(true);
+    expect(isClientPage('/reservations%2Fnew')).toBe(false);
+  });
+
+  // The router leaves an address with a wrong encoding as it is, so it is no page: no error here.
+  it('does not know an address with a wrong encoding', () => {
+    expect(isClientPage('/%')).toBe(false);
+    expect(isClientPage('/hikes/%E0%A4%A')).toBe(false);
+  });
+
   // The addresses of issue #284: a page under a page, a mistyped page, an old link.
   it('does not know the other addresses', () => {
     expect(isClientPage('/hikes/999')).toBe(false);

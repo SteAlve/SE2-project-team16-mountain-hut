@@ -16,6 +16,16 @@ test('case and a final slash do not count, as in the router', () => {
   assert.equal(label('/Hikes/999/', 'HIKER'), 'My hikes');
 });
 
+// The router decodes each part of the address: /%68ikes is /hikes. A wrong encoding is left as it is.
+test('an encoded address is read as the router reads it', () => {
+  assert.equal(label('/%68ikes/999', 'HIKER'), 'My hikes');
+  assert.equal(label('/%48IKES/%61ctive/5', 'EMPLOYEE'), 'Active hikes');
+  // An encoded "/" is not a "/": "/hikes%2F999" is not under "/hikes".
+  assert.equal(label('/hikes%2F999', 'HIKER'), 'Book a table');
+  assert.equal(label('/hikes/%E0%A4%A', 'HIKER'), 'My hikes');
+  assert.equal(label('/%', 'HIKER'), 'Book a table');
+});
+
 test('only a whole part of the address counts', () => {
   // "/hikesx" is not under "/hikes", "/booking" is not "/bookings"
   assert.equal(label('/hikesx', 'HIKER'), 'Book a table');

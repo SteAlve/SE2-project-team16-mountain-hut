@@ -313,11 +313,14 @@ app.use('/api', (_req, _res, next) => next(new NotFoundError('Resource not found
 // In Docker the server also serves the built client. Any other page gets index.html, so the
 // router of the client works when a page is reloaded or opened from a link. An address the client
 // has no page for gets it too, to draw "Page not found", but with 404 (issue #284).
+// A middleware and not a route with a parameter: Express would fail to decode an address with a
+// wrong encoding (/hikes/%) and answer 500; isClientPage decodes it as the router of the client.
 if (config.clientDir) {
   app.use(express.static(config.clientDir));
-  app.get('/{*path}', (req, res) =>
-    res.status(isClientPage(req.path) ? 200 : 404).sendFile('index.html', { root: config.clientDir }),
-  );
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    res.status(isClientPage(req.path) ? 200 : 404).sendFile('index.html', { root: config.clientDir });
+  });
 }
 
 // 5. errors

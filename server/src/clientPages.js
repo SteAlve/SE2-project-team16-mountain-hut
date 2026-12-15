@@ -20,9 +20,24 @@ export const CLIENT_PAGES = Object.freeze([
   '/hikes/active',
 ]);
 
-// As the router of the client: case does not count, nor a "/" at the end.
-const normalise = (path) => path.toLowerCase().replace(/\/+$/, '') || '/';
+// As the router of the client (React Router, decodePath): each part of the address is decoded, so
+// /%68ikes is /hikes; an encoded "/" stays inside its part; an address with a wrong encoding is left
+// as it is, so it is no page.
+const decode = (path) => {
+  try {
+    return path
+      .split('/')
+      .map((part) => decodeURIComponent(part).replaceAll('/', '%2F'))
+      .join('/');
+  } catch {
+    return path;
+  }
+};
 
-const pages = new Set(CLIENT_PAGES);
+// As the router of the client (React Router, compilePath): case does not count, nor "/" at the end.
+const matchers = CLIENT_PAGES.map((page) => new RegExp(`^${page.replace(/\/$/, '')}/*$`, 'i'));
 
-export const isClientPage = (path) => pages.has(normalise(path));
+export const isClientPage = (path) => {
+  const decoded = decode(path);
+  return matchers.some((matcher) => matcher.test(decoded));
+};

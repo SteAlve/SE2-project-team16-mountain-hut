@@ -39,6 +39,22 @@ describe('the built client (issue #284)', () => {
     expect((await request(app).get('/Hikes/')).status).toBe(200);
   });
 
+  // The router of the client decodes the address: /%68ikes is My hikes, so it is a page here too.
+  it('decodes the address as the router of the client does', async () => {
+    expect((await request(app).get('/%68ikes')).status).toBe(200);
+    expect((await request(app).get('/hikes%2Factive')).status).toBe(404);
+  });
+
+  // A wrong encoding is no page for the router: Page not found with 404, not an error of the server.
+  it('answers 404 with index.html for an address with a wrong encoding', async () => {
+    for (const path of ['/%', '/hikes/%E0%A4%A']) {
+      const response = await request(app).get(path);
+
+      expect(response.status, path).toBe(404);
+      expect(response.text, path).toBe(INDEX);
+    }
+  });
+
   // Any other address: index.html all the same, so the client draws "Page not found", but 404.
   it('answers 404 with index.html for an address that is not a page', async () => {
     for (const path of ['/hikes/999', '/hike', '/bookings/12', '/hikes/999?from=email']) {
