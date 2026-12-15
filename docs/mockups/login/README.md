@@ -97,7 +97,7 @@ On a phone, Check your email, Reset link not valid, Password changed and the two
   - The hiker can also skip the emailed password and use *Forgot password?* instead, for example if the email was lost.
 - **Log out** is in the navbar for every role. It asks first (screen 8): a dialog "Log out?" with *Cancel* and *Log out*. Cancel, Esc or a click outside the dialog closes it and nothing happens. *Log out* ends the session and goes back to the public hut page; while the request runs both buttons are disabled and the button reads "Logging out…".
 - **Log out failed** (server down or any error, screen 9): the session is still open, so the user stays logged in on the same page. The dialog stays open with an alert above the buttons, and *Log out* tries again.
-- **The navbar shows only the pages that role can use** (screen 7). A hiker who opens a staff page by URL sees the "Staff only" page. An employee or the warden who opens Book a table by URL sees the free seats, with a note that only hikers can book (booking mockup).
+- **The navbar shows only the pages that role can use** (screen 7). A hiker who opens a staff page by URL sees the "Staff only" page. An employee or the warden who opens Book a table by URL sees the free seats, with a note that only hikers can book (booking mockup). An address that is not a page of the app shows "Page not found", for every role and when not logged in ([page not found mockup](../page-not-found/README.md)).
 - **While the request is running** the button is disabled and reads "Logging in…" or "Creating account…".
 
 ## Fields and rules
