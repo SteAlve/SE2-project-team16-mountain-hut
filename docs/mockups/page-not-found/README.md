@@ -23,7 +23,7 @@ Same QUOTA brand, colours and fonts.
 | Team decision | The page is for every address that is not a page of the app, for hikers, employees, the warden and visitors who are not logged in. |
 | Team decision | The address stays in the address bar as it was typed (no redirect), so the user can correct it. The text shows it. |
 | Team decision | The button goes to the closest page of the role (see *The button* below). A link under it goes to The hut. |
-| Team decision | Nothing is sent to the server: the page is drawn by the browser, from the routes of the client. |
+| Team decision | Nothing is asked to the API: the page is drawn by the browser, from the routes of the client. In Docker the server answers these addresses with `index.html` and the status `404`, so they are a 404 for the browser too. |
 
 ## Screens
 
@@ -53,7 +53,7 @@ The same page in a phone browser, as *Staff only* on a phone: each sentence on i
 | Title | **Page not found**. Barlow Condensed Bold, 56 px (44 px on a phone). |
 | Text | "There is no page at *address*. The link may be mistyped or out of date." The address is the path that was typed, query included, in IBM Plex Mono. On a phone the two sentences are on two lines. |
 | Button | Primary, large: **Go to *page*** (see *The button*). |
-| Link | "or go to **The hut**", to the home page `/`. Only for a logged-in user: for a visitor the button already goes to The hut. |
+| Link | "or go to **The hut**", to the home page `/`. Left out when the button already goes to The hut (a visitor on screen 3). |
 | Address bar | Unchanged: the page is shown at the address that was typed. *Back* in the browser goes to the page before it. |
 
 ### The button
@@ -62,7 +62,7 @@ It goes to the page the user was most likely looking for:
 
 1. The page of the navbar of the role whose address the wrong one starts with, at a `/`: `/hikes/999` is under `/hikes`, so a hiker gets **Go to My hikes** (screen 1); `/bookings/12` gives **Go to My bookings**. The hut (`/`) does not count here.
 2. Otherwise the start page of the role, as after login (`START_PAGE` in `client/src/lib/roles.js`): **Go to Book a table** for a hiker, **Go to Slots & tables** for an employee or the warden (screen 2: `/hikes` is a page of the hikers, not of the staff).
-3. Nobody logged in: **Go to The hut** (screen 3).
+3. Nobody logged in: the same with the public pages (`/book/...` gives **Go to Book a table**), otherwise **Go to The hut** (screen 3).
 
 ### What does not change
 

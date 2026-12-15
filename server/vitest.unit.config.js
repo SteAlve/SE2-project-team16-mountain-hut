@@ -13,6 +13,7 @@ export default defineConfig({
       'test/dto/cancelBooking.test.js',
       'test/dto/menus.test.js',
       'test/domain/monitorOccupancy.test.js',
+      'test/clientPages.test.js',
     ],
     fileParallelism: false,
   },
