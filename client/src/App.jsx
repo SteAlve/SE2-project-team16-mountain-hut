@@ -4,9 +4,11 @@
  * Login, sign-up and the password pages have their own layout; every other page sits under the
  * navbar (AppLayout).
  * A protected page is wrapped in RequireRole, with the words the login shows ("Log in to <page>.").
+ * Any other address shows Page not found; the server keeps the same list of pages
+ * (server/src/clientPages.js) to answer those addresses with 404.
  * Not here: data, logic, the markup of a screen (that is pages/).
  */
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './hooks/AuthProvider.js';
 import { ROLES, STAFF_ROLES } from './lib/roles.js';
 import { bookingRouteKey } from './lib/availabilitySearch.js';
@@ -18,6 +20,7 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage/ForgotPasswordPag
 import { HomePage } from './pages/HomePage/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage/LoginPage.jsx';
 import { NewReservationPage } from './pages/NewReservationPage/NewReservationPage.jsx';
+import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.jsx';
 import { MyBookingsPage } from './pages/MyBookingsPage/MyBookingsPage.jsx';
 import { MyHikesPage } from './pages/MyHikesPage/MyHikesPage.jsx';
 import { RequireRole } from './pages/RequireRole.jsx';
@@ -89,9 +92,9 @@ export default function App() {
                 </RequireRole>
               }
             />
+            {/* Any other address (issue #284): Page not found, at the address that was typed. */}
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
-          {/* Any unknown path ends up on the home page */}
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
