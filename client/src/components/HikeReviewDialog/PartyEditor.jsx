@@ -21,22 +21,25 @@ function MemberFields({ draft, onDismiss }) {
     else if (!continueAdding) onDismiss();
   };
 
+  // Enter in a field saves the member, instead of submitting the dialog around it.
+  const saveOnEnter = (event) => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      save();
+    }
+  };
+
   return (
-    <div ref={fields} className={styles.editor} onKeyDown={(event) => {
-      if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
-        event.preventDefault();
-        save();
-      }
-    }}>
+    <div ref={fields} className={styles.editor}>
       <h4>{editingMember ? 'Edit member details' : 'Specify member details'}</h4>
       <div className={styles.names}>
         <TextField name="firstName" label="First name" required maxLength={MAX_MEMBER_NAME} showCount={false}
-          value={editor.values.firstName} error={errors.firstName} onChange={(event) => draft.setField('firstName', event.target.value)} />
+          value={editor.values.firstName} error={errors.firstName} onChange={(event) => draft.setField('firstName', event.target.value)} onKeyDown={saveOnEnter} />
         <TextField name="lastName" label="Last name" required maxLength={MAX_MEMBER_NAME} showCount={false}
-          value={editor.values.lastName} error={errors.lastName} onChange={(event) => draft.setField('lastName', event.target.value)} />
+          value={editor.values.lastName} error={errors.lastName} onChange={(event) => draft.setField('lastName', event.target.value)} onKeyDown={saveOnEnter} />
       </div>
       <TextField name="phone" label="Phone (optional)" type="tel" maxLength={MAX_MEMBER_PHONE} showCount={false}
-        value={editor.values.phone} error={errors.phone} onChange={(event) => draft.setField('phone', event.target.value)} />
+        value={editor.values.phone} error={errors.phone} onChange={(event) => draft.setField('phone', event.target.value)} onKeyDown={saveOnEnter} />
       <div className={styles.editorActions}>
         <Button size="small" onClick={save}>{editingMember ? 'Update details' : 'Specify details'}</Button>
         <Button size="small" variant="ghost" onClick={() => { draft.discard(); onDismiss(); }}>
