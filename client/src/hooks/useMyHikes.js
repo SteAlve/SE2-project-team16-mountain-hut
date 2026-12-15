@@ -51,9 +51,10 @@ export function useMyHikes() {
         return true;
       },
       (error) => {
-        if (mine !== lastLoad.current) return false;
-        if (error.status === 401) setLoggedOut(true);
-        else setAlert(error.status === 403 ? error.message : GENERIC);
+        if (mine === lastLoad.current) {
+          if (error.status === 401) setLoggedOut(true);
+          else setAlert(error.status === 403 ? error.message : GENERIC);
+        }
         return false;
       },
     );
