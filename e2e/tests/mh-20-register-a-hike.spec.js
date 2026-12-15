@@ -219,6 +219,7 @@ const observe = (page) => {
 };
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 const dialog = (page) => page.getByRole('dialog', { name: 'Register a hike', exact: true });
+const reviewDialog = (page) => page.getByRole('dialog', { name: 'Check your hike', exact: true });
 const field = (d, name) => d.getByRole('textbox', { name, exact: true });
 const day = (d, name) => d.getByLabel(`${name}, day`, { exact: true });
 const time = (d, name) => button(d, `${name}, time`);
@@ -407,22 +408,29 @@ async function confirmMail(f, owner, h) {
 }
 async function submit(page, f, t, h, expectedStatus = 201) {
   const count = t.posts.length;
+  // MH-23: local validation opens the review; only confirmation sends the POST.
+  await button(dialog(page), 'Review hike').click();
+  const review = reviewDialog(page);
+  await expect(review).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(t.posts).toHaveLength(count);
   // The actual frontend reloads its list after a successful registration. Subscribe before submit.
   const refresh = expectedStatus === 201 ? responseFor(page, 'GET') : null;
   refresh?.catch(() => {});
   const [response] = await Promise.all([
-    responseFor(page, 'POST'), button(dialog(page), 'Register hike').click(),
+    responseFor(page, 'POST'), button(review, 'Register hike').click(),
   ]);
   expect(response.status(), await response.text()).toBe(expectedStatus);
-  expect(t.posts.slice(count)).toEqual([payload(h)]);
+  expect(t.posts.slice(count)).toEqual([{ ...payload(h), partySize: null, partyMembers: [] }]);
   let body = await response.json();
   if (expectedStatus !== 201) {
-    await expect(dialog(page)).toBeVisible();
-    await expect(button(dialog(page), 'Register hike')).toBeEnabled();
+    await expect(review).toBeVisible();
+    await expect(button(review, 'Register hike')).toBeEnabled();
     return body;
   }
   body = withoutState(body);
   expect(body).toEqual({ id: expect.any(Number), ...dto(h) });
+  await expect(review).toHaveCount(0);
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'is registered.' })).toHaveText(
     `Your hike to ${body.destination} is registered. We emailed the confirmation to ${t.owner.email}.`);
@@ -456,7 +464,8 @@ async function clientRefusal(page, f, t, h, error, control, missing = '') {
   const before = await snapshot(f, t);
   const count = t.posts.length;
   const d = dialog(page);
-  await button(d, 'Register hike').click();
+  await button(d, 'Review hike').click();
+  await expect(reviewDialog(page)).toHaveCount(0);
   await expect(control).toHaveAttribute('aria-invalid', 'true');
   await expect(control).toHaveAccessibleDescription(error);
   // The time button also describes its chosen time; use the actual error paragraph.
@@ -656,8 +665,8 @@ for (const pointer of [true, false]) {
     }
     const h = { ...initial, passagePoints: ['D', 'A', '  B revised  ', ...(pointer ? ['E', 'F', 'G'] : []), ''] };
     await assertDraft(d, h);
-    await button(d, 'Register hike').scrollIntoViewIfNeeded();
-    await expect(button(d, 'Register hike')).toBeInViewport();
+    await button(d, 'Review hike').scrollIntoViewIfNeeded();
+    await expect(button(d, 'Review hike')).toBeInViewport();
     const saved = await submit(page, f, t, h);
     await persist(page, t, [saved]);
   });
@@ -720,6 +729,10 @@ for (const variant of ['past day', 'earlier time today', 'stale browser', 'curre
       const before = await snapshot(f, t);
       const body = await submit(page, f, t, attempted, 400);
       expect(body).toMatchObject({ code: 'DEPARTURE_IN_PAST' });
+      const review = reviewDialog(page);
+      await expect(review.getByRole('alert')).toHaveText(`${PAST} Go back to change the departure. Nothing has been saved.`);
+      await button(review, 'Back').click();
+      await expect(review).toHaveCount(0);
       await expect(day(d, 'Departure')).toHaveAttribute('aria-invalid', 'true');
       await expect(day(d, 'Departure')).toHaveAccessibleDescription(PAST);
       await expect(time(d, 'Departure')).toHaveAttribute('aria-invalid', 'true');
@@ -770,7 +783,10 @@ for (const [label, from, to] of [
     expect(body).toMatchObject({ error: 'ConflictError', code: 'HIKE_OVERLAP', details: { hike: {
       destination: original.destination, departureAt: original.departureAt, returnAt: original.returnAt,
     } } });
-    await expect(d.getByRole('alert')).toHaveText(`These times overlap your hike to ${original.destination} (${dayName(f.day)}, 09:00 – 13:00). Choose other times. Nothing has been saved.`);
+    const review = reviewDialog(page);
+    await expect(review.getByRole('alert')).toHaveText(`These times overlap your hike to ${original.destination} (${dayName(f.day)}, 09:00 – 13:00). Choose other times. Nothing has been saved.`);
+    await button(review, 'Back').click();
+    await expect(review).toHaveCount(0);
     await assertDraft(d, attempted);
     await unchanged(f, t, before, attempted.destination);
     const valid = { ...attempted, ...interval(f.day, '14:00', '16:00') };
