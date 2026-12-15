@@ -406,19 +406,27 @@ async function confirmMail(f, owner, h) {
   }
   expect(await matchingMail(f.api, owner.email, h.destination)).toHaveLength(1);
 }
-async function submit(page, f, t, h, expectedStatus = 201) {
+async function submit(page, f, t, h, expectedStatus = 201, { verifyReview = false } = {}) {
   const count = t.posts.length;
+  const beforeReview = verifyReview ? await snapshot(f, t) : null;
   // MH-23: local validation opens the review; only confirmation sends the POST.
   await button(dialog(page), 'Review hike').click();
   const review = reviewDialog(page);
   await expect(review).toBeVisible();
   await expect(dialog(page)).toHaveCount(0);
   expect(t.posts).toHaveLength(count);
+  // Preserve the explicit reachability check for the final registration action.
+  const confirm = button(review, 'Register hike');
+  await confirm.scrollIntoViewIfNeeded();
+  await expect(confirm).toBeInViewport();
+  // S1 checks that opening the review has no persistent or email side effects.
+  if (verifyReview) expect(await snapshot(f, t)).toEqual(beforeReview);
+  expect(t.posts).toHaveLength(count);
   // The actual frontend reloads its list after a successful registration. Subscribe before submit.
   const refresh = expectedStatus === 201 ? responseFor(page, 'GET') : null;
   refresh?.catch(() => {});
   const [response] = await Promise.all([
-    responseFor(page, 'POST'), button(review, 'Register hike').click(),
+    responseFor(page, 'POST'), confirm.click(),
   ]);
   expect(response.status(), await response.text()).toBe(expectedStatus);
   expect(t.posts.slice(count)).toEqual([{ ...payload(h), partySize: null, partyMembers: [] }]);
@@ -538,7 +546,7 @@ test('S1: register a manual hike from the hut', async ({ page, scenario: f }) =>
   expect(t.posts).toEqual([]);
   await fill(page, d, h);
   await expect(d.getByRole('radio', { checked: true })).toHaveCount(0);
-  const saved = await submit(page, f, t, h);
+  const saved = await submit(page, f, t, h, 201, { verifyReview: true });
   expect(saved.start).toBeNull();
   await persist(page, t, [saved]);
   await assertNoMealBooking(t.owner);
