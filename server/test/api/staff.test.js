@@ -36,7 +36,8 @@ async function loggedIn(email, role = 'EMPLOYEE') {
 }
 
 const T = (tableNumber, capacity) => ({ tableNumber, capacity });
-const uniqueName = () => `test-${randomUUID()}`;
+// Stays under the 35-character name limit.
+const uniqueName = () => `test-${randomUUID().slice(0, 30)}`;
 
 const createSet = async (agent, tables = [T(1, 4), T(2, 2)]) =>
   (await agent.post('/api/staff/table-sets').send({ name: uniqueName(), tables }).expect(201)).body;
@@ -118,6 +119,7 @@ describe('POST /api/staff/table-sets', () => {
   it.each([
     ['no name', { tables: [T(1, 2)] }, 'name is required'],
     ['an empty name', { name: '   ', tables: [T(1, 2)] }, 'name is required'],
+    ['a name of 36 characters', { name: 'a'.repeat(36), tables: [T(1, 2)] }, 'name can be at most 35 characters'],
     ['no tables', { name: 'test-x' }, 'tables must be a non-empty array'],
     ['an empty list of tables', { name: 'test-x', tables: [] }, 'tables must be a non-empty array'],
     ['a table number used twice', { name: 'test-x', tables: [T(1, 2), T(1, 4)] }, 'tableNumber values must be unique'],

@@ -35,12 +35,18 @@ const requireTables = (value) => {
   return tables;
 };
 
+// Mirrors the client limit (client/src/lib/tableSets.js TABLE_SET_NAME_MAX).
+const MAX_TABLE_SET_NAME_LENGTH = 35;
+
 // POST /api/staff/table-sets
 export function parseCreateTableSet(body) {
   requireObject(body);
   rejectUnknownFields(body, ['name', 'tables']);
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (name === '') throw new ValidationError('name is required');
+  if (name.length > MAX_TABLE_SET_NAME_LENGTH) {
+    throw new ValidationError(`name can be at most ${MAX_TABLE_SET_NAME_LENGTH} characters`);
+  }
   return { name, tables: requireTables(body.tables) };
 }
 

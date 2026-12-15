@@ -77,7 +77,7 @@ In New table set, the number field and the seats field share the width of the ro
 
 | Field | Required | Rule | Message |
 |---|---|---|---|
-| Name | yes | not empty | Enter a name for the set. |
+| Name | yes | not empty, at most 35 characters | Enter a name for the set. / Use at most 35 characters. |
 | Copy the tables of | no | one of the table sets | – |
 | Tables | yes | at least one | Add at least one table. |
 | Table number | yes | whole number from 1, all different | Already used by another table. |

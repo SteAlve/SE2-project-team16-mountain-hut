@@ -33,6 +33,7 @@ describe('parseCreateTableSet', () => {
     ['an unknown field', { ...valid, id: 1 }, 'Unknown field: id'],
     ['a missing name', { ...valid, name: undefined }, 'name is required'],
     ['a blank name', { ...valid, name: '   ' }, 'name is required'],
+    ['a name of 36 characters', { ...valid, name: 'a'.repeat(36) }, 'name can be at most 35 characters'],
     ['no tables', { ...valid, tables: undefined }, 'tables must be a non-empty array'],
     ['an empty list of tables', { ...valid, tables: [] }, 'tables must be a non-empty array'],
     ['a table that is not an object', { ...valid, tables: [3] }, 'Each table must be an object'],
