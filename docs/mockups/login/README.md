@@ -7,8 +7,8 @@ Mockup for the login frontend ([MH-55](https://polito-se2-26-16.youtrack.cloud/i
 | Figma page | What it holds |
 |---|---|
 | **Brand · QUOTA** | Name, logo, palette, typography, motifs and usage rules |
-| **MH-45 Login & sign-up** | The 17 desktop screens and the 15 phone screens below |
-| **Components** | Logo, trail blaze, eye icon, button, text field (with the show/hide password toggle), alert, navbars, log out dialog, brand panel, phone browser bar and top bar, and the colour variables |
+| **MH-45 Login & sign-up** | The 18 desktop screens and the 15 phone screens below |
+| **Components** | Logo, trail blaze, eye icon, button (with its hover and focus states), text field (with the show/hide password toggle), alert, navbars, log out dialog, brand panel, phone browser bar and top bar, and the colour variables |
 
 ## The brand in one paragraph
 
@@ -35,6 +35,7 @@ The app is called **QUOTA**. In Italian *quota* is altitude (huts are signed "qu
 | 15 | Change the password at the first login (account made by the staff) | ![Change the password at the first login](15-change-password-first-login.png) |
 | 16 | Change the password: the current one is wrong (`422`) | ![Current password wrong](16-change-password-wrong-current.png) |
 | 17 | Change the password: the new one is the same as the current one (`422`) | ![New password same as the current one](17-change-password-same-as-current.png) |
+| 18 | Navbar buttons: pointer on them and reached with Tab | ![Navbar buttons on hover and focus](18-navbar-buttons-hover-focus.png) |
 
 Login and sign-up are split screens: the **brand panel** on the left (hut name and altitude on a contour map), the form on the right.
 
@@ -97,7 +98,8 @@ On a phone, Check your email, Reset link not valid, Password changed and the two
   - The hiker can also skip the emailed password and use *Forgot password?* instead, for example if the email was lost.
 - **Log out** is in the navbar for every role. It asks first (screen 8): a dialog "Log out?" with *Cancel* and *Log out*. Cancel, Esc or a click outside the dialog closes it and nothing happens. *Log out* ends the session and goes back to the public hut page; while the request runs both buttons are disabled and the button reads "Logging out…".
 - **Log out failed** (server down or any error, screen 9): the session is still open, so the user stays logged in on the same page. The dialog stays open with an alert above the buttons, and *Log out* tries again.
-- **The navbar shows only the pages that role can use** (screen 7). A hiker who opens a staff page by URL sees the "Staff only" page. An employee or the warden who opens Book a table by URL sees the free seats, with a note that only hikers can book (booking mockup). An address that is not a page of the app shows "Page not found", for every role and when not logged in ([page not found mockup](../page-not-found/README.md)).
+- **Log in and Log out stay readable on hover and focus** (screen 18). They behave like every other button of the app (*Button* in Figma, with the property `State`: Default, Hover, Focus). With the pointer on it, *Log in* (visitors) turns a darker green (`--pine-hover`) and keeps its white text; *Log out* turns light grey (`--mist`) and keeps its dark text. Reached with Tab, both get a 2 px `--pine` ring, 2 px away from the button (`:focus-visible`), so mouse clicks show no ring.
+- **The navbar shows only the pages that role can use** (screen 7). A hiker who opens a staff page by URL sees the "Staff only" page. An employee or the warden who opens Book a table by URL sees the free seats, with a note that only hikers can book (booking mockup).
 - **While the request is running** the button is disabled and reads "Logging in…" or "Creating account…".
 
 ## Fields and rules

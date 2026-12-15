@@ -39,7 +39,9 @@ const LOADING = 'Loading the active hikes…';
 const EMPTY = 'No active hikes.';
 const ERROR = 'Something went wrong on our side. Try again in a minute.';
 const UPDATE = /^Updated \d\d:\d\d$/;
-const COUNT = /^\d+ hikers? on a hike$/;
+// MH-23: the header counts the hikes and the people. No hike here gives a party size, so the people are a
+// lower bound: the hiker of each hike.
+const COUNT = /^\d+ hikes? · (at least )?\d+ (person|people)$/;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -275,7 +277,8 @@ async function assertList(page, expected) {
     await expect(cards).toHaveCount(expected.length);
     for (const [i, h] of expected.entries()) await expect(cards.nth(i)).toHaveAttribute('aria-label', cardName(h));
     // Count cases use distinct owners until the product decision is settled.
-    await expect(text(main(page), COUNT)).toHaveText(`${expected.length} ${expected.length === 1 ? 'hiker' : 'hikers'} on a hike`);
+    const n = expected.length;
+    await expect(text(main(page), COUNT)).toHaveText(`${n} ${n === 1 ? 'hike' : 'hikes'} · at least ${n} ${n === 1 ? 'person' : 'people'}`);
     await expect(heading(page, EMPTY)).toHaveCount(0);
   }
   await expect(text(main(page), LOADING)).toHaveCount(0);
@@ -325,7 +328,8 @@ async function assertReadOnly(page, hikes) {
   await expect(main(page).getByRole('button', { name: /edit|cancel|finish|complete/i })).toHaveCount(0);
   await expect(main(page).getByRole('link', { name: /edit|cancel|finish|complete/i })).toHaveCount(0);
   for (const h of hikes) {
-    await expect(activeCard(page, h).getByRole('button')).toHaveCount(h.passagePoints.length ? 1 : 0);
+    // MH-23: every card also has the party disclosure.
+    await expect(activeCard(page, h).getByRole('button')).toHaveCount(h.passagePoints.length ? 2 : 1);
   }
 }
 
@@ -398,7 +402,9 @@ for (const layout of ['desktop', 'phone']) {
       const oneCard = activeCard(page, one);
       const longCard = activeCard(page, long);
       await assertEndpoints(zeroCard, zero);
-      await expect(zeroCard.getByRole('button')).toHaveCount(0);
+      // MH-23: the only button of a card without passage points is the party disclosure.
+      await expect(zeroCard.getByRole('button')).toHaveCount(1);
+      await expect(zeroCard.getByRole('button', { name: /^Show party members/ })).toBeVisible();
       await assertPassageState(oneCard, one, false);
       await assertPassageState(longCard, long, false);
 
@@ -478,7 +484,10 @@ async function registerThroughForm(page, h) {
     await button(dialog, 'Add a passage point').click();
     await dialog.getByRole('textbox', { name: `Passage point ${i + 1}`, exact: true }).fill(point);
   }
-  const [response] = await Promise.all([responseFor(page, MY_API, 'POST'), button(dialog, 'Register hike').click()]);
+  // MH-23: Review hike opens Check your hike, where Register hike sends the hike.
+  await button(dialog, 'Review hike').click();
+  const review = page.getByRole('dialog', { name: 'Check your hike', exact: true });
+  const [response] = await Promise.all([responseFor(page, MY_API, 'POST'), button(review, 'Register hike').click()]);
   const saved = withoutState(await json(response, 201));
   expect(saved).toEqual({ id: expect.any(Number), ...h });
   await expect(dialog).toBeHidden();
