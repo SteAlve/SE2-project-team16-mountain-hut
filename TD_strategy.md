@@ -24,3 +24,10 @@ Team 16. We use SonarQube Cloud to find technical debt and we pay it back with a
 - Maintainability: 18 code smells accepted. The rating is already A, and the cost in time is higher than the gain.
 - Result on qa (2 Dec): quality gate passed. Security A, reliability A, maintainability A; 0 vulnerabilities, 0 bugs, coverage 97%, duplication 0.4%.
 - Time: 2 hours estimated, 1h55m spent (YouTrack MH-171).
+
+## Sprint 4
+- Security: client dependencies with known vulnerabilities updated (npm audit). 9 regular expressions that could backtrack rewritten (S8786): a crafted email or phone in one request could block the server for seconds. The other 3 only read the server configuration or run after the length limit, and are accepted with a comment.
+- Reliability: 2 bugs of the qa batch fixed with a fix/* branch into qa, which made the quality gate pass again: a reduce without a start value (S6959) and a function passed directly to map (S7727).
+- Maintainability: the 18 code smells accepted in Sprint 3 read again one by one. Fixed: 3 global parseFloat and NaN (S7773), the error handler with the same return in both branches (S3516, blocker) and the menu editor not declared as a tab stop (S6852). Accepted, with a comment: the 2 scrollable menu boxes that need tabIndex for the keyboard (S6845).
+- Result on qa (15 Dec): quality gate passed. Security A, reliability A, maintainability A; 0 vulnerabilities, 0 bugs, 0 code smells, coverage 97.5%, duplication 0.3%. S3516 and S6852 are fixed on dev and reach qa with the next batch.
+- Time: 3 hours estimated, 3h10m spent.

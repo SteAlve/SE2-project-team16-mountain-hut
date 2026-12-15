@@ -1,11 +1,13 @@
 /**
  * One hike of "Active hikes" (Figma "Active hike card", mockup docs/mockups/active-hikes, screens 1 and 3): the
  * expected return on the left (the time, and under it the day), then the hiker, the destination with the route, the
- * departure and the planned route (PlannedRoute). Read only: the card has no buttons.
+ * departure, planned route and read-only party disclosure.
  * `hike` is an item of GET /api/staff/hikes/active.
  */
+import { useState } from 'react';
 import { hikerName, returnParts } from '../../lib/activeHikes.js';
 import { formatMoment } from '../../lib/changeBooking.js';
+import { HikePartySize, PartyMembersDisclosure } from '../HikeParty/HikeParty.jsx';
 import { PlannedRoute } from '../PlannedRoute/PlannedRoute.jsx';
 import styles from './ActiveHikeCard.module.css';
 
@@ -16,6 +18,7 @@ const STATUS = {
 };
 
 export function ActiveHikeCard({ hike }) {
+  const [partyExpanded, setPartyExpanded] = useState(false);
   const back = returnParts(hike);
   const name = hikerName(hike);
   const status = STATUS[hike.state];
@@ -35,6 +38,7 @@ export function ActiveHikeCard({ hike }) {
           <h3 className={styles.hiker}>{name}</h3>
           {status && <span className={styles.badge}><span aria-hidden="true">{status.icon}</span>{status.label}</span>}
         </div>
+        <HikePartySize party={hike} />
         <p className={styles.where}>
           <span className={styles.destination}>{hike.destination}</span>
           <span className={styles.route}>{hike.route}</span>
@@ -46,6 +50,7 @@ export function ActiveHikeCard({ hike }) {
         </dl>
 
         <PlannedRoute hike={hike} />
+        <PartyMembersDisclosure party={hike} contact={hike.hiker} expanded={partyExpanded} onExpandedChange={setPartyExpanded} />
       </div>
     </li>
   );
