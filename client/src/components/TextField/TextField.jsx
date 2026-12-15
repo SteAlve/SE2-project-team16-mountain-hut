@@ -3,7 +3,7 @@
  * `revealable` adds the eye button that shows or hides a password (login, screens 1-4).
  * `search` adds the magnifier on the left (Figma "Search icon", Find the hiker of MH-07).
  * With `maxLength` the field takes no more characters, and a counter under it on the right shows the characters used
- * ("120 / 300"), as TextArea and the menu editor of MH-10.
+ * ("120 / 300"), as TextArea and the menu editor of MH-10. Set `showCount` to false to hide the counter.
  * Any other prop (name, type, value, onChange, autoComplete...) goes to the <input>.
  */
 import { useId, useState } from 'react';
@@ -11,7 +11,7 @@ import eyeIcon from '../../assets/eye.svg';
 import eyeOffIcon from '../../assets/eye-off.svg';
 import styles from './TextField.module.css';
 
-export function TextField({ label, required, helper, error, placeholder, revealable = false, search = false, ...inputProps }) {
+export function TextField({ label, required, helper, error, placeholder, revealable = false, search = false, showCount = true, ...inputProps }) {
   const id = useId();
   const noteId = `${id}-note`;
   const note = error ?? helper;
@@ -74,7 +74,7 @@ export function TextField({ label, required, helper, error, placeholder, reveala
           </button>
         )}
       </div>
-      {inputProps.maxLength ? (
+      {inputProps.maxLength && showCount ? (
         <div className={styles.footer}>
           {noteLine}
           <p className={styles.counter} aria-label={`${used} of ${inputProps.maxLength} characters`}>

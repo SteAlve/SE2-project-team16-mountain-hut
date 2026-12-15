@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRegisterHike, toActiveHikeDto, toHikeDto } from '../../src/dto/hikes.js';
+import { parseRegisterHike, parseUpdateParty, toActiveHikeDto, toHikeDto } from '../../src/dto/hikes.js';
 import { ValidationError } from '../../src/domain/errors.js';
 
 const valid = {
@@ -10,6 +10,42 @@ const valid = {
   departureAt: '2090-07-18T07:30',
   returnAt: '2090-07-18T17:00',
 };
+
+describe('MH-23 party input', () => {
+  const member = { firstName: 'Ada', lastName: 'Rossi', phone: null };
+  const parse = (body) => parseUpdateParty({ hikeId: '12' }, body);
+  it('accepts companions with an unknown total and normalizes their names and optional phone', () => {
+    expect(parse({ partySize: null, partyMembers: [{ firstName: ' Ada ', lastName: ' Rossi ', phone: '' }] }))
+      .toEqual({ hikeId: 12, partySize: null, partyMembers: [member] });
+    expect(parseRegisterHike({ ...valid, partyMembers: [member] })).toMatchObject({ partySize: null, partyMembers: [member] });
+  });
+  it.each([undefined, null, ''])('normalizes absent phone %s', (phone) => {
+    expect(parse({ partySize: 2, partyMembers: [{ ...member, phone }] }).partyMembers[0].phone).toBeNull();
+  });
+  it.each([{}, { partySize: null }, { partyMembers: [] }, { partySize: null, partyMembers: null }])(
+    'requires an explicit whole-party replacement %j', (body) => expect(() => parse(body)).toThrow(ValidationError),
+  );
+  it.each([0, -1, 1.5, '2', true, 101])('refuses invalid total %s', (partySize) => {
+    expect(() => parse({ partySize, partyMembers: [] })).toThrow(ValidationError);
+  });
+  it.each([
+    null, 'Ada', {}, { ...member, firstName: '' }, { ...member, lastName: ' ' },
+    { ...member, firstName: 'Ada\nAnna' }, { ...member, lastName: 'x'.repeat(101) },
+    { ...member, phone: 'abc' }, { ...member, phone: '1'.repeat(31) }, { ...member, extra: true },
+  ])('refuses invalid member %j', (value) => {
+    expect(() => parse({ partySize: null, partyMembers: [value] })).toThrow(ValidationError);
+  });
+  it('accepts exact technical limits and rejects excess members', () => {
+    const members = Array.from({ length: 99 }, () => ({ firstName: 'x'.repeat(100), lastName: 'y'.repeat(100), phone: '1'.repeat(30) }));
+    expect(parse({ partySize: 100, partyMembers: members }).partyMembers).toEqual(members);
+    expect(() => parse({ partySize: null, partyMembers: [...members, member] })).toThrow(ValidationError);
+  });
+  it('clears explicitly and refuses route changes or invalid ids', () => {
+    expect(parse({ partySize: null, partyMembers: [] })).toEqual({ hikeId: 12, partySize: null, partyMembers: [] });
+    expect(() => parse({ partySize: null, partyMembers: [], route: 'Changed' })).toThrow(ValidationError);
+    expect(() => parseUpdateParty({ hikeId: '0' }, { partySize: null, partyMembers: [] })).toThrow(ValidationError);
+  });
+});
 
 describe('hike DTOs', () => {
   it('parses and trims a complete hike request', () => {

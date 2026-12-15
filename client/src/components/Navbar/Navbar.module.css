@@ -130,6 +130,16 @@
   background: var(--mist);
 }
 
+/* Same hover and focus as the primary Button: the white text of Log in stays readable. */
+.ghost.login:hover {
+  background: var(--pine-hover);
+}
+
+.ghost:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
 /* Phone menu: hidden on desktop */
 
 .menuButton,
