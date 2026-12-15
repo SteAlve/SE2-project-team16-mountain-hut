@@ -91,7 +91,7 @@ const requirePartyMembers = (value) => {
   if (value.length > MAX_PARTY_MEMBERS) {
     throw new ValidationError(`partyMembers can have at most ${MAX_PARTY_MEMBERS} members`);
   }
-  return value.map(requirePartyMember);
+  return value.map((member, index) => requirePartyMember(member, index));
 };
 
 // POST /api/hikes: destination, route and the two times are required; the start (null: the hut), the
