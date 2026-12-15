@@ -86,7 +86,7 @@ export const planAlertEmails = (alerts) => {
       return { hikeId, ids, send: group.some((alert) => alert.overdueEmailed) ? returned : null };
     }
     if (group.some((alert) => alert.finishedAt)) return { hikeId, ids: [], send: null };
-    const newest = group.reduce((best, alert) => (alert.hoursLate > best.hoursLate ? alert : best));
+    const newest = group.reduce((best, alert) => (alert.hoursLate > best.hoursLate ? alert : best), group[0]);
     return { hikeId, ids, send: newest };
   });
 };
