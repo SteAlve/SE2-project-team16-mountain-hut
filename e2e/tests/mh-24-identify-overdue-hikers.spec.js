@@ -654,40 +654,69 @@ test('S7 — levels 2, 3 and 6 reopen the alert and the last level is final', as
   await expectState(page, hike, 'OVERDUE', '6 h late');
 });
 
+async function observeAlertFetches(page) {
+  await page.addInitScript((path) => {
+    const fetch = window.fetch;
+    const checks = window.hikeAlertFetches = [];
+    window.fetch = (input, init) => {
+      const response = fetch(input, init);
+      const request = input instanceof Request ? input : null;
+      const url = new URL(request?.url ?? input, location.origin);
+      if (url.pathname === path && (init?.method ?? request?.method ?? 'GET') === 'GET') {
+        const check = { signal: init?.signal ?? request?.signal, outcome: null };
+        checks.push(check);
+        void response.then(
+          ({ status }) => { check.outcome = status; },
+          () => { check.outcome = 'network failure'; },
+        );
+      }
+      return response;
+    };
+    window.liveHikeAlertOutcomes = (start) => checks.slice(start)
+      .filter(({ signal }) => !signal?.aborted).map(({ outcome }) => outcome);
+  }, ALERT_API);
+}
+
 async function failAlertCheck(page, failure, trigger) {
+  const start = await page.evaluate(() => window.hikeAlertFetches?.length ?? 0);
   const path = (url) => url.pathname === ALERT_API;
-  const handle = (route) => failure === 'server error'
-    ? route.fulfill({ status: 500, json: { error: 'InternalServerError', message: 'Unexpected error' } })
-    : route.abort('failed');
-  // React can cancel the first mount's fetch in development. Keep the route until the
-  // live request from this check receives the injected failure.
+  const serverError = failure === 'server error';
+  const body = { error: 'InternalServerError', message: 'Unexpected error' };
+  const handle = (route) => {
+    if (!matchesRequest(route.request(), ALERT_API)) return route.fallback();
+    return serverError ? route.fulfill({ status: 500, json: body }) : route.abort('failed');
+  };
   await page.route(path, handle);
   try {
-    if (failure === 'server error') {
-      const [response] = await Promise.all([
-        page.waitForResponse((response) => matchesRequest(response.request(), ALERT_API) && response.status() === 500),
-        trigger(),
-      ]);
-      expect(await json(response, 500)).toEqual({ error: 'InternalServerError', message: 'Unexpected error' });
-    } else {
-      const [request] = await Promise.all([
-        page.waitForEvent('requestfailed', {
-          predicate: (request) => matchesRequest(request, ALERT_API) && request.failure()?.errorText === 'net::ERR_FAILED',
-        }),
-        trigger(),
-      ]);
-      expect(request.failure()?.errorText).toBe('net::ERR_FAILED');
-    }
+    const terminalRequest = serverError
+      ? page.waitForEvent('requestfinished', {
+        predicate: async (request) => matchesRequest(request, ALERT_API) && (await request.response())?.status() === 500,
+      })
+      : page.waitForEvent('requestfailed', {
+        predicate: (request) => matchesRequest(request, ALERT_API) && request.failure()?.errorText === 'net::ERR_FAILED',
+      });
+    const [request] = await Promise.all([terminalRequest, trigger()]);
+    if (serverError) expect(await json(await request.response(), 500)).toEqual(body);
+
+    // StrictMode can cancel a mount request even if interception has started. Keep the
+    // route through settlement of the surviving fetch and the resulting render.
+    await page.waitForFunction((start) => {
+      const outcomes = window.liveHikeAlertOutcomes(start);
+      return outcomes.length > 0 && outcomes.every((outcome) => outcome !== null);
+    }, start);
+    await renderAfterResponse(page);
+    const outcomes = await page.evaluate((start) => window.liveHikeAlertOutcomes(start), start);
+    expect(outcomes).toEqual([serverError ? 500 : 'network failure']);
   } finally {
     await page.unroute(path, handle);
   }
-  await renderAfterResponse(page);
 }
 
 for (const failure of ['server error', 'network error']) {
   test(`S8 — polling recovers from a ${failure} and clears the alert after a 401`, async ({ page, scenario: f }) => {
     const employee = await createUser(f, 'EMPLOYEE');
     const [hike] = await seed(f, { delay: 125, level: 2 });
+    await observeAlertFetches(page);
     await failAlertCheck(page, failure, () => login(page, employee));
     await expect(heading(page, 'Slots & tables')).toBeVisible();
     await expect(alertDialogs(page)).toHaveCount(0);
