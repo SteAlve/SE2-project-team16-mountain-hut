@@ -9,7 +9,7 @@ import { ActiveHikeCard } from '../../components/ActiveHikeCard/ActiveHikeCard.j
 import { Alert } from '../../components/Alert/Alert.jsx';
 import { Button } from '../../components/Button/Button.jsx';
 import { useActiveHikes } from '../../hooks/useActiveHikes.js';
-import { hikersOnHike, updatedLine } from '../../lib/activeHikes.js';
+import { activePartyCount, updatedLine } from '../../lib/activeHikes.js';
 import { HUT_LABEL } from '../../lib/hikes.js';
 import styles from '../MyHikesPage/MyHikesPage.module.css';
 import own from './ActiveHikesPage.module.css';
@@ -21,6 +21,7 @@ const GOOD_TO_KNOW = [
   'Green: on time. Yellow: late. Red: overdue, 2 hours or more late.',
   'A hike starts and ends at the hut. The destination is the point it reaches.',
   'The list refreshes every 5 minutes (:00, :05, :10…). Use Refresh to update it now.',
+  'Party size and member details may not be provided for every hike.',
 ];
 
 const LOGIN_STATE = { from: '/hikes/active', page: 'see the active hikes' };
@@ -38,10 +39,10 @@ export function ActiveHikesPage() {
             <div className={styles.heading}>
               <p className={styles.eyebrow}>{HUT_LABEL}</p>
               <h1 className={styles.title}>Active hikes</h1>
-              <p className={styles.subtitle}>Hikers on a hike now, by expected return time.</p>
+              <p className={styles.subtitle}>Hikes in progress, by expected return time.</p>
             </div>
             <div className={own.status}>
-              {list.hikes?.length > 0 && <p className={own.count}>{hikersOnHike(list.hikes)}</p>}
+              {list.hikes?.length > 0 && <p className={own.count}>{activePartyCount(list.hikes)}</p>}
               <div className={own.refresh}>
                 {list.updatedAt && <span className={own.updated}>{updatedLine(list.updatedAt)}</span>}
                 <Button variant="outline" size="small" onClick={list.refresh} disabled={list.isRefreshing}>

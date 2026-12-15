@@ -1,13 +1,11 @@
 /**
  * "Register a hike" (story MH-20, mockup docs/mockups/register-a-hike, screens 3-9 and the phone sheet).
  * A dialog on desktop, a sheet from the bottom on a phone. Three steps (Start from a popular hike, When, Route
- * description) and "Your route" with the passage points and the destination. Nothing is saved until Register hike;
- * Close (or Esc) leaves everything as it is. While the hike is sent, every control is disabled.
+ * description) and "Your route" with the passage points and the destination. Review hike validates the draft.
  * `form` is what hooks/useRegisterHike returns.
  */
 import { useEffect, useRef } from 'react';
 import { NOT_SAVED, POPULAR_HIKES, ROUTE_MAX } from '../../lib/hikes.js';
-import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
 import { DateTimeField } from '../DateTimeField/DateTimeField.jsx';
 import { HikeOption } from '../HikeOption/HikeOption.jsx';
@@ -17,17 +15,14 @@ import { StepHeading } from '../StepHeading/StepHeading.jsx';
 import { TextArea } from '../TextArea/TextArea.jsx';
 import styles from './RegisterHikeDialog.module.css';
 
-export function RegisterHikeDialog({ form, onClose, onSave }) {
-  const { values, errors, isPending, stepsDone, refusals } = form;
+export function RegisterHikeDialog({ form, onClose }) {
+  const { values, errors, stepsDone, refusals } = form;
   const body = useRef(null);
 
-  // The dialog scrolls: after a refusal the first thing wrong is brought into view, the first field to fix with the
-  // focus on it, or the red note of the server.
+  // Bring the first invalid field into view when validation fails or the hiker comes back to correct it.
   useEffect(() => {
     if (refusals === 0) return;
-    const field = body.current?.querySelector('[aria-invalid="true"]');
-    if (field) field.focus();
-    else body.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: 'nearest' });
+    body.current?.querySelector('[aria-invalid="true"]')?.focus();
   }, [refusals]);
 
   return (
@@ -35,26 +30,24 @@ export function RegisterHikeDialog({ form, onClose, onSave }) {
       open
       className={styles.dialog}
       titleId="register-hike-title"
+      focusTitle
       title="Register a hike"
-      subtitle="Tell the hut where you are going and when you plan to be back. Nothing is saved until Register hike."
-      isPending={isPending}
+      subtitle="Tell the hut where you are going and when you plan to be back. You can review your hike before registering."
       onCancel={onClose}
-      onSubmit={onSave}
-      extra={<p className={styles.footer}>{form.refused ? NOT_SAVED : 'Nothing is saved yet.'}</p>}
+      onSubmit={form.review}
+      extra={<p className={styles.footer}>{refusals ? NOT_SAVED : 'Nothing is saved yet.'}</p>}
       actions={
         <>
-          <Button variant="outline" size="small" disabled={isPending} onClick={onClose}>
+          <Button variant="outline" size="small" onClick={onClose}>
             Close
           </Button>
-          <Button type="submit" size="small" disabled={isPending}>
-            {isPending ? 'Registering…' : 'Register hike'}
-          </Button>
+          <Button type="submit">Review hike</Button>
         </>
       }
     >
       <div ref={body} className={styles.body}>
         <div className={styles.columns}>
-          <fieldset className={styles.steps} disabled={isPending}>
+          <div className={styles.steps}>
             <section className={styles.step}>
               <StepHeading
                 id="hike-step-popular"
@@ -107,7 +100,7 @@ export function RegisterHikeDialog({ form, onClose, onSave }) {
                 onChange={(event) => form.set('route', event.target.value)}
               />
             </section>
-          </fieldset>
+          </div>
 
           <div className={styles.side}>
             <RouteEditor
@@ -115,7 +108,6 @@ export function RegisterHikeDialog({ form, onClose, onSave }) {
               destination={values.destination}
               destinationError={errors.destination}
               canAdd={form.canAddPoint}
-              disabled={isPending}
               route={form.route}
               onDestinationChange={(text) => form.set('destination', text)}
               onPointChange={form.changePoint}
@@ -124,8 +116,6 @@ export function RegisterHikeDialog({ form, onClose, onSave }) {
             />
           </div>
         </div>
-
-        {form.alert && <Alert>{form.alert}</Alert>}
       </div>
     </Modal>
   );

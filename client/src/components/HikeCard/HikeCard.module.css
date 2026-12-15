@@ -1,7 +1,7 @@
 .card {
-  display: flex;
-  align-items: stretch;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 20px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -11,11 +11,9 @@
 
 .day {
   display: flex;
-  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 72px;
   min-height: 116px;
   border-radius: 12px;
   background: var(--mist);
@@ -40,7 +38,6 @@
 
 .details {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
@@ -54,15 +51,19 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .status { padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
 .planned { color: var(--stone); }
 .in_progress { background: var(--pine); color: var(--snow); }
 .completed { background: var(--free-soft); color: var(--free); }
 .cancelled { background: var(--mist); color: var(--stone); text-decoration: line-through; }
-.footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--stone); font-size: 14px; }
-.footer button { padding: 7px 12px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--snow); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.footer button.primary { border-color: var(--pine); background: var(--pine); color: var(--snow); }
+.party, .footer { grid-column: 2; min-width: 0; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--stone); font-size: 14px; }
+.actions { display: flex; gap: 8px; }
+
+@media (min-width: 992px) {
+  .destination { order: -1; }
+}
 
 .route {
   margin: 0;
@@ -95,12 +96,8 @@
 
 @media (max-width: 991.98px) {
   .card {
-    gap: 14px;
+    column-gap: 14px;
     padding: 16px;
-  }
-
-  .day {
-    width: 72px;
   }
 
   .destination {
@@ -114,5 +111,5 @@
   }
   .heading { flex-direction: column; align-items: flex-start; gap: 4px; }
   .footer { align-items: stretch; flex-direction: column; }
-  .footer button { width: 100%; }
+  .actions { flex-direction: column; }
 }

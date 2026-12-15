@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { NAV_PAGES, PAGES, ROLE_LABEL, ROLES } from '../../lib/roles.js';
+import { NAV_PAGES, PAGES, ROLE_LABEL, ROLES, VISITOR_PAGES } from '../../lib/roles.js';
 import closeIcon from '../../assets/close.svg';
 import menuIcon from '../../assets/menu.svg';
 import quotaMark from '../../assets/quota-mark.svg';
@@ -43,7 +43,7 @@ const linkClass =
 
 export function Navbar({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const pages = user ? NAV_PAGES[user.role] ?? [PAGES.hut] : [PAGES.hut, PAGES.book];
+  const pages = user ? NAV_PAGES[user.role] ?? [PAGES.hut] : VISITOR_PAGES;
   const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
