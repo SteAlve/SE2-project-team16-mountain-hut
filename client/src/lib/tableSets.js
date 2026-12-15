@@ -4,6 +4,9 @@
  * The checks are the ones of the mockup ("Fields and rules"); the server checks them again.
  */
 
+// The longest name the server accepts (server/src/dto/staff.js).
+export const TABLE_SET_NAME_MAX = 35;
+
 export const totalSeats = (tables) => tables.reduce((sum, t) => sum + t.capacity, 0);
 
 // '1 seat', '14 seats'
@@ -63,6 +66,7 @@ export function validateSlot({ date, startsAt, endsAt }) {
 export function validateTableSet({ name, tables }) {
   const errors = { rows: {} };
   if (!name.trim()) errors.name = 'Enter a name for the set.';
+  else if (name.trim().length > TABLE_SET_NAME_MAX) errors.name = `Use at most ${TABLE_SET_NAME_MAX} characters.`;
   if (tables.length === 0) errors.tables = 'Add at least one table.';
   const seen = new Set();
   tables.forEach((t, i) => {
