@@ -141,7 +141,6 @@ export function NewTableSetDialog({ open, tableSets, isPending, onSave, onCancel
         value={name}
         error={errors.name}
         helper={`Used to recognise the set when you give it to a slot. Up to ${TABLE_SET_NAME_MAX} characters.`}
-        maxLength={TABLE_SET_NAME_MAX}
         autoFocus
         onChange={(event) => update(event.target.value, rows)}
       />

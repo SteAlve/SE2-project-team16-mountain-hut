@@ -5314,8 +5314,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 35,
-            "description": "Name of the table set, unique. At most 35 characters."
+            "description": "Name of the table set, unique."
           },
           "tables": {
             "type": "array",

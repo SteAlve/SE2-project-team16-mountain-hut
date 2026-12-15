@@ -136,6 +136,26 @@ describe('POST /api/staff/table-sets', () => {
     expect(res.body).toEqual({ error: 'ValidationError', message });
   });
 
+  it('accepts a name of exactly 35 characters', async () => {
+    const employee = await loggedIn('sets.len35@example.com');
+    const name = uniqueName();
+
+    expect(name).toHaveLength(35);
+    const res = await employee.post('/api/staff/table-sets').send({ name, tables: [T(1, 2)] });
+
+    expect(res.status).toBe(201);
+  });
+
+  it('counts the trimmed length, so a 35-character name padded with spaces is accepted', async () => {
+    const employee = await loggedIn('sets.len35pad@example.com');
+    const name = uniqueName();
+
+    const res = await employee.post('/api/staff/table-sets').send({ name: ` ${name} `, tables: [T(1, 2)] });
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe(name);
+  });
+
   it('answers 400 for a body that is not JSON', async () => {
     const employee = await loggedIn('sets.json@example.com');
 
