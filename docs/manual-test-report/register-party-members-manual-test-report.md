@@ -17,7 +17,7 @@ No E2E definition exists yet for MH-23, so the checks follow the [Register party
 | Environment | Local QUOTA deployment using Docker Compose, built from the source (`docker compose up --build`), in its own project so that the test data stays apart |
 | Application | `http://localhost:3002` (frontend and API) |
 | Email capture | Mailpit, `http://localhost:8026` |
-| Browser | Chromium (Claude desktop app browser) |
+| Browser | Chromium |
 | Time zone | Browser and hut in `Europe/Rome` |
 | Responsive viewport | **390 × 844** |
 | Database | New local PostgreSQL database of the Docker Compose application, seeded with `npm run db:seed` on the test day |
