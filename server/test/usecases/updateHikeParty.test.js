@@ -32,6 +32,13 @@ describe('MH-23 updateHikeParty', () => {
     expect(hikes.updateParty).not.toHaveBeenCalled();
     expect(hikes.findOfHiker).not.toHaveBeenCalled();
   });
+  it('refuses the hiker as one of the other members before writing (#296)', async () => {
+    const { update, hikes } = setup();
+    const hiker = { ...user, firstName: 'Mara', lastName: 'Bianchi' };
+    await expect(update({ ...input, user: hiker, partyMembers: [{ firstName: 'mara', lastName: 'Bianchi', phone: null }] }))
+      .rejects.toMatchObject({ name: 'ValidationError' });
+    expect(hikes.updateParty).not.toHaveBeenCalled();
+  });
   it('refuses an undersized total before writing', async () => {
     const { update, hikes } = setup();
     await expect(update({ ...input, partySize: 1 })).rejects.toMatchObject({ name: 'ValidationError' });

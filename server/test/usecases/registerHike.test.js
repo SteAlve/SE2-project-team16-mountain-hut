@@ -61,6 +61,13 @@ describe('registerHike', () => {
     })).rejects.toThrow(ValidationError);
     expect(test.hikes.insert).not.toHaveBeenCalled();
   });
+  it('rejects the registering hiker as one of the other members before saving (#296)', async () => {
+    const test = setup();
+    await expect(test.register({
+      ...input, partyMembers: [{ firstName: hiker.firstName, lastName: hiker.lastName.toUpperCase(), phone: null }],
+    })).rejects.toThrow(ValidationError);
+    expect(test.hikes.insert).not.toHaveBeenCalled();
+  });
   it('converts local times, saves the hike and returns local times', async () => {
     const test = setup();
 

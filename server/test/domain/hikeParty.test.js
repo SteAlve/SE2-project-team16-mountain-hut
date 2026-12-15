@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canUpdateParty, checkPartyFits, identifiedPeople, partySizeLabel } from '../../src/domain/hikeParty.js';
+import {
+  canUpdateParty, checkHikerNotMember, checkPartyFits, identifiedPeople, partySizeLabel,
+} from '../../src/domain/hikeParty.js';
 import { describeHike, describeActiveHike } from '../../src/domain/hike.js';
 import { hikeRegisteredEmail } from '../../src/domain/hikeRegisteredEmail.js';
 import { ValidationError } from '../../src/domain/errors.js';
@@ -16,6 +18,22 @@ describe('MH-23 party rules', () => {
   );
   it('counts the contact when refusing an undersized total', () => {
     expect(() => checkPartyFits({ partySize: 1, partyMembers: [member] })).toThrow(ValidationError);
+  });
+  it.each([
+    [{ firstName: 'Mara', lastName: 'Bianchi' }],
+    [{ firstName: ' mara ', lastName: 'BIANCHI ' }],
+    [{ firstName: 'Mara', lastName: 'Bianchi  ' }],
+  ])('refuses the registering hiker as one of the other members (#296): %j', (hikerAsMember) => {
+    const hiker = { firstName: 'Mara', lastName: 'Bianchi' };
+    expect(() => checkHikerNotMember({ partyMembers: [member, { ...hikerAsMember, phone: null }] }, hiker))
+      .toThrow(new ValidationError('partyMembers[1] is you: the registering hiker is already the party contact and counted in the party size'));
+  });
+  it.each([
+    [{ firstName: 'Mara', lastName: 'Bianchi' }, [member, { firstName: 'Mara', lastName: 'Rossi', phone: null }]],
+    [{ firstName: 'Mara', lastName: 'Bianchi' }, []],
+    [{}, [member]],
+  ])('accepts members other than the hiker %j', (hiker, partyMembers) => {
+    expect(() => checkHikerNotMember({ partyMembers }, hiker)).not.toThrow();
   });
   it.each([
     [-1, null, true], [0, null, false], [1, null, false],

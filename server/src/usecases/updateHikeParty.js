@@ -13,14 +13,14 @@
  *
  * Returns the hike as the page "My hikes" shows it, with its new party and its status.
  *
- * Errors: 403 the user is not a hiker; 400 the party size is smaller than the people identified; 404 the hike
- * does not exist or is another hiker's; 409 the hike is finished (code HIKE_ALREADY_FINISHED) or 422 it has
+ * Errors: 403 the user is not a hiker; 400 the party size is smaller than the people identified or a party member is
+ * the hiker (#296); 404 the hike does not exist or is another hiker's; 409 the hike is finished (code HIKE_ALREADY_FINISHED) or 422 it has
  * started (code HIKE_STARTED), both with the hike as it is saved, its party included, in `details.hike`, so the
  * page can show the saved party read-only.
  */
 import { ConflictError, ForbiddenError, NotFoundError, UnprocessableError } from '../domain/errors.js';
 import { describeMyHike, HIKE_STATUS } from '../domain/hike.js';
-import { checkPartyFits } from '../domain/hikeParty.js';
+import { checkHikerNotMember, checkPartyFits } from '../domain/hikeParty.js';
 import { ROLES } from '../domain/roles.js';
 
 export const makeUpdateHikeParty = ({ hikes, clock, hutTimeZone }) => async ({
@@ -28,6 +28,7 @@ export const makeUpdateHikeParty = ({ hikes, clock, hutTimeZone }) => async ({
 }) => {
   if (user.role !== ROLES.HIKER) throw new ForbiddenError('Only hikers can update the party of a hike');
   checkPartyFits({ partySize, partyMembers });
+  checkHikerNotMember({ partyMembers }, user);
 
   const toLocal = (instant) => clock.localDateTime(instant.getTime(), hutTimeZone);
   // Sample the clock after the DAO has acquired the row lock, including any wait.

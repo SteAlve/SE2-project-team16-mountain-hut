@@ -71,3 +71,14 @@
 .invalid:focus {
   outline-color: var(--error);
 }
+
+/* The limit (#294): said while a number above it is typed (red), and after the number has been put back to it. */
+.limit {
+  margin: 0;
+  font-size: 14px;
+  color: var(--stone);
+}
+
+.limitInvalid {
+  color: var(--error);
+}

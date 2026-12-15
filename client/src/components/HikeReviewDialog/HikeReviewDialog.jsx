@@ -30,7 +30,8 @@ function PartySizeSelector({ party, draft, readOnly }) {
           </div>
           {known && (
             <>
-              <PeopleStepper value={party.partySize} min={identifiedCount(party)} max={MAX_PARTY_SIZE} onChange={draft.changeSize} labelledBy={labelId} />
+              <PeopleStepper value={party.partySize} min={identifiedCount(party)} max={MAX_PARTY_SIZE} onChange={draft.changeSize} labelledBy={labelId}
+                maxMessage={`At most ${MAX_PARTY_SIZE} people.`} />
               <p className={styles.note}>You are already included in the total.</p>
             </>
           )}
@@ -92,8 +93,11 @@ export function HikeReviewDialog({ hike, contact, draft, registering = false, pe
     onClose();
   };
 
+  // An edit with nothing changed has nothing to save (#295): no request and no "updated" note.
+  const nothingToSave = !registering && !draft.hasChanges;
+
   const save = () => {
-    if (!pending && !readOnly && draft.canLeaveEditor()) onSave(draft.party);
+    if (!pending && !readOnly && !nothingToSave && draft.canLeaveEditor()) onSave(draft.party);
   };
 
   return (
@@ -111,7 +115,7 @@ export function HikeReviewDialog({ hike, contact, draft, registering = false, pe
       actions={readOnly ? <Button onClick={close}>Close</Button> : (
         <>
           <Button variant="outline" size="small" disabled={pending} onClick={close}>{registering ? 'Back' : 'Cancel'}</Button>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending || nothingToSave}>
             {registering ? (pending ? 'Registering…' : 'Register hike') : (pending ? 'Saving…' : 'Save changes')}
           </Button>
         </>

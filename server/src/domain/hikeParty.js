@@ -9,7 +9,9 @@
  *   and a last name and an optional phone (#70);
  * - when the party size is known, the people identified (the hiker and the other members given) cannot be more than
  *   it (#58: at most party size − 1 other members). With an unknown size there is nothing to compare them with;
- * - the party can be provided and updated until the hike starts (#71), so only while the hike is planned.
+ * - the party can be provided and updated until the hike starts (#71), so only while the hike is planned;
+ * - the registering hiker is not one of the other members: the same person is not counted twice within a party
+ *   (mockup, #296), so a member with the hiker's own first and last name is refused.
  *
  * Pure functions: `now` is handed in.
  */
@@ -26,6 +28,24 @@ export const checkPartyFits = ({ partySize, partyMembers }) => {
   if (partySize !== null && partySize < identified) {
     const others = partyMembers.length === 1 ? '1 other member' : `${partyMembers.length} other members`;
     throw new ValidationError(`partySize must be at least ${identified}: you and the ${others} whose details are given`);
+  }
+};
+
+// A name as people compare it: no case, no spaces around or doubled.
+const comparableName = (value) => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+// Refuses a party that lists the registering hiker again among the other members (400, #296): the hiker is already
+// the party contact and counted in the party size. A hiker without a full name cannot match.
+export const checkHikerNotMember = ({ partyMembers }, hiker) => {
+  const first = comparableName(hiker?.firstName);
+  const last = comparableName(hiker?.lastName);
+  if (first === '' || last === '') return;
+  const index = partyMembers.findIndex((member) => comparableName(member.firstName) === first
+    && comparableName(member.lastName) === last);
+  if (index !== -1) {
+    throw new ValidationError(
+      `partyMembers[${index}] is you: the registering hiker is already the party contact and counted in the party size`,
+    );
   }
 };
 

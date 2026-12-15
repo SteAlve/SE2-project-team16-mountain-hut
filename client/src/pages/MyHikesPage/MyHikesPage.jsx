@@ -33,7 +33,7 @@ const LOGIN_STATE = { from: '/hikes', page: 'see your hikes' };
 function RegisterHike({ list, user }) {
   const navigate = useNavigate();
   const form = useRegisterHike({ onRegistered: (hike) => list.registered(hike, user.email) });
-  const draft = useHikePartyDraft();
+  const draft = useHikePartyDraft(null, user);
 
   const save = async (party) => {
     if ((await form.save(party)) === 'login') navigate('/login', { state: LOGIN_STATE });
@@ -46,7 +46,7 @@ function RegisterHike({ list, user }) {
 }
 
 function EditHikeParty({ list, user }) {
-  const draft = useHikePartyDraft(list.editing);
+  const draft = useHikePartyDraft(list.editing, user);
   return <HikeReviewDialog hike={list.editing} contact={user} draft={draft} pending={list.partyPending}
     error={list.partyError} onClose={list.closeParty} onSave={list.saveParty} />;
 }
