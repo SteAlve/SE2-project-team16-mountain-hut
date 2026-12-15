@@ -5,14 +5,16 @@
  */
 import { formatDay } from './bookingDates.js';
 import { hutMoment } from './changeBooking.js';
+import { identifiedCount, isPartySizeKnown, peopleLabel } from './hikeParty.js';
+import { hikerName as personName } from './hikers.js';
 
 // The list refreshes by itself every 5 minutes (team decision of the mockup).
 export const REFRESH_MS = 5 * 60 * 1000;
 
-// '4 hikers on a hike': a hiker with two hikes on the list (one late, one started) is counted once.
-export function hikersOnHike(hikes) {
-  const count = new Set(hikes.map((hike) => hike.hiker.id)).size;
-  return `${count} ${count === 1 ? 'hiker' : 'hikers'} on a hike`;
+export function activePartyCount(hikes) {
+  const people = hikes.reduce((count, hike) => count + (hike.partySize ?? identifiedCount(hike)), 0);
+  const lowerBound = !hikes.every(isPartySizeKnown);
+  return `${hikes.length} ${hikes.length === 1 ? 'hike' : 'hikes'} · ${lowerBound ? 'at least ' : ''}${peopleLabel(people)}`;
 }
 
 // 'Updated 14:20': the time of the last update, in the hut's time.
@@ -22,4 +24,4 @@ export const updatedLine = (date) => `Updated ${hutMoment(date).slice(11, 16)}`;
 export const returnParts = ({ returnAt }) => ({ time: returnAt.slice(11, 16), day: formatDay(returnAt.slice(0, 10)) });
 
 // 'Luca Bianchi'.
-export const hikerName = ({ hiker }) => `${hiker.firstName} ${hiker.lastName}`;
+export const hikerName = ({ hiker }) => personName(hiker);

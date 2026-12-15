@@ -18,6 +18,8 @@ const PHONE = /^\+?[\d ]+$/;
 
 const isBlank = (value) => value.trim() === '';
 
+export const isValidPhone = (value) => PHONE.test(value.trim()) && /\d/.test(value);
+
 // 'Giulia Rossi'
 export const hikerName = ({ firstName, lastName }) => `${firstName} ${lastName}`;
 
@@ -47,7 +49,7 @@ export function validateNewHiker({ mode, firstName, lastName, email, phone }) {
   if (mode === HIKER_MODES.FULL && !EMAIL.test(email.trim())) {
     errors.email = 'Enter a valid email, like name@example.com.';
   }
-  if (!isBlank(phone) && (!PHONE.test(phone.trim()) || !/\d/.test(phone))) errors.phone = 'Enter a valid phone number.';
+  if (!isBlank(phone) && !isValidPhone(phone)) errors.phone = 'Enter a valid phone number.';
   return errors;
 }
 

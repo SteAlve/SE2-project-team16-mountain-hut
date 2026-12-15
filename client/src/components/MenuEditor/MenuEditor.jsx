@@ -326,6 +326,7 @@ export function MenuEditor({ initialValue = '', error, onChange }) {
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             onDrop={(event) => event.preventDefault()}
+            tabIndex={0}
           />
         </div>
       </div>

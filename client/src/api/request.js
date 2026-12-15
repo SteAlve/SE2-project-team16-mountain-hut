@@ -15,7 +15,7 @@ export class ApiError extends Error {
 
 export async function request(path, options) {
   // `npm run dev:mock`: a fake server in memory answers instead of Express (see mockServer.js).
-  const send = import.meta.env.MODE === 'mock' ? (await import('./mockServer.js')).mockFetch : fetch;
+  const send = import.meta.env?.MODE === 'mock' ? (await import('./mockServer.js')).mockFetch : fetch;
   let res;
   try {
     res = await send(`/api${path}`, {
