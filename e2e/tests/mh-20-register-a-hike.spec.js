@@ -178,12 +178,14 @@ function payload(h) {
   };
 }
 const dto = (h) => ({ ...payload(h), start: null });
-// A hike of the hiker also has its status and the moment it was finished (MH-22). None of these tests
-// finishes a hike, so it is Planned (In progress when it leaves now) and not finished. The other checks
-// compare the hike as before.
+// A hike of the hiker also has its status and the moment it was finished (MH-22) and its party (MH-23).
+// None of these tests finishes a hike or gives a party, so it is Planned (In progress when it leaves now),
+// not finished and without a party. The other checks compare the hike as before.
 const withoutState = (value) => {
-  const one = ({ status, finishedAt, ...hike }) => {
+  const one = ({ status, finishedAt, partySize, partyMembers, ...hike }) => {
     expect(finishedAt).toBeNull();
+    expect(partySize).toBeNull();
+    expect(partyMembers).toEqual([]);
     expect(['PLANNED', 'IN_PROGRESS']).toContain(status);
     return hike;
   };
@@ -891,7 +893,7 @@ test('S12: cannot add a 101st passage point', async ({ page, scenario: f }) => {
 });
 
 // S13 — Create later before earlier, insert the historical fixture last (as in backend PR #180).
-test('S13: list historical and future hikes in departure order', async ({ page, scenario: f }) => {
+test('S13: separate the ongoing hike from planned hikes in departure order', async ({ page, scenario: f }) => {
   const t = await session(page, f);
   await assertList(page, []);
   await expect(button(page, 'Register a hike')).toBeVisible();
@@ -900,9 +902,19 @@ test('S13: list historical and future hikes in departure order', async ({ page, 
   const historical = await seed(t.owner, hike(f, { ...custom(f), ...interval(addDays(f.today, -7)) }));
   expect(later.id).toBeLessThan(earlier.id);
   expect(earlier.id).toBeLessThan(historical.id);
-  expect(await load(page)).toEqual([historical, earlier, later]);
-  await assertList(page, [historical, earlier, later]);
-  await persist(page, t, [historical, earlier, later]);
+  const all = [historical, earlier, later];
+  expect(await storedDtos(t.owner)).toEqual(all);
+  for (const reload of [false, true]) {
+    expect(await load(page, reload)).toEqual(all);
+    const tabs = page.getByRole('tablist', { name: 'Your hikes' });
+    await expect(tabs.getByRole('tab', { name: 'In progress 1', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await assertList(page, [historical]);
+    await tabs.getByRole('tab', { name: 'Planned 2', exact: true }).click();
+    await assertList(page, [earlier, later]);
+    await tabs.getByRole('tab', { name: 'Finished 0', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'No finished hikes yet.' })).toBeVisible();
+    await expect(list(page)).toHaveCount(0);
+  }
 });
 
 // S14 — Existing cards start collapsed; just-registered cards with points start expanded.

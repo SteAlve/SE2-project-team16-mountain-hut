@@ -54,6 +54,15 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.status { padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
+.planned { color: var(--stone); }
+.in_progress { background: var(--pine); color: var(--snow); }
+.completed { background: var(--free-soft); color: var(--free); }
+.cancelled { background: var(--mist); color: var(--stone); text-decoration: line-through; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--stone); font-size: 14px; }
+.footer button { padding: 7px 12px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--snow); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.footer button.primary { border-color: var(--pine); background: var(--pine); color: var(--snow); }
 
 .route {
   margin: 0;
@@ -103,4 +112,7 @@
     flex-direction: column;
     gap: 8px;
   }
+  .heading { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .footer { align-items: stretch; flex-direction: column; }
+  .footer button { width: 100%; }
 }

@@ -88,6 +88,55 @@
   color: var(--error);
 }
 
+/* MH-12, Figma "Slot row with occupancy": booked/seats and the free seats, coloured like the tables. */
+.occupancy {
+  grid-area: seats;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 92px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.booked {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.freeLabel {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.occupancy.free {
+  background: var(--free-soft);
+  color: var(--free);
+}
+
+.occupancy.partial {
+  background: var(--partial-soft);
+  color: var(--partial);
+}
+
+.occupancy.full {
+  background: var(--full-soft);
+  color: var(--full);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* On a phone: time and seats on top, the tables below. */
 @media (max-width: 991.98px) {
   .row {
@@ -100,10 +149,15 @@
     padding: 16px;
   }
 
-  .seats {
+  .seats,
+  .occupancy {
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
+  }
+
+  .occupancy {
+    min-width: 0;
   }
 
   .choose {

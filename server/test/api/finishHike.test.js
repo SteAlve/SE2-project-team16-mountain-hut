@@ -72,6 +72,8 @@ describe('MH-22 finish a hike API', () => {
       destination: 'Passo Alpe Lunga',
       route: 'Ridge path',
       passagePoints: [],
+      partySize: null,
+      partyMembers: [],
       departureAt: toLocal(hike.departureAt),
       returnAt: toLocal(hike.returnAt),
       finishedAt: expect.any(String),

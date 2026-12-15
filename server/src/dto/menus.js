@@ -18,7 +18,7 @@ const NON_NEGATIVE_INTEGER_TEXT = /^(0|[1-9]\d*)$/;
 // A number of the query string between min and max, or the default when it is not there.
 const optionalIntegerText = (value, field, { min, max, fallback }) => {
   if (value === undefined) return fallback;
-  const number = typeof value === 'string' && NON_NEGATIVE_INTEGER_TEXT.test(value) ? Number(value) : NaN;
+  const number = typeof value === 'string' && NON_NEGATIVE_INTEGER_TEXT.test(value) ? Number(value) : Number.NaN;
   if (!Number.isSafeInteger(number) || number < min || number > max) {
     throw new ValidationError(`${field} must be an integer from ${min} to ${max}`);
   }

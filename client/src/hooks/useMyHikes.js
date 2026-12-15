@@ -15,9 +15,9 @@
  *                back an old list
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listMyHikes } from '../api/hikes.js';
+import { finishHike, listMyHikes } from '../api/hikes.js';
 import { GENERIC } from '../lib/changeBooking.js';
-import { registeredNotice, sortHikes } from '../lib/hikes.js';
+import { finishFailure, hikeGroups, registeredNotice, sortHikes } from '../lib/hikes.js';
 
 export function useMyHikes() {
   const [hikes, setHikes] = useState(null);
@@ -26,6 +26,10 @@ export function useMyHikes() {
   const [notice, setNotice] = useState(null);
   const [newHikeId, setNewHikeId] = useState(null);
   const [registering, setRegistering] = useState(false);
+  const [tab, setTab] = useState(null);
+  const [finishing, setFinishing] = useState(null);
+  const [finishError, setFinishError] = useState(null);
+  const [finishPending, setFinishPending] = useState(null);
   // The number of the last load asked for: an answer of an older one is ignored.
   const lastLoad = useRef(0);
 
@@ -37,6 +41,8 @@ export function useMyHikes() {
       (list) => {
         if (mine !== lastLoad.current) return false;
         setHikes(list);
+        const groups = hikeGroups(list);
+        setTab((current) => current ?? (groups.inProgress.length ? 'inProgress' : 'planned'));
         setAlert(null);
         return true;
       },
@@ -61,8 +67,38 @@ export function useMyHikes() {
     setRegistering(false);
     setNotice(registeredNotice(hike, email));
     setNewHikeId(hike.id);
+    setTab(hike.status === 'IN_PROGRESS' ? 'inProgress' : 'planned');
     setHikes((current) => sortHikes([...(current ?? []), hike]));
     await reload();
+  };
+
+  const openFinish = (hike, action) => { setFinishError(null); setFinishing({ hike, action }); };
+  const closeFinish = () => {
+    if (finishPending) return;
+    setFinishing(null);
+    setFinishError(null);
+    if (finishError?.kind === 'already' || finishError?.kind === 'missing') {
+      if (finishError.kind === 'already') setTab('finished');
+      reload();
+    }
+  };
+  const finish = async (choice = 'back') => {
+    if (!finishing || finishPending) return;
+    setFinishPending(choice); setFinishError(null);
+    try {
+      const saved = await finishHike(finishing.hike.id);
+      setHikes((current) => current.map((hike) => hike.id === saved.id ? saved : hike));
+      setFinishing(null); setTab('finished'); setNotice(saved.status === 'CANCELLED'
+        ? `Your hike to ${saved.destination} is cancelled.`
+        : (finishing.action === 'cancel'
+          ? `Your hike to ${saved.destination} had already started, so it is completed, not cancelled.`
+          : (choice === 'didnt-leave' ? `Your hike to ${saved.destination} is ended.` : `Welcome back! Your hike to ${saved.destination} is completed.`)));
+      await reload();
+    } catch (error) {
+      const failure = finishFailure(error, finishing.action);
+      if (failure.kind === 'loggedOut') setLoggedOut(true);
+      else setFinishError(failure);
+    } finally { setFinishPending(null); }
   };
 
   return {
@@ -77,5 +113,7 @@ export function useMyHikes() {
     closeRegister: () => setRegistering(false),
     registered,
     reload,
+    groups: hikeGroups(hikes ?? []), tab, setTab, finishing, finishError, finishPending,
+    openFinish, closeFinish, finish,
   };
 }

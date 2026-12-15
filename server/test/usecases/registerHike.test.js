@@ -47,6 +47,20 @@ const setup = ({ inserted = savedHike, overlapping = null, current = now } = {})
 afterEach(() => vi.restoreAllMocks());
 
 describe('registerHike', () => {
+  it('saves known companions with an unknown total', async () => {
+    const partyMembers = [{ firstName: 'Ada', lastName: 'Rossi', phone: null }];
+    const test = setup({ inserted: { ...savedHike, partySize: null, partyMembers } });
+    await expect(test.register({ ...input, partyMembers })).resolves.toMatchObject({ partySize: null, partyMembers });
+    expect(test.hikes.insert).toHaveBeenCalledWith(expect.objectContaining({ partySize: null, partyMembers }));
+  });
+
+  it('rejects a total that excludes an identified companion before saving', async () => {
+    const test = setup();
+    await expect(test.register({
+      ...input, partySize: 1, partyMembers: [{ firstName: 'Ada', lastName: 'Rossi', phone: null }],
+    })).rejects.toThrow(ValidationError);
+    expect(test.hikes.insert).not.toHaveBeenCalled();
+  });
   it('converts local times, saves the hike and returns local times', async () => {
     const test = setup();
 
@@ -66,6 +80,8 @@ describe('registerHike', () => {
       passagePoints: ['Viso Mozzo'],
       departureAt: departure,
       returnAt: back,
+      partySize: null,
+      partyMembers: [],
     });
   });
 
