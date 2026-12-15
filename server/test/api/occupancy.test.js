@@ -42,6 +42,8 @@ afterAll(async () => {
 });
 
 const email = (name) => `mh12.${name}.${randomUUID()}@example.com`;
+// Stays under the 35-character table set name limit.
+const setName = () => `test-${randomUUID().slice(0, 30)}`;
 
 async function staff(role = 'EMPLOYEE') {
   const address = email(role.toLowerCase());
@@ -201,7 +203,7 @@ describe('GET /api/staff/slots, the occupancy of the slots', () => {
   it('keeps apart two slots that share a table set, which have the same tables', async () => {
     const employee = await staff();
     const set = (await employee.post('/api/staff/table-sets').send({
-      name: `test-${randomUUID()}`, tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 2 }],
+      name: setName(), tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 2 }],
     }).expect(201)).body;
     const slotOf = async (startsAt, endsAt) => (await employee.post('/api/staff/slots')
       .send({ date: DAY, startsAt, endsAt, tableSetId: set.tableSetId }).expect(201)).body;
@@ -254,7 +256,7 @@ describe('PUT /api/staff/slots/:slotId/table-set, the occupancy in its answer', 
   it('has every seat free for a slot that gets its set now, and then follows what is booked on it', async () => {
     const employee = await staff();
     const set = (await employee.post('/api/staff/table-sets').send({
-      name: `test-${randomUUID()}`, tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 4 }],
+      name: setName(), tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 4 }],
     }).expect(201)).body;
     const created = (await employee.post('/api/staff/slots').send({ date: DAY, startsAt: '12:00', endsAt: '13:00' }).expect(201)).body;
 
@@ -271,7 +273,7 @@ describe('PUT /api/staff/slots/:slotId/table-set, the occupancy in its answer', 
   it('gives the booked seats when the same set is given and booked while it is being given', async () => {
     const employee = await staff();
     const set = (await employee.post('/api/staff/table-sets').send({
-      name: `test-${randomUUID()}`, tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 4 }],
+      name: setName(), tables: [{ tableNumber: 1, capacity: 4 }, { tableNumber: 2, capacity: 4 }],
     }).expect(201)).body;
     const slot = (await employee.post('/api/staff/slots').send({ date: DAY, startsAt: '12:00', endsAt: '13:00' }).expect(201)).body;
     const guest = await createHiker(email('race'));
