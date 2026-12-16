@@ -3,7 +3,7 @@
 # Called by qa.yml and deploy.yml after the checks of the commit passed, so what is published is what
 # was tested. Builds the image from the Dockerfile and publishes it to GitHub's container registry,
 # tagged with the commit and with the tag of the branch: qa on qa, latest on main.
-# The image is built for every architecture its base image (node:22-alpine) has: amd64 (PCs and
+# The image is built for every architecture its base image (node:22-alpine3.24) has: amd64 (PCs and
 # servers), arm64 (Macs with Apple chips, Raspberry Pi 4 and 5), arm/v7 and arm/v6 (32-bit
 # Raspberry Pi) and s390x. One tag for all: Docker takes the right one for the machine. An image
 # for amd64 only cannot be pulled on a Mac with an Apple chip.
