@@ -703,6 +703,9 @@ for (const kind of ['end', 'cancel']) {
         await expect(button(dialog, 'Cancelling…')).toBeDisabled();
         await expect(button(dialog, 'Keep the hike')).toBeDisabled();
       }
+      // Twice with no click in between: Chromium lets the second Esc close a dialog whose
+      // `cancel` event was prevented (#299).
+      await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
       await expect(dialog).toBeVisible();
       await page.mouse.click(2, 2);
