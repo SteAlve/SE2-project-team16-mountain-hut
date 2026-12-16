@@ -19,12 +19,13 @@
  * now), with `registeredAt` (the local time of the hut) for the email.
  *
  * Errors: 403 the user is not a hiker; 400 the departure is in the past (code DEPARTURE_IN_PAST),
- * the return is not after the departure or the party size is smaller than the people identified; 409 the times overlap another hike of the hiker (code HIKE_OVERLAP, with the hike in
+ * the return is not after the departure, the party size is smaller than the people identified or a party member is
+ * the hiker (#296); 409 the times overlap another hike of the hiker (code HIKE_OVERLAP, with the hike in
  * the way as details).
  */
 import { ConflictError, ForbiddenError, ValidationError } from '../domain/errors.js';
 import { describeHike, describeMyHike, splitLocalDateTime } from '../domain/hike.js';
-import { checkPartyFits } from '../domain/hikeParty.js';
+import { checkHikerNotMember, checkPartyFits } from '../domain/hikeParty.js';
 import { ROLES } from '../domain/roles.js';
 
 const MINUTE_MS = 60 * 1000;
@@ -63,6 +64,7 @@ export const makeRegisterHike = ({ hikes, clock, hutTimeZone }) => {
       throw new ValidationError('The return must be after the departure');
     }
     checkPartyFits({ partySize, partyMembers });
+    checkHikerNotMember({ partyMembers }, user);
 
     const saved = await hikes.insert({
       hikerId: user.id,

@@ -42,6 +42,8 @@ const GENERIC = `Something went wrong on our side. Try again in a minute. ${NOT_
 const UNFINISHED = 'Finish or discard the member details you are entering before continuing.';
 const UNKNOWN_TOTAL = 'Total party size not specified.';
 const INCLUDED = 'You are already included in the total.';
+const AT_MOST = 'At most 100 people.';
+const IS_CONTACT = 'You are already in the party as its contact. Specify the details of a companion.';
 const NO_DETAILS = 'No additional party member details provided.';
 const EVERYONE = 'Details provided for everyone.';
 const COMPANIONS = 'Specify the details you know about your companions.';
@@ -664,7 +666,8 @@ for (const layout of ['desktop', 'phone']) {
       const writes = observeWrites(page);
       await login(page, owner);
       await loadMyHikes(page);
-      const r = await reachReview(page, newHike(f, 'Validation'));
+      const h = newHike(f, 'Validation');
+      const r = await reachReview(page, h);
       const first = field(r, 'First name');
       const last = field(r, 'Last name');
       const phone = field(r, 'Phone (optional)');
@@ -704,7 +707,24 @@ for (const layout of ['desktop', 'phone']) {
       await expect(counter(r)).toHaveText('2 identified');
       await expectEmptyForm(r);
       await expect(r.getByText(/^Enter (?:the first name|the last name|a valid phone number)\.$/)).toHaveCount(0);
+
+      // The hiker's own name, in other case and spacing, is refused: the contact is not counted twice (#296).
+      await first.fill(` ${owner.firstName.toUpperCase()} `);
+      await last.fill(owner.lastName.toLowerCase().replace(' ', '  '));
+      await button(r, 'Specify details').click();
+      await expect(first).toHaveAttribute('aria-invalid', 'true');
+      await expect(first).toHaveAccessibleDescription(IS_CONTACT);
+      await expect(r.getByText(IS_CONTACT, { exact: true })).toBeVisible();
+      await expect(first).toBeFocused();
+      await expectMembers(r, [SARA]);
+      await expect(counter(r)).toHaveText('2 identified');
       expect(writes).toEqual([]);
+
+      // The API refuses it too, and saves no hike.
+      const self = { firstName: owner.firstName, lastName: owner.lastName, phone: null };
+      const refused = await page.request.post(HIKES_API, { data: registration(h, null, [SARA, self]) });
+      expect(refused.status(), await refused.text()).toBe(400);
+      expect(await hikesOf(owner)).toEqual([]);
     });
   });
 }
@@ -784,6 +804,24 @@ test('S5 — the total and the details stay consistent in the draft', async ({ p
   await stepper(r).blur();
   await expect(stepper(r)).toHaveValue('3');
   await expect(stepper(r)).not.toHaveAttribute('aria-invalid', 'true');
+  await expectDraft(r, { contact: owner, partySize: 3, members: [ANNA, BRUNO] });
+
+  // Above the limit the field says so, and is never capped without a word (#294).
+  const limit = r.getByText(AT_MOST, { exact: true });
+  await expect(limit).toHaveCount(0);
+  await stepper(r).fill('150');
+  await expect(stepper(r)).toHaveAttribute('aria-invalid', 'true');
+  await expect(limit).toBeVisible();
+  await stepper(r).blur();
+  await expect(stepper(r)).toHaveValue('100');
+  await expect(stepper(r)).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(limit).toBeVisible();
+  await expect(button(r, 'One more')).toBeDisabled();
+  await button(r, 'One fewer').click();
+  await expect(stepper(r)).toHaveValue('99');
+  await expect(limit).toHaveCount(0);
+  await stepper(r).fill('3');
+  await stepper(r).blur();
   await expectDraft(r, { contact: owner, partySize: 3, members: [ANNA, BRUNO] });
 
   await button(r, 'One more').click();
@@ -1218,6 +1256,8 @@ for (const layout of ['desktop', 'phone']) {
         await expectFooterNote(page, r, NOT_SAVED_YET);
         await expect(button(r, 'Cancel')).toBeVisible();
         await expect(button(r, 'Save changes')).toBeVisible();
+        // Nothing to save until the draft differs from the saved party (#295).
+        await expect(button(r, 'Save changes')).toBeDisabled();
 
         let members;
         let partySize;
@@ -1242,6 +1282,7 @@ for (const layout of ['desktop', 'phone']) {
           members = [CARLA];
         }
         await expectDraft(r, { contact: owner, partySize, members });
+        await expect(button(r, 'Save changes')).toBeEnabled();
 
         const refreshed = listResponse(page);
         refreshed.catch(() => {});
@@ -1301,9 +1342,30 @@ test('S13 — cancelling a party edit changes nothing', async ({ page, scenario:
 
   // The dialog opens again with the saved party, not with the discarded draft.
   await button(footer(card), 'Edit').click();
-  await expectDraft(reviewDialog(page), saved);
-  await button(reviewDialog(page), 'Cancel').click();
+  const r = reviewDialog(page);
+  await expectDraft(r, saved);
+
+  // Save changes is enabled only while the draft differs from the saved party, or member details are being
+  // entered (#295): a change undone leaves nothing to save.
+  const save = button(r, 'Save changes');
+  await expect(save).toBeDisabled();
+  await setTotal(r, 4);
+  await expect(save).toBeEnabled();
+  await setTotal(r, 3);
+  await expect(save).toBeDisabled();
+  await addMember(r).click();
+  await field(r, 'First name').fill('Draft');
+  await expect(save).toBeEnabled();
+  await button(r, 'Discard details').click();
+  await expect(save).toBeDisabled();
+  await button(r, 'Cancel').click();
   expect(writes).toEqual([]);
+
+  // The API refuses the hiker among the members and keeps the saved party (#296).
+  const self = { firstName: owner.firstName, lastName: owner.lastName, phone: null };
+  const refused = await page.request.put(partyPath(h.id), { data: { partySize: 3, partyMembers: [ANNA, self] } });
+  expect(refused.status(), await refused.text()).toBe(400);
+  expect(await savedParty(h.id)).toEqual({ partySize: 3, members: positioned([ANNA]) });
 });
 
 for (const variant of ['server error', 'network error', 'pending']) {

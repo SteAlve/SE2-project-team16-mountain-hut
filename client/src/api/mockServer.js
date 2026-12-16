@@ -30,7 +30,7 @@
  * Logged in as a hiker at start. "Log out" makes you a guest (booking then answers 401) until
  * POST /auth/login or a reload. Bookings take the seats until the page is reloaded.
  */
-import { isObject, mockPartyCapacityError, parseMockHikeParty, PARTY_FIELDS } from './mockHikeParty.js';
+import { isObject, mockPartyCapacityError, mockPartyHikerError, parseMockHikeParty, PARTY_FIELDS } from './mockHikeParty.js';
 
 const DELAY_MS = 400;
 const DAYS = 60;
@@ -404,6 +404,8 @@ function registerMyHike(body) {
   if (back <= departure) return fail(400, 'ValidationError', 'The return must be after the departure');
   const capacityError = mockPartyCapacityError(party);
   if (capacityError) return fail(400, 'ValidationError', capacityError);
+  const hikerError = mockPartyHikerError(party, user);
+  if (hikerError) return fail(400, 'ValidationError', hikerError);
 
   const other = hikes.find((h) => {
     if (h.userId !== user.id) return false;
@@ -443,6 +445,8 @@ function updateMyHikeParty(id, body) {
   if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can update the party of a hike');
   const capacityError = mockPartyCapacityError(party);
   if (capacityError) return fail(400, 'ValidationError', capacityError);
+  const hikerError = mockPartyHikerError(party, user);
+  if (hikerError) return fail(400, 'ValidationError', hikerError);
 
   const hike = hikes.find((item) => item.userId === user.id && item.id === Number(id));
   if (!hike) return fail(404, 'NotFoundError', `Hike ${id} not found`);

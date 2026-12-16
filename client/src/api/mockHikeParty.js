@@ -47,3 +47,17 @@ export function mockPartyCapacityError({ partySize, partyMembers }) {
   if (partySize === null || partySize > members) return null;
   return `partySize must be at least ${members + 1}: you and the ${members} other ${members === 1 ? 'member' : 'members'} whose details are given`;
 }
+
+// The registering hiker is the party contact, not one of the other members (#296), as the API refuses it.
+// Same normalization as comparableName in lib/hikeParty.js: api/ may not import lib/ (eslint layer rules), so edit both.
+const comparableName = (value) => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+export function mockPartyHikerError({ partyMembers }, user) {
+  const first = comparableName(user?.firstName);
+  const last = comparableName(user?.lastName);
+  if (first === '' || last === '') return null;
+  const index = partyMembers.findIndex((member) => comparableName(member.firstName) === first
+    && comparableName(member.lastName) === last);
+  if (index === -1) return null;
+  return `partyMembers[${index}] is you: the registering hiker is already the party contact and counted in the party size`;
+}

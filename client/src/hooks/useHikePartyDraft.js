@@ -2,15 +2,18 @@
  * HOOKS: the local party draft shared by hike registration and party editing (MH-23).
  * Keeps confirmed party data separate from the inline editor. `canLeaveEditor` guards mode changes, Back and
  * submission. `discard` clears the inline editor, and `saveMember` validates and confirms its details locally.
+ * `contact` is the registering hiker, refused as a member (#296). `hasChanges` says whether the draft differs from
+ * the saved party, or has member details still being entered (#295).
  */
 import { useState } from 'react';
 import {
-  buildPartyRequest, canAddMember, changePartyMember, hasUnfinishedPartyMember, partyMemberBody, partyMemberFields,
-  setPartySize, validatePartyMember,
+  buildPartyRequest, canAddMember, changePartyMember, hasUnfinishedPartyMember, isSameParty, partyMemberBody,
+  partyMemberFields, setPartySize, validatePartyMember,
 } from '../lib/hikeParty.js';
 
-export function useHikePartyDraft(savedParty) {
-  const [party, setParty] = useState(() => buildPartyRequest(savedParty));
+export function useHikePartyDraft(savedParty, contact = null) {
+  const [initialParty] = useState(() => buildPartyRequest(savedParty ?? undefined));
+  const [party, setParty] = useState(initialParty);
   const [editor, setEditor] = useState(null);
   const [blocked, setBlocked] = useState(false);
 
@@ -41,7 +44,7 @@ export function useHikePartyDraft(savedParty) {
   };
 
   const saveMember = () => {
-    const errors = validatePartyMember(editor.values);
+    const errors = validatePartyMember(editor.values, contact);
     const invalid = Object.keys(errors)[0];
     if (invalid) {
       setEditor({ ...editor, tried: true });
@@ -72,7 +75,8 @@ export function useHikePartyDraft(savedParty) {
 
   return {
     party, editor, blocked, editingMember: Boolean(memberBefore),
-    errors: editor?.tried ? validatePartyMember(editor.values) : {},
+    hasChanges: unfinished || !isSameParty(party, initialParty),
+    errors: editor?.tried ? validatePartyMember(editor.values, contact) : {},
     changeSize, canLeaveEditor, edit, remove, discard, saveMember,
     setField: (field, value) => setEditor((current) => ({ ...current, values: { ...current.values, [field]: value } })),
   };

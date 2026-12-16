@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { registerHike, updateHikeParty } from '../src/api/hikes.js';
 import {
-  buildPartyRequest, canAddMember, canEditParty, changePartyMember, hasUnfinishedPartyMember, identifiedCount, MAX_PARTY_SIZE,
-  partyCounter, partyDetailsNote, partyMemberFields, partySizeLabel, partyUpdateFailure, setPartySize, validatePartyMember,
+  buildPartyRequest, canAddMember, canEditParty, changePartyMember, hasUnfinishedPartyMember, identifiedCount, isPartyContact,
+  isSameParty, MAX_PARTY_SIZE, PARTY_CONTACT_AS_MEMBER, partyCounter, partyDetailsNote, partyMemberFields, partySizeLabel,
+  partyUpdateFailure, setPartySize, validatePartyMember,
 } from '../src/lib/hikeParty.js';
+import { mockPartyHikerError } from '../src/api/mockHikeParty.js';
 
 const marco = { firstName: 'Marco', lastName: 'Bianchi', phone: '+39 333 7654321' };
 const luca = { firstName: 'Luca', lastName: 'Ferrari', phone: null };
@@ -93,6 +95,37 @@ test('member names are trimmed, required and single-line, and phone is optional'
     { rowId: 1, firstName: ' Marco ', lastName: ' Bianchi ', phone: ' +39 333 7654321 ' },
     { firstName: 'Luca', lastName: ' Ferrari ', phone: ' ' },
   ] }), { partySize: null, partyMembers: [marco, luca] });
+});
+
+test('the registering hiker cannot be specified again as a party member (#296)', () => {
+  const contact = { firstName: 'Ben', lastName: 'Gallo', email: 'ben@example.com' };
+  for (const name of [{ firstName: 'Ben', lastName: 'Gallo' }, { firstName: ' ben ', lastName: 'GALLO' }, { firstName: 'Ben', lastName: 'Gallo  ' }]) {
+    assert.equal(isPartyContact(name, contact), true);
+    assert.deepEqual(validatePartyMember({ ...name, phone: '' }, contact), { firstName: PARTY_CONTACT_AS_MEMBER });
+  }
+  assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Galli' }, contact), false);
+  assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Gallo' }, null), false);
+  assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Gallo' }, { firstName: ' ', lastName: 'Gallo' }), false);
+  assert.equal(isPartyContact({ firstName: null, lastName: 'Gallo' }, contact), false);
+  assert.deepEqual(validatePartyMember({ ...marco }, contact), {});
+  assert.deepEqual(validatePartyMember({ firstName: '', lastName: 'Gallo', phone: '' }, contact), { firstName: 'Enter the first name.' });
+  assert.equal(mockPartyHikerError({ partyMembers: [marco] }, contact), null);
+  assert.match(mockPartyHikerError({ partyMembers: [marco, { firstName: 'ben', lastName: 'gallo' }] }, contact), /^partyMembers\[1\] is you/);
+  assert.equal(mockPartyHikerError({ partyMembers: [{ firstName: 'Ben', lastName: 'Gallo' }] }, null), null);
+});
+
+test('an edit is unchanged until it would send a different party (#295)', () => {
+  const saved = { id: 8, status: 'PLANNED', partySize: 3, partyMembers: [{ rowId: 1, ...marco, phone: ` ${marco.phone} ` }] };
+  const draft = buildPartyRequest(saved);
+  assert.equal(isSameParty(draft, saved), true);
+  assert.equal(isSameParty(setPartySize(draft, 4), saved), false);
+  assert.equal(isSameParty(setPartySize(setPartySize(draft, 4), 3), saved), true);
+  assert.equal(isSameParty(changePartyMember(draft, 1, luca), saved), false);
+  assert.equal(isSameParty(changePartyMember(draft, 0, { ...marco, phone: null }), saved), false);
+  assert.equal(isSameParty(setPartySize(draft, null), saved), false);
+  assert.equal(isSameParty(buildPartyRequest(undefined), { partySize: null, partyMembers: [] }), true);
+  assert.equal(isSameParty(draft, { ...saved, partyMembers: [...saved.partyMembers, luca] }), false);
+  assert.equal(isSameParty({ partyMembers: draft.partyMembers, partySize: 3 }, saved), true);
 });
 
 test('registration sends the party with the route and updates send only the complete replacement', async (context) => {

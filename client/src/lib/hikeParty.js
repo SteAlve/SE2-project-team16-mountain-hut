@@ -62,13 +62,29 @@ export function hasUnfinishedPartyMember(party, editor) {
   return Object.keys(confirmed).some((field) => confirmed[field] !== editor.values[field]);
 }
 
-export function validatePartyMember({ firstName, lastName, phone }) {
+// A name as people compare it: no case, no spaces around or doubled (#296). A missing name compares as ''.
+// The dev mock (api/mockHikeParty.js) keeps its own copy, as lib/ and api/ import nothing of each other: edit both.
+const comparableName = (value) => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+// Whether member details name the registering hiker, who is already the party contact and counted in the total (#296).
+export const isPartyContact = (member, contact) => comparableName(contact?.firstName) !== ''
+  && comparableName(contact?.lastName) !== ''
+  && comparableName(member.firstName) === comparableName(contact.firstName)
+  && comparableName(member.lastName) === comparableName(contact.lastName);
+
+export const PARTY_CONTACT_AS_MEMBER = 'You are already in the party as its contact. Specify the details of a companion.';
+
+// `contact` is the registering hiker: their own name is refused, so the same person is not counted twice (#296).
+export function validatePartyMember({ firstName, lastName, phone }, contact = null) {
   const errors = {};
   for (const [field, label, value] of [['firstName', 'first name', firstName], ['lastName', 'last name', lastName]]) {
     const name = value.trim();
     if (!name) errors[field] = `Enter the ${label}.`;
     else if (/[\r\n]/.test(value)) errors[field] = `Enter the ${label} on one line.`;
     else if (name.length > MAX_MEMBER_NAME) errors[field] = `Enter at most ${MAX_MEMBER_NAME} characters.`;
+  }
+  if (!errors.firstName && !errors.lastName && isPartyContact({ firstName, lastName }, contact)) {
+    errors.firstName = PARTY_CONTACT_AS_MEMBER;
   }
   if (phone?.trim()) {
     if (!isValidPhone(phone)) errors.phone = 'Enter a valid phone number.';
@@ -87,6 +103,17 @@ export const buildPartyRequest = ({ partySize = null, partyMembers = [] } = {}) 
   partySize,
   partyMembers: partyMembers.map(partyMemberBody),
 });
+
+const sameMember = (a, b) => a.firstName === b.firstName && a.lastName === b.lastName && a.phone === b.phone;
+
+// Whether two parties would send the same request: an edit that changes nothing has nothing to save (#295).
+export function isSameParty(a, b) {
+  const left = buildPartyRequest(a);
+  const right = buildPartyRequest(b);
+  return left.partySize === right.partySize
+    && left.partyMembers.length === right.partyMembers.length
+    && left.partyMembers.every((member, index) => sameMember(member, right.partyMembers[index]));
+}
 
 export const PARTY_READ_ONLY = 'Your saved party information is now read-only. Your changes were not saved.';
 
