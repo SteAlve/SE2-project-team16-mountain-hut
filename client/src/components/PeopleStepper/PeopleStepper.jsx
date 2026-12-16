@@ -3,32 +3,41 @@
  * The value can also be typed (#150): a field that takes only digits, as a spin button (the arrow keys add and take
  * away one, as − and +). A number from `min` to `max` counts at once; while the field is empty or out of range it
  * is marked and nothing changes. Leaving the field (or Enter, which never sends the form around it) puts back the
- * last good number, or `max` for a number above it.
+ * last good number, or `max` for a number above it. With `maxMessage` the limit is said while a number above `max`
+ * is typed and after it has been put back to `max` (#294), so the value never changes without a word.
  */
 import { useState } from 'react';
 import styles from './PeopleStepper.module.css';
 
-export function PeopleStepper({ value, min = 1, max, onChange, labelledBy }) {
+export function PeopleStepper({ value, min = 1, max, onChange, labelledBy, maxMessage }) {
   // What is being typed, or null while the field shows `value`.
   const [draft, setDraft] = useState(null);
+  // Whether the last typed number was above `max` and was put back to it.
+  const [capped, setCapped] = useState(false);
   const shown = draft ?? String(value);
   const typed = Number(shown);
-  const invalid = draft !== null && (draft === '' || typed < min || typed > max);
+  const aboveMax = draft !== null && draft !== '' && typed > max;
+  const invalid = draft !== null && (draft === '' || typed < min || aboveMax);
 
   const step = (n) => {
     setDraft(null);
+    setCapped(false);
     onChange(n);
   };
 
   const type = (text) => {
     const digits = text.replace(/\D/g, '');
     setDraft(digits);
+    setCapped(false);
     const n = Number(digits);
     if (digits !== '' && n >= min && n <= max && n !== value) onChange(n);
   };
 
   const commit = () => {
-    if (draft !== null && draft !== '' && typed > max) onChange(max);
+    if (aboveMax) {
+      onChange(max);
+      setCapped(true);
+    }
     setDraft(null);
   };
 
@@ -45,7 +54,7 @@ export function PeopleStepper({ value, min = 1, max, onChange, labelledBy }) {
     }
   };
 
-  return (
+  const stepper = (
     <div className={styles.stepper} role="group" aria-labelledby={labelledBy}>
       <button
         type="button"
@@ -86,5 +95,12 @@ export function PeopleStepper({ value, min = 1, max, onChange, labelledBy }) {
         +
       </button>
     </div>
+  );
+  if (!maxMessage || !(aboveMax || capped)) return stepper;
+  return (
+    <>
+      {stepper}
+      <p className={`${styles.limit} ${aboveMax ? styles.limitInvalid : ''}`} role="alert">{maxMessage}</p>
+    </>
   );
 }
