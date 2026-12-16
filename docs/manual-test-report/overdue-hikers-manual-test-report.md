@@ -10,7 +10,7 @@ The checks follow the [MH-24 E2E scenarios](../e2e-definitions/MH-24-identify-ov
 
 | Run details | Value |
 | --- | --- |
-| Date | 15 December 2026 |
+| Date | 15 December 2026; MH24-M06 was repeated on 16 December, after the review |
 | Tester | Stefano Alverino |
 | Branch / commit | `qa` / `26b0af8` |
 | Environment | Local QUOTA deployment using Docker Compose, built from the source (`docker compose up --build`) |
@@ -18,7 +18,7 @@ The checks follow the [MH-24 E2E scenarios](../e2e-definitions/MH-24-identify-ov
 | Email capture | Mailpit, `http://localhost:8025` |
 | Responsive viewports | **390 × 844** and 320 px wide |
 | Database | PostgreSQL database of the Docker Compose application, seeded with `docker compose exec app node scripts/seed.js` on the test day. The seed creates five demo hikes: one on time, one late for 45 minutes, one late for 1 h 50, one overdue for 3 hours and one overdue for 7 hours |
-| Test accounts | Seeded employee: James Taylor (`james.taylor@quota.example`); seeded warden: Emily Parker (`emily.parker@quota.example`); seeded hiker: Lucas Bennett (`lucas.bennett@quota.example`). The demo hikes of Paolo Greco, Marta Conti, Giulia Rossi and Luca Bianchi were only read, as the staff |
+| Test accounts | Seeded employee: James Taylor (`james.taylor@quota.example`); seeded warden: Emily Parker (`emily.parker@quota.example`); seeded hikers: Lucas Bennett (`lucas.bennett@quota.example`) and Luca Bianchi (`luca.bianchi@quota.example`), who ended their hikes in MH24-M10 and MH24-M11. The demo hikes of Paolo Greco, Marta Conti and Giulia Rossi were only read, as the staff |
 
 `qa` does not have the frontend of MH-23 yet, so the cards of **Active hikes** have no **Show party members** button.
 
@@ -53,7 +53,7 @@ Result: ✅ pass, ❌ fail. The table below uses the numbering of this report. T
 | MH24-M03 | Open the two emails. | The title reads `<name> is N hours late`. The rows show the starting point and the return point (*Rifugio Alpe Lunga*), the hike destination, the route, the departure, the expected return and the passage points in order. The email of Giulia Rossi ends with `Next alert in 1 hour if the hike is still open.` and the one of Luca Bianchi with `This is the last alert for this hike.` | ✅ | |
 | MH24-M04 | Press **Close**. Reload the page, then log out and log in again as James Taylor, then log in as the warden in the same browser. | **Close** goes back to the page as it was. The dialog does not open again: the browser remembers it, not the user. | ✅ | |
 | MH24-M05 | In a private window, log in as the warden Emily Parker. Press **Escape**, then reload. | The same dialog opens, as it is a new browser. **Escape** closes it like **Close** and it does not come back after the reload. | ✅ | |
-| MH24-M06 | In the first browser, delete the keys `quota.dismissedHikeAlert.*` of the local storage and reload. Press **View active hikes**. Reload on **Active hikes**. | The dialog opens again. **View active hikes** closes it and opens **Active hikes**. On **Active hikes** the dialog has only **Close**. | ✅ | |
+| MH24-M06 | In the first browser, delete the keys `quota.dismissedHikeAlert.*` of the local storage and reload. Press **View active hikes**. Delete the keys again, because **View active hikes** closes the notifications too, and reload on **Active hikes**. | The dialog opens again. **View active hikes** closes it and opens **Active hikes**. After the second deletion, the dialog opens on **Active hikes** with only **Close**. | ✅ | Repeated after the review: with the keys kept, a reload did not open the dialog again; with the keys deleted a second time, the dialog on **Active hikes** had only **Close**. |
 | MH24-M07 | As the hiker Lucas Bennett and as a visitor, browse the pages and request `/api/staff/hike-alerts`. | The dialog is never shown. The request is answered 403 for the hiker and 401 for the visitor. | ✅ | The request of the visitor was repeated from the command line after the session and answered 401. |
 | MH24-M08 | As staff, open **Active hikes**. | There are 5 cards. Paolo Greco is green, `On time`. Marta Conti is yellow, `Late`. Lucas Bennett is yellow, `1 h late`. Giulia Rossi is red, `Overdue`, `3 h late`. Luca Bianchi is red, `Overdue`, `6 h late`. The times of return are the same as those of the dialog, and **Good to know** has the line on the colours. | ✅ | |
 | MH24-M09 | Repeat the dialog (after deleting the keys as in M06) and **Active hikes** at 390 and 320 px wide. | No horizontal scroll. The dialog keeps 16 px on each side, the name and the badge go to a second line when they do not fit, and **Close** and **View active hikes** are visible. The cards are readable. | ✅ | |
