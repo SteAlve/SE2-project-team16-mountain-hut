@@ -1,26 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hikerName, hikersOnHike, REFRESH_MS, returnParts, updatedLine } from '../src/lib/activeHikes.js';
+import { activePartyCount, hikerName, REFRESH_MS, returnParts, updatedLine } from '../src/lib/activeHikes.js';
 
-const hike = (id, hikerId) => ({
+const hike = (id, hikerId, partySize = null, partyMembers = []) => ({
   id,
   destination: 'Lago Chiaretto',
   departureAt: '2027-07-17T08:00',
   returnAt: '2027-07-18T15:30',
   hiker: { id: hikerId, firstName: 'Luca', lastName: 'Bianchi' },
+  partySize, partyMembers,
 });
 
 test('the list refreshes by itself every 5 minutes', () => {
   assert.equal(REFRESH_MS, 300000);
 });
 
-test('the count says how many hikers are on a hike, one or more', () => {
-  assert.equal(hikersOnHike([hike(1, 7)]), '1 hiker on a hike');
-  assert.equal(hikersOnHike([hike(1, 7), hike(2, 8), hike(3, 9)]), '3 hikers on a hike');
+test('known totals are exact and the header uses singular, plural and zero', () => {
+  assert.equal(activePartyCount([]), '0 hikes · 0 people');
+  assert.equal(activePartyCount([hike(1, 7, 1)]), '1 hike · 1 person');
+  assert.equal(activePartyCount([hike(1, 7, 4), hike(2, 8, 4), hike(3, 9, 1)]), '3 hikes · 9 people');
 });
 
-test('a hiker with two hikes on the list (one late, one started) is counted once', () => {
-  assert.equal(hikersOnHike([hike(1, 7), hike(2, 7), hike(3, 8)]), '2 hikers on a hike');
+test('unknown parties contribute their identified members and every active hike counts', () => {
+  const member = { firstName: 'Marco', lastName: 'Rossi', phone: null };
+  assert.equal(activePartyCount([hike(1, 7)]), '1 hike · at least 1 person');
+  assert.equal(activePartyCount([hike(1, 7, 4), hike(2, 7, null, [member]), hike(3, 8, 1), hike(4, 9, 3)]),
+    '4 hikes · at least 10 people');
 });
 
 test('the time of the last update is the hut time, hours and minutes', () => {

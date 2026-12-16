@@ -119,7 +119,11 @@ following observable behaviour to users and Playwright tests.
    typed number is marked invalid and is put back when the field is left. A
    known total is therefore never smaller than the identified people, and no
    detail is ever deleted by changing the total.
-5. Switching back to **Not specified** keeps every confirmed companion.
+5. The stepper cannot go above 100: **One more** is disabled at 100. A larger
+   typed number is marked invalid and shows `At most 100 people.` under the
+   stepper; leaving the field puts back 100 and the message stays until the
+   total is changed again, so the total is never capped without a word.
+6. Switching back to **Not specified** keeps every confirmed companion.
    Switching again to **Specify number** starts at K.
 
 ### Party members editor
@@ -148,7 +152,10 @@ following observable behaviour to users and Playwright tests.
 7. Validation under the fields: `Enter the first name.`, `Enter the last name.`
    (also for blanks only) and `Enter a valid phone number.` (a phone is a `+`
    followed by digits and spaces, as in MH-07). An empty phone is not an error.
-   Names and phone are saved without the spaces around them.
+   Names and phone are saved without the spaces around them. A companion with
+   the hiker's own first and last name (case and spaces aside) is refused with
+   `You are already in the party as its contact. Specify the details of a
+   companion.` under **First name**: the contact is already counted.
 8. The counter (role *status*) reads `K identified` with an unknown total, `K of
    N members` with a known one (`1 of 1 member` for a solo hike).
 9. With a known total that is fully identified **+ Specify member details** is
@@ -201,14 +208,17 @@ following observable behaviour to users and Playwright tests.
    hike read-only (the destination row is named **Hike destination**) and the
    saved party in the editor. Its footer has `Nothing is saved yet.`, **Cancel**
    and **Save changes**.
-4. **Cancel** (or Esc) discards the draft, also with an open form. **Save
+4. **Save changes** is disabled while the draft is the same as the saved party
+   and no member details are being entered, so an unchanged party sends no
+   request and shows no note. A change that is undone disables it again.
+5. **Cancel** (or Esc) discards the draft, also with an open form. **Save
    changes** sends one `PUT /api/hikes/{hikeId}/party` with the whole party.
    While it is pending the button reads **Saving…** and the controls are
    disabled.
-5. After a success the dialog closes, the blue note (role *status*) `Party
+6. After a success the dialog closes, the blue note (role *status*) `Party
    details for your hike to <destination> have been updated.` is shown above the
    list and the party disclosure of that card is expanded with the saved party.
-6. Errors:
+7. Errors:
    - Server error or network failure: the dialog stays open with the draft, the
      red note `Something went wrong on our side. Try again in a minute. Nothing
      has been saved.` and the footer `Nothing has been saved.`.
@@ -269,11 +279,13 @@ following observable behaviour to users and Playwright tests.
    (`400`). An unknown total stays `null` in the database: it is never replaced
    by the identified count. The input limits (100 people, 100 characters for a
    name, 30 for a phone) are technical, not rules of the hut, and are covered by
-   the backend tests.
+   the backend tests; the 100-people limit is also said in the form (Scenario 5).
 4. A refused or failed registration saves no hike, no member and sends no email.
    A refused or failed update leaves the saved party as it was.
 5. The registering hiker is not stored among the members: the contact is read
-   from the account. No account is created for a companion.
+   from the account. No account is created for a companion. A member with the
+   hiker's own first and last name (case and spaces aside) is refused with `400`
+   by `POST /api/hikes` and `PUT /api/hikes/{hikeId}/party`, saving nothing.
 6. Times and the departure check use the hut time zone (`HUT_TIME_ZONE`,
    default `Europe/Rome`) and the server clock.
 
@@ -402,11 +414,13 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
    A and B.
 2. The hiker tries **One fewer**, then types `2` in the stepper and leaves the
    field.
-3. The hiker selects **One more**, then **One fewer**.
-4. The hiker removes A.
-5. The hiker selects **Not specified**, specifies a third companion C, then
+3. The hiker types `150` in the stepper and leaves the field, selects **One
+   fewer**, then types `3` and leaves the field.
+4. The hiker selects **One more**, then **One fewer**.
+5. The hiker removes A.
+6. The hiker selects **Not specified**, specifies a third companion C, then
    selects **Specify number** again.
-6. The hiker selects **Register hike**.
+7. The hiker selects **Register hike**.
 
 **Then**
 
@@ -415,13 +429,17 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
    closed.
 2. In step 2 **One fewer** is disabled; the typed `2` is marked invalid and the
    field shows 3 again after it is left. No companion is removed.
-3. In step 3 **+ Specify member details** is enabled at 4 and disabled again at
+3. In step 3 the typed `150` is marked invalid with `At most 100 people.`; after
+   leaving the field it shows 100, no longer invalid, the message is still shown
+   and **One more** is disabled. At 99 the message is gone. The total is then 3
+   again with A and B.
+4. In step 4 **+ Specify member details** is enabled at 4 and disabled again at
    3.
-4. After step 4 only B is listed, the total is still 3 and the counter reads `2
+5. After step 5 only B is listed, the total is still 3 and the counter reads `2
    of 3 members`; **+ Specify member details** is enabled.
-5. In step 5 B is kept when the total becomes unknown, C is added, and
+6. In step 6 B is kept when the total becomes unknown, C is added, and
    **Specify number** starts at 3 (the contact, B and C).
-6. The request has `partySize: 3` and the members B and C in that order.
+7. The request has `partySize: 3` and the members B and C in that order.
 
 ## Scenario 6: Member details can be edited in place
 
@@ -464,6 +482,10 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
    **Specify details**.
 4. The hiker corrects the phone to `+39 333 123 4567` and selects **Specify
    details**.
+5. The hiker enters their own first and last name, in other case and with extra
+   spaces, and selects **Specify details**.
+6. A `POST /api/hikes` is sent directly, with the hiker's own name among the
+   members.
 
 **Then**
 
@@ -472,7 +494,11 @@ Run desktop and a phone variant (390 × 844 CSS pixels) independently.
 2. Step 2 shows only `Enter the first name.`.
 3. Step 3 shows `Enter a valid phone number.` and nothing is added.
 4. Step 4 adds Sara Verdi with her phone and clears the errors.
-5. No request is sent by any of these steps.
+5. Step 5 shows `You are already in the party as its contact. Specify the
+   details of a companion.` under **First name**, the focus moves to it and
+   nothing is added: only Sara is listed, `2 identified`.
+6. No request is sent by steps 1 to 5. The request of step 6 answers `400` and
+   no hike is saved.
 
 ## Scenario 8: An unfinished member form is never lost silently
 
@@ -619,7 +645,7 @@ second variant where the saved party is not specified with no companion.
    before your hike starts. Route and timing are read-only.`, the saved hike
    read-only (no field for route or times), **Specify number** pressed at 4 and A
    and B listed. In the second variant **Not specified** is pressed and only the
-   contact is listed.
+   contact is listed. **Save changes** is disabled until the party is changed.
 2. One `PUT /api/hikes/{hikeId}/party` is sent with `partySize: 5` and the
    members B (edited) and C in this order, and answers `200`.
 3. The dialog closes, the blue note `Party details for your hike to
@@ -642,13 +668,21 @@ second variant where the saved party is not specified with no companion.
 
 1. The hiker selects **Edit**, changes the total and a companion, and selects
    **Cancel**. In a second pass the hiker closes with Esc.
-2. The hiker selects **Edit** again.
+2. The hiker selects **Edit** again, sets 4 people, then 3 again, types a first
+   name in **+ Specify member details**, selects **Discard details** and then
+   **Cancel**.
+3. A `PUT /api/hikes/{hikeId}/party` is sent directly, with the hiker's own
+   name among the members.
 
 **Then**
 
 1. No `PUT` request is sent. The card and the database keep the saved party and
    no note is shown.
 2. The dialog opens again with the saved party, not with the discarded draft.
+   **Save changes** is disabled at first, enabled at 4 people, disabled again
+   at 3, enabled while the first name is typed and disabled after **Discard
+   details**. No request is sent.
+3. The request of step 3 answers `400` and the saved party is unchanged.
 
 ## Scenario 14: A failed party update keeps the draft and can be retried
 

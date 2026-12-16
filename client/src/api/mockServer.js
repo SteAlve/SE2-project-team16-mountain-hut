@@ -30,6 +30,8 @@
  * Logged in as a hiker at start. "Log out" makes you a guest (booking then answers 401) until
  * POST /auth/login or a reload. Bookings take the seats until the page is reloaded.
  */
+import { isObject, mockPartyCapacityError, mockPartyHikerError, parseMockHikeParty, PARTY_FIELDS } from './mockHikeParty.js';
+
 const DELAY_MS = 400;
 const DAYS = 60;
 
@@ -68,6 +70,13 @@ const HIKER = {
   phone: '+39 333 123 4567',
   role: 'HIKER',
 };
+
+const OTHER_HIKER = { id: 2, firstName: 'Luca', lastName: 'Bianchi', email: 'luca.bianchi@example.com', phone: '+39 333 7654321', role: 'HIKER' };
+const EMPLOYEE = { id: 3, firstName: 'Anna', lastName: 'Ferri', email: 'employee@example.com', phone: null, role: 'EMPLOYEE' };
+const WARDEN = { id: 4, firstName: 'Paolo', lastName: 'Greco', email: 'warden@example.com', phone: null, role: 'WARDEN' };
+const accounts = new Map([HIKER, OTHER_HIKER, EMPLOYEE, WARDEN].map((person) => [person.email, person]));
+const hikeContacts = new Map([HIKER, OTHER_HIKER].map((person) => [person.id, person]));
+let nextAccountId = 5;
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -297,27 +306,52 @@ function checkOpen(slot, slotId) {
   return null;
 }
 
-// The hikes of the hiker (MH-20): { id, userId, start, destination, route, passagePoints, departureAt, returnAt }.
+// The mock stores the complete hike and its party in memory, keyed to its registering hiker.
 const hikes = [];
 let nextHikeId = 1;
-const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const HIKE_FIELDS = ['start', 'destination', 'route', 'passagePoints', 'departureAt', 'returnAt'];
+const MOMENT = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
+const HIKE_FIELDS = ['start', 'destination', 'route', 'passagePoints', 'departureAt', 'returnAt', ...PARTY_FIELDS];
+const MINUTE_MS = 60_000;
+const hikeClock = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: import.meta.env?.VITE_HUT_TIME_ZONE ?? 'Europe/Rome',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+const localHikeTime = (date) => hikeClock.format(date).replace(' ', 'T');
+const hikeMoment = (date) => localHikeTime(date).slice(0, 16);
+const wallMillis = (date) => Date.parse(`${localHikeTime(date)}Z`);
 
-const hutDayAfter = (offset) => nextDays(offset + 1)[offset];
-for (const [offset, destination, route, passagePoints, from, to] of [
-  [14, 'Lago Chiaretto', 'Via the Chiaretto lake', ['Viso Mozzo'], '08:00', '16:30'],
-  [24, 'Cima Rossa', 'Normal route, same way back', ['Bivacco Nord'], '06:30', '15:00'],
-]) {
-  const day = hutDayAfter(offset);
-  hikes.push({ id: nextHikeId++, userId: HIKER.id, start: null, destination, route, passagePoints, departureAt: `${day}T${from}`, returnAt: `${day}T${to}` });
+const validHikeMoment = (value) => {
+  if (typeof value !== 'string' || !MOMENT.test(value)) return false;
+  const date = new Date(`${value}Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 16) === value;
+};
+
+function hikeInstant(moment) {
+  const wall = Date.parse(`${moment}Z`);
+  const first = wall * 2 - wallMillis(new Date(wall));
+  return first + wall - wallMillis(new Date(first));
 }
 
-const toHike = ({ userId, finishedAt = null, ...hike }) => ({ // eslint-disable-line no-unused-vars
-  ...hike,
-  finishedAt,
+const demoMember = { firstName: 'Marco', lastName: 'Bianchi', phone: null };
+for (const [offset, destination, route, passagePoints, from, to, partySize, partyMembers] of [
+  [14, 'Lago Chiaretto', 'Via the Chiaretto lake', ['Viso Mozzo'], '08:00', '16:30', 4, [demoMember]],
+  [24, 'Cima Rossa', 'Normal route, same way back', ['Bivacco Nord'], '06:30', '15:00', null, []],
+]) {
+  const day = hikeMoment(new Date(Date.now() + offset * 24 * 60 * MINUTE_MS)).slice(0, 10);
+  hikes.push({ id: nextHikeId++, userId: HIKER.id, start: null, destination, route, passagePoints,
+    departureAt: `${day}T${from}`, returnAt: `${day}T${to}`, partySize, partyMembers });
+}
+hikes.push({
+  id: nextHikeId++, userId: OTHER_HIKER.id, start: null, destination: 'Passo Alpe Lunga', route: 'Via the ridge',
+  passagePoints: ['Colle Basso'], departureAt: hikeMoment(new Date(Date.now() - 3 * 60 * MINUTE_MS)),
+  returnAt: hikeMoment(new Date(Date.now() + 2 * 60 * MINUTE_MS)), partySize: null, partyMembers: [demoMember],
+});
+
+const toHike = ({ userId: _userId, finishedAt = null, ...hike }, now) => ({
+  ...hike, finishedAt,
   status: finishedAt
-    ? (finishedAt < hike.departureAt ? 'CANCELLED' : 'COMPLETED')
-    : (toMoment(new Date()) < hike.departureAt ? 'PLANNED' : 'IN_PROGRESS'),
+    ? (hikeInstant(finishedAt) < hikeInstant(hike.departureAt) ? 'CANCELLED' : 'COMPLETED')
+    : (now < hikeInstant(hike.departureAt) ? 'PLANNED' : 'IN_PROGRESS'),
 });
 
 function finishMyHike(id) {
@@ -325,44 +359,59 @@ function finishMyHike(id) {
   if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can finish a hike');
   const hike = hikes.find((item) => item.userId === user.id && item.id === id);
   if (!hike) return fail(404, 'NotFoundError', 'Hike not found');
+  const now = Date.now();
   if (hike.finishedAt) return json(409, {
     error: 'ConflictError', code: 'HIKE_ALREADY_FINISHED',
-    message: 'Hike already finished', details: { hike: toHike(hike) },
+    message: 'Hike already finished', details: { hike: toHike(hike, now) },
   });
-  hike.finishedAt = toMoment(new Date());
-  return json(200, toHike(hike));
+  hike.finishedAt = hikeMoment(new Date(now));
+  return json(200, toHike(hike, now));
 }
 
-const needText = (value, name, max) => {
+const needText = (value, name, max, singleLine = false) => {
   if (typeof value !== 'string' || value.trim() === '') return `${name} is required`;
+  if (singleLine && /[\r\n]/.test(value.trim())) return `${name} must be on one line`;
   return value.trim().length > max ? `${name} must have at most ${max} characters` : null;
 };
 
 // POST /hikes, like the server (docs/openapi.json, registerHike).
 function registerMyHike(body) {
   if (!user) return fail(401, 'UnauthorizedError', 'Authentication required');
-  if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can register a hike');
-  const unknown = Object.keys(body ?? {}).find((key) => !HIKE_FIELDS.includes(key));
+  if (!isObject(body)) return fail(400, 'ValidationError', 'Request body must be a JSON object');
+  const unknown = Object.keys(body).find((key) => !HIKE_FIELDS.includes(key));
   if (unknown) return fail(400, 'ValidationError', `Unknown field: ${unknown}`);
-  const { start = null, destination, route, passagePoints = [], departureAt, returnAt } = body ?? {};
+  const { start = null, destination, route, departureAt, returnAt } = body;
+  const passagePoints = body.passagePoints ?? [];
   const wrong =
-    needText(destination, 'destination', 100) ??
+    needText(destination, 'destination', 100, true) ??
     needText(route, 'route', 500) ??
-    (!Array.isArray(passagePoints) || passagePoints.length > 100 || passagePoints.some((p) => needText(p, 'passagePoints', 100))
+    (!Array.isArray(passagePoints) || passagePoints.length > 100 || passagePoints.some((p) => needText(p, 'passagePoints', 100, true))
       ? 'passagePoints must be a list of at most 100 short lines'
       : null) ??
-    (!MOMENT.test(departureAt ?? '') ? 'departureAt must be YYYY-MM-DDTHH:MM' : null) ??
-    (!MOMENT.test(returnAt ?? '') ? 'returnAt must be YYYY-MM-DDTHH:MM' : null);
+    (!validHikeMoment(departureAt) ? 'departureAt must be YYYY-MM-DDTHH:MM' : null) ??
+    (!validHikeMoment(returnAt) ? 'returnAt must be YYYY-MM-DDTHH:MM' : null);
   if (wrong) return fail(400, 'ValidationError', wrong);
+  const { party, error } = parseMockHikeParty(body);
+  if (error) return fail(400, 'ValidationError', error);
 
   // The backend checks the request fields before applying the registration rules.
+  if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can register a hike');
   if (start !== null) return fail(400, 'ValidationError', 'start must be null (the hut)');
-  if (departureAt < toMoment(new Date())) return fail(400, 'ValidationError', 'The departure cannot be in the past', 'DEPARTURE_IN_PAST');
-  if (returnAt <= departureAt) return fail(400, 'ValidationError', 'The return must be after the departure');
+  const now = Date.now();
+  const departure = hikeInstant(departureAt);
+  const back = hikeInstant(returnAt);
+  if (departure < Math.floor(now / MINUTE_MS) * MINUTE_MS) return fail(400, 'ValidationError', 'The departure cannot be in the past', 'DEPARTURE_IN_PAST');
+  if (back <= departure) return fail(400, 'ValidationError', 'The return must be after the departure');
+  const capacityError = mockPartyCapacityError(party);
+  if (capacityError) return fail(400, 'ValidationError', capacityError);
+  const hikerError = mockPartyHikerError(party, user);
+  if (hikerError) return fail(400, 'ValidationError', hikerError);
 
   const other = hikes.find((h) => {
-    const end = h.finishedAt && h.finishedAt < h.returnAt ? h.finishedAt : h.returnAt;
-    return h.userId === user.id && h.departureAt < end && departureAt < end && h.departureAt < returnAt;
+    if (h.userId !== user.id) return false;
+    const from = hikeInstant(h.departureAt);
+    const end = Math.min(hikeInstant(h.returnAt), h.finishedAt ? hikeInstant(h.finishedAt) : Infinity);
+    return from < end && departure < end && from < back;
   });
   if (other) {
     const range = `from ${other.departureAt} to ${other.returnAt}`;
@@ -382,9 +431,56 @@ function registerMyHike(body) {
     passagePoints: passagePoints.map((p) => p.trim()),
     departureAt,
     returnAt,
+    ...party,
   };
   hikes.push(hike);
-  return json(201, toHike(hike));
+  return json(201, toHike(hike, now));
+}
+
+function updateMyHikeParty(id, body) {
+  if (!user) return fail(401, 'UnauthorizedError', 'Authentication required');
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) return fail(400, 'ValidationError', 'hikeId must be a positive integer');
+  const { party, error } = parseMockHikeParty(body, true);
+  if (error) return fail(400, 'ValidationError', error);
+  if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers can update the party of a hike');
+  const capacityError = mockPartyCapacityError(party);
+  if (capacityError) return fail(400, 'ValidationError', capacityError);
+  const hikerError = mockPartyHikerError(party, user);
+  if (hikerError) return fail(400, 'ValidationError', hikerError);
+
+  const hike = hikes.find((item) => item.userId === user.id && item.id === Number(id));
+  if (!hike) return fail(404, 'NotFoundError', `Hike ${id} not found`);
+  const now = Date.now();
+  const saved = toHike(hike, now);
+  if (saved.finishedAt) {
+    const status = saved.status.toLowerCase();
+    return json(409, { error: 'ConflictError', code: 'HIKE_ALREADY_FINISHED',
+      message: `Your hike to ${hike.destination} is already ${status} (${saved.finishedAt}): its party can no longer be updated`,
+      details: { hike: saved } });
+  }
+  if (saved.status === 'IN_PROGRESS') {
+    return json(422, { error: 'UnprocessableError', code: 'HIKE_STARTED',
+      message: `Your hike to ${hike.destination} has already started (${hike.departureAt}): its party can no longer be updated`,
+      details: { hike: saved } });
+  }
+  Object.assign(hike, party);
+  return json(200, toHike(hike, now));
+}
+
+function listActiveHikes() {
+  if (!user) return fail(401, 'UnauthorizedError', 'Authentication required');
+  if (!['EMPLOYEE', 'WARDEN'].includes(user.role)) return fail(403, 'ForbiddenError', 'Only staff can list active hikes');
+  const now = Date.now();
+  const list = hikes.filter((hike) => !hike.finishedAt && now >= hikeInstant(hike.departureAt))
+    .sort((a, b) => hikeInstant(a.returnAt) - hikeInstant(b.returnAt) || a.id - b.id)
+    .map(({ userId, ...hike }) => {
+      const { id, firstName, lastName, phone } = hikeContacts.get(userId);
+      const late = now - hikeInstant(hike.returnAt);
+      const state = late <= 0 ? 'ON_TIME' : (late >= 120 * MINUTE_MS ? 'OVERDUE' : 'LATE');
+      const minutesLate = late <= 0 ? 0 : Math.max(1, Math.floor(late / MINUTE_MS));
+      return { ...hike, hiker: { id, firstName, lastName, phone: phone ?? null }, state, minutesLate };
+    });
+  return json(200, list);
 }
 
 function route(method, url, body) {
@@ -393,9 +489,19 @@ function route(method, url, body) {
   if (method === 'GET' && path === '/auth/me') {
     return user ? json(200, user) : fail(401, 'UnauthorizedError', 'Not logged in');
   }
-  if (method === 'POST' && (path === '/auth/login' || path === '/auth/register')) {
-    user = { ...HIKER, ...(body?.email && { email: body.email }) };
-    return json(path === '/auth/login' ? 200 : 201, user);
+  if (method === 'POST' && path === '/auth/login') {
+    const email = body?.email?.toLowerCase();
+    user = accounts.get(email) ?? { ...HIKER, ...(email && { email }) };
+    return json(200, user);
+  }
+  if (method === 'POST' && path === '/auth/register') {
+    const { email = HIKER.email, firstName = HIKER.firstName, lastName = HIKER.lastName, phone = null } = body ?? {};
+    const address = email.toLowerCase();
+    if (accounts.has(address)) return fail(409, 'ConflictError', 'An account already uses this email');
+    user = { id: nextAccountId++, firstName, lastName, email: address, phone, role: 'HIKER' };
+    accounts.set(address, user);
+    hikeContacts.set(user.id, user);
+    return json(201, user);
   }
   if (method === 'POST' && path === '/auth/logout') {
     user = null;
@@ -486,15 +592,19 @@ function route(method, url, body) {
 
   const finishRoute = /^\/hikes\/(\d+)\/finish$/.exec(path);
   if (method === 'POST' && finishRoute) return finishMyHike(Number(finishRoute[1]));
+  const partyRoute = /^\/hikes\/([^/]+)\/party$/.exec(path);
+  if (method === 'PUT' && partyRoute) return updateMyHikeParty(partyRoute[1], body);
+  if (method === 'GET' && path === '/staff/hikes/active') return listActiveHikes();
   if (path === '/hikes') {
     if (method === 'POST') return registerMyHike(body);
     if (method === 'GET') {
       if (!user) return fail(401, 'UnauthorizedError', 'Authentication required');
       if (user.role !== 'HIKER') return fail(403, 'ForbiddenError', 'Only hikers have hikes');
+      const now = Date.now();
       const list = hikes
         .filter((h) => h.userId === user.id)
-        .sort((a, b) => a.departureAt.localeCompare(b.departureAt))
-        .map(toHike);
+        .sort((a, b) => hikeInstant(a.departureAt) - hikeInstant(b.departureAt) || a.id - b.id)
+        .map((hike) => toHike(hike, now));
       return json(200, list);
     }
   }

@@ -10,7 +10,7 @@
  */
 import { useRef, useState } from 'react';
 import chevron from '../../assets/booking/chevron.svg';
-import { bySize, hasErrors, nextTableNumber, seatsLabel, validateTableSet } from '../../lib/tableSets.js';
+import { TABLE_SET_NAME_MAX, bySize, hasErrors, nextTableNumber, seatsLabel, validateTableSet } from '../../lib/tableSets.js';
 import { Alert } from '../Alert/Alert.jsx';
 import { Button } from '../Button/Button.jsx';
 import { Modal } from '../Modal/Modal.jsx';
@@ -140,7 +140,7 @@ export function NewTableSetDialog({ open, tableSets, isPending, onSave, onCancel
         required
         value={name}
         error={errors.name}
-        helper="Used to recognise the set when you give it to a slot."
+        helper={`Used to recognise the set when you give it to a slot. Up to ${TABLE_SET_NAME_MAX} characters.`}
         autoFocus
         onChange={(event) => update(event.target.value, rows)}
       />

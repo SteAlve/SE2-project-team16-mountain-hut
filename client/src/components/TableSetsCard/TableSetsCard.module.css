@@ -42,6 +42,8 @@
 .name {
   font-size: 15px;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .count {

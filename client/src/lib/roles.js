@@ -34,6 +34,9 @@ export const NAV_PAGES = Object.freeze({
   [ROLES.WARDEN]: [PAGES.hut, PAGES.slots, PAGES.reservations, PAGES.activeHikes],
 });
 
+// Nobody logged in: the public pages.
+export const VISITOR_PAGES = Object.freeze([PAGES.hut, PAGES.book]);
+
 export const START_PAGE = Object.freeze({
   [ROLES.HIKER]: PAGES.book,
   [ROLES.EMPLOYEE]: PAGES.slots,

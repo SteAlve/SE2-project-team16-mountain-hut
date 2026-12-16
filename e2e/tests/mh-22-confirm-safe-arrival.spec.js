@@ -703,6 +703,9 @@ for (const kind of ['end', 'cancel']) {
         await expect(button(dialog, 'Cancelling…')).toBeDisabled();
         await expect(button(dialog, 'Keep the hike')).toBeDisabled();
       }
+      // Twice with no click in between: Chromium lets the second Esc close a dialog whose
+      // `cancel` event was prevented (#299).
+      await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
       await expect(dialog).toBeVisible();
       await page.mouse.click(2, 2);
@@ -1010,12 +1013,19 @@ for (const variant of ['completed hike in progress', 'cancelled planned hike']) 
 
     // While the hike is not finished the time is taken.
     let d = await fillRegistration(page, registration);
+    // MH-23: Review hike opens Check your hike, where Register hike sends the hike.
+    await button(d, 'Review hike').click();
+    let review = dialogByTitle(page, 'Check your hike');
     const refused = responseFor(page, '/api/hikes', 'POST');
-    await button(d, 'Register hike').click();
+    await button(review, 'Register hike').click();
     const refusal = await refused;
     expect(refusal.status()).toBe(409);
     expect(await refusal.json()).toMatchObject({ code: 'HIKE_OVERLAP', details: { hike: { destination: target.destination } } });
-    await expect(d.getByRole('alert')).toContainText(`overlap your hike to ${target.destination}`);
+    await expect(review.getByRole('alert')).toContainText(`overlap your hike to ${target.destination}`);
+    // Esc goes back from the review to the form, a second Esc closes the form.
+    await page.keyboard.press('Escape');
+    await expect(review).toHaveCount(0);
+    await expect(registerDialog(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(registerDialog(page)).toHaveCount(0);
 
@@ -1023,8 +1033,10 @@ for (const variant of ['completed hike in progress', 'cancelled planned hike']) 
     await selectedTab(page, 'Finished', 1);
 
     d = await fillRegistration(page, registration);
+    await button(d, 'Review hike').click();
+    review = dialogByTitle(page, 'Check your hike');
     const created = responseFor(page, '/api/hikes', 'POST');
-    await button(d, 'Register hike').click();
+    await button(review, 'Register hike').click();
     expect((await created).status()).toBe(201);
     await expect(registerDialog(page)).toHaveCount(0);
     await expect(note(page, `Your hike to ${destination} is registered.`)).toBeVisible();

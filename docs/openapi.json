@@ -2533,7 +2533,7 @@
             }
           },
           "400": {
-            "description": "The request body is invalid: the name is empty, there is no table, a number or a capacity is not a positive integer, or two tables have the same number.",
+            "description": "The request body is invalid: the name is empty or over 35 characters, there is no table, a number or a capacity is not a positive integer, or two tables have the same number.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5342,7 +5342,8 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "description": "Name of the table set, for example \"Lunch, main room\"."
+            "maxLength": 35,
+            "description": "Name of the table set, for example \"Lunch, main room\". At most 35 characters."
           },
           "tables": {
             "type": "array",

@@ -1,7 +1,7 @@
 /**
- * HOOKS: the "Register a hike" dialog (story MH-20, mockup docs/mockups/register-a-hike, screens 3-9).
- * It keeps every choice and sends nothing until `save`. The server decides; the client checks the same
- * rules (lib/hikes.js) only to say what is missing before sending.
+ * HOOKS: the two-step hike registration flow (MH-20 and MH-23).
+ * Keeps the route and dates while switching between the form and review. `review` validates the hike locally.
+ * `save` revalidates it and sends the confirmed party from useHikePartyDraft with the hike in one request.
  *
  *   values           { destination, route, departureDay, departureTime, returnDay, returnTime }
  *   set(field, value) changes one value
@@ -13,16 +13,15 @@
  *   errors           the message under each field that needs attention, once a save was tried: { destination,
  *                    route, departure, return }. A departure in the past is one of them, also when the server says it (400)
  *   alert            the red note of the dialog when the server refused the hike, or null
- *   refused          true once a save was refused ("Nothing has been saved.")
- *   refusals         how many saves were refused so far: the dialog brings the first message into view each time
+ *   refusals         failed validations and saves, so the first invalid field can be focused on the form
  *   isPending        true while the request runs
  *   stepsDone        which steps of the form are filled: { popular, when, route }
- *   save()           validates and sends POST /api/hikes. Resolves to 'done' (saved: onRegistered runs with the hike),
- *                    'invalid' (something is missing, nothing sent), 'login' (401: nobody is logged in)
- *                    or 'failed' (refused: `alert` says why and every choice is kept)
+ *   review()         validates the hike before opening the review
+ *   save(party)      validates again and sends the hike and party together
  */
 import { useRef, useState } from 'react';
 import { registerHike } from '../api/hikes.js';
+import { buildPartyRequest } from '../lib/hikeParty.js';
 import {
   buildHikeRequest,
   isPastDepartureFailure,
@@ -46,6 +45,8 @@ export function useRegisterHike({ onRegistered }) {
   const [pastForServer, setPastForServer] = useState(false);
   const [refusals, setRefusals] = useState(0);
   const [isPending, setIsPending] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const pending = useRef(false);
   const lastId = useRef(0);
   const newPoint = (text = '') => ({ id: ++lastId.current, text });
 
@@ -89,25 +90,48 @@ export function useRegisterHike({ onRegistered }) {
   const checked = tried ? validateHike(values) : {};
   const errors = pastForServer && !checked.departure ? { ...checked, departure: PAST_DEPARTURE } : checked;
 
-  const save = async () => {
+  const review = () => {
     setTried(true);
     setAlert(null);
-    if (Object.keys(validateHike(values)).length > 0) {
+    if (pastForServer || Object.keys(validateHike(values)).length > 0) {
+      setRefusals((count) => count + 1);
+      return;
+    }
+    setReviewing(true);
+  };
+
+  const back = () => {
+    if (pending.current) return;
+    setAlert(null);
+    setReviewing(false);
+  };
+
+  const save = async (party) => {
+    if (pending.current || !reviewing) return;
+    setAlert(null);
+    const invalid = Object.values(validateHike(values))[0];
+    if (invalid || pastForServer) {
+      setAlert(`${invalid ?? PAST_DEPARTURE} Go back to update your hike.`);
       setRefusals((count) => count + 1);
       return 'invalid';
     }
+    pending.current = true;
     setIsPending(true);
     try {
-      const hike = await registerHike(buildHikeRequest(values, points));
+      const hike = await registerHike({ ...buildHikeRequest(values, points), ...buildPartyRequest(party) });
       onRegistered(hike);
       return 'done';
     } catch (failure) {
-      setIsPending(false);
       if (failure.status === 401) return 'login';
       setRefusals((count) => count + 1);
-      if (isPastDepartureFailure(failure)) setPastForServer(true);
-      else setAlert(registerFailure(failure));
+      if (isPastDepartureFailure(failure)) {
+        setPastForServer(true);
+        setAlert(`${PAST_DEPARTURE} Go back to change the departure. Nothing has been saved.`);
+      } else setAlert(registerFailure(failure));
       return 'failed';
+    } finally {
+      pending.current = false;
+      setIsPending(false);
     }
   };
 
@@ -124,9 +148,12 @@ export function useRegisterHike({ onRegistered }) {
     route,
     errors,
     alert,
-    refused: refusals > 0,
     refusals,
     isPending,
+    reviewing,
+    review,
+    back,
+    hike: { ...buildHikeRequest(values, points), start: null },
     stepsDone: {
       popular: popularId !== null,
       when: Boolean(values.departureDay && values.departureTime && values.returnDay && values.returnTime),

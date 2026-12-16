@@ -1,18 +1,16 @@
 /**
- * MY HIKES (story MH-20, mockup docs/mockups/register-a-hike): the hikes registered by the hiker who is logged in, in order
- * of departure, the past ones too (a hike has no status yet). Register a hike opens a dialog; a saved hike is emailed to the
- * hiker, and the dialog closes with the new hike in its place in the list. A hike has no buttons: completing it (MH-22) and
- * updating it (MH-27) are other stories. The navbar and Log out come from AppLayout.
- * Only hikers have hikes: the route is wrapped in RequireRole. If the session ends meanwhile (401), the login follows.
+ * My hikes shows the hiker's trips and supports registration, finishing and party edits before departure.
  */
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Alert } from '../../components/Alert/Alert.jsx';
 import { Button } from '../../components/Button/Button.jsx';
 import { HikeCard } from '../../components/HikeCard/HikeCard.jsx';
 import { FinishHikeDialog } from '../../components/FinishHikeDialog/FinishHikeDialog.jsx';
+import { HikeReviewDialog } from '../../components/HikeReviewDialog/HikeReviewDialog.jsx';
 import { HikeTabs } from '../../components/HikeTabs/HikeTabs.jsx';
 import { RegisterHikeDialog } from '../../components/RegisterHikeDialog/RegisterHikeDialog.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useHikePartyDraft } from '../../hooks/useHikePartyDraft.js';
 import { useMyHikes } from '../../hooks/useMyHikes.js';
 import { useRegisterHike } from '../../hooks/useRegisterHike.js';
 import { HUT_LABEL } from '../../lib/hikes.js';
@@ -25,25 +23,37 @@ const GOOD_TO_KNOW = [
   'Back from your hike? Press End hike. Not leaving? Cancel the hike, or end it if it has started.',
   'A finished hike cannot be reopened.',
   'This helps the hut, but it does not replace rescue services.',
+  'You can register your hike without specifying the party size or providing details for every party member.',
+  'You can update your party details until the hike starts.',
 ];
 
 const LOGIN_STATE = { from: '/hikes', page: 'see your hikes' };
 
 // The dialog is mounted only while it is open, so every opening starts empty.
-function RegisterHike({ list }) {
+function RegisterHike({ list, user }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const form = useRegisterHike({ onRegistered: (hike) => list.registered(hike, user.email) });
+  const draft = useHikePartyDraft(null, user);
 
-  const save = async () => {
-    if ((await form.save()) === 'login') navigate('/login', { state: LOGIN_STATE });
+  const save = async (party) => {
+    if ((await form.save(party)) === 'login') navigate('/login', { state: LOGIN_STATE });
   };
 
-  return <RegisterHikeDialog form={form} onClose={() => !form.isPending && list.closeRegister()} onSave={save} />;
+  return form.reviewing ? (
+    <HikeReviewDialog hike={form.hike} contact={user} draft={draft} registering pending={form.isPending}
+      error={form.alert ? { message: form.alert } : null} onClose={() => { draft.discard(); form.back(); }} onSave={save} />
+  ) : <RegisterHikeDialog form={form} onClose={list.closeRegister} />;
+}
+
+function EditHikeParty({ list, user }) {
+  const draft = useHikePartyDraft(list.editing, user);
+  return <HikeReviewDialog hike={list.editing} contact={user} draft={draft} pending={list.partyPending}
+    error={list.partyError} onClose={list.closeParty} onSave={list.saveParty} />;
 }
 
 export function MyHikesPage() {
   const list = useMyHikes();
+  const { user } = useAuth();
 
   if (list.loggedOut) return <Navigate to="/login" replace state={LOGIN_STATE} />;
 
@@ -64,7 +74,6 @@ export function MyHikesPage() {
             )}
           </header>
 
-          {list.notice && <Alert variant="info">{list.notice}</Alert>}
           {list.alert && (
             <Alert>
               {list.alert}{' '}
@@ -87,12 +96,14 @@ export function MyHikesPage() {
           )}
 
           {list.hikes?.length > 0 && <HikeTabs groups={list.groups} selected={list.tab} onSelect={list.setTab} />}
+          {list.notice && <Alert variant="info">{list.notice}</Alert>}
           {list.hikes?.length > 0 && (
             list.groups[list.tab].length > 0 ? (
               <ul className={styles.list} aria-label="Your hikes">
                 {list.groups[list.tab].map((hike) => (
-                  <HikeCard key={hike.id} hike={hike} open={hike.id === list.newHikeId}
-                    onFinish={(item) => list.openFinish(item, 'end')} onCancel={(item) => list.openFinish(item, 'cancel')} />
+                  <HikeCard key={hike.id} hike={hike} contact={user} hutTime={list.hutTime} open={hike.id === list.newHikeId}
+                    partyExpanded={list.expandedPartyIds.has(hike.id)} onPartyExpandedChange={(expanded) => list.setPartyExpanded(hike.id, expanded)}
+                    onEdit={list.openParty} onFinish={(item) => list.openFinish(item, 'end')} onCancel={(item) => list.openFinish(item, 'cancel')} />
                 ))}
               </ul>
             ) : (
@@ -120,7 +131,8 @@ export function MyHikesPage() {
 
       {list.finishing && <FinishHikeDialog hike={list.finishing.hike} action={list.finishing.action} pending={list.finishPending} error={list.finishError} onCancel={list.closeFinish} onFinish={list.finish} />}
 
-      {list.registering && <RegisterHike list={list} />}
+      {list.registering && <RegisterHike list={list} user={user} />}
+      {list.editing && <EditHikeParty key={`${list.editing.id}-${list.partyError?.kind === 'locked'}`} list={list} user={user} />}
     </div>
   );
 }
