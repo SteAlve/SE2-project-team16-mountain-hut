@@ -49,6 +49,7 @@ export function mockPartyCapacityError({ partySize, partyMembers }) {
 }
 
 // The registering hiker is the party contact, not one of the other members (#296), as the API refuses it.
+// Same normalization as comparableName in lib/hikeParty.js: api/ may not import lib/ (eslint layer rules), so edit both.
 const comparableName = (value) => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
 export function mockPartyHikerError({ partyMembers }, user) {

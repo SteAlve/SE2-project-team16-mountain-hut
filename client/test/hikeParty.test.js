@@ -105,10 +105,13 @@ test('the registering hiker cannot be specified again as a party member (#296)',
   }
   assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Galli' }, contact), false);
   assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Gallo' }, null), false);
+  assert.equal(isPartyContact({ firstName: 'Ben', lastName: 'Gallo' }, { firstName: ' ', lastName: 'Gallo' }), false);
+  assert.equal(isPartyContact({ firstName: null, lastName: 'Gallo' }, contact), false);
   assert.deepEqual(validatePartyMember({ ...marco }, contact), {});
   assert.deepEqual(validatePartyMember({ firstName: '', lastName: 'Gallo', phone: '' }, contact), { firstName: 'Enter the first name.' });
   assert.equal(mockPartyHikerError({ partyMembers: [marco] }, contact), null);
   assert.match(mockPartyHikerError({ partyMembers: [marco, { firstName: 'ben', lastName: 'gallo' }] }, contact), /^partyMembers\[1\] is you/);
+  assert.equal(mockPartyHikerError({ partyMembers: [{ firstName: 'Ben', lastName: 'Gallo' }] }, null), null);
 });
 
 test('an edit is unchanged until it would send a different party (#295)', () => {
@@ -121,6 +124,8 @@ test('an edit is unchanged until it would send a different party (#295)', () => 
   assert.equal(isSameParty(changePartyMember(draft, 0, { ...marco, phone: null }), saved), false);
   assert.equal(isSameParty(setPartySize(draft, null), saved), false);
   assert.equal(isSameParty(buildPartyRequest(undefined), { partySize: null, partyMembers: [] }), true);
+  assert.equal(isSameParty(draft, { ...saved, partyMembers: [...saved.partyMembers, luca] }), false);
+  assert.equal(isSameParty({ partyMembers: draft.partyMembers, partySize: 3 }, saved), true);
 });
 
 test('registration sends the party with the route and updates send only the complete replacement', async (context) => {
