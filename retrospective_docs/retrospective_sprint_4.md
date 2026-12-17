@@ -38,7 +38,8 @@ sections:
 - Hours per task  <span style="color:red">per person</span>  (average, standard deviation)
 - Total task estimation error ratio: sum of total hours estimation / sum of total hours spent -1
 
-  
+For additional analysis of the sprint performance and workflow, see [Sprint 4 Agile Process Metrics](./agile_metrics_sprint_4.md).  
+
 ## QUALITY MEASURES 
 
 - Unit Testing:
