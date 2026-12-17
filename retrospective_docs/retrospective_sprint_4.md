@@ -1,64 +1,67 @@
-TEMPLATE FOR RETROSPECTIVE (Team ##)
-=====================================
+# Retrospective - Sprint 4 (Team 16)
 
-The retrospective should include _at least_ the following
-sections:
-
-- [process measures](#process-measures)
-- [quality measures](#quality-measures)
-- [general assessment](#assessment)
-
-## PROCESS MEASURES 
+## PROCESS MEASURES
 
 ### Macro statistics
 
-- Number of stories committed vs done :
-- Total points committed vs done :
-- Nr of hours planned vs spent (as a team) :
+- Number of stories committed vs done: **4 / 4**
+- Total points committed vs done: **17 / 17**
+- Nr of hours planned vs spent (as a team): **100h 25m / 96h 02m**
 
-**Remember**  a story is done ONLY if it fits the Definition of Done:
- 
+**Remember** a story is done ONLY if it fits the Definition of Done:
+
 - Unit Tests passing
 - Code review completed
 - Code present on VCS
 - End-to-End tests performed
-
-> Please refine your DoD 
+- backend: more than 80% coverage on SonarQube
+- frontend: written report for manual tests
 
 ### Detailed statistics
 
-| Story  | # Tasks | Points | Hours est. | Hours actual |
-|--------|---------|--------|------------|--------------|
-| _#0_   |         |    -   |            |              |
-| n      |         |        |            |              |
-   
+| Story                              | # Tasks | Points | Hours est.  | Hours actual |
+| ---------------------------------- | ------- | ------ | ----------- | ------------ |
+| #0 - Uncategorized                 | 18      | -      | 37h 00m     | 34h 51m      |
+| MH-12 - Monitor occupancy          | 10      | 3      | 14h 00m     | 10h 15m      |
+| MH-22 - Confirm safe arrival       | 11      | 3      | 14h 25m     | 15h 40m      |
+| MH-23 - Register party members     | 12      | 3      | 14h 00m     | 15h 32m      |
+| MH-24 - Identify overdue hikers    | 14      | 8      | 21h 00m     | 19h 44m      |
+| **Total**                          | **65**  | **17** | **100h 25m**| **96h 02m**  |
 
-> place technical tasks corresponding to story `#0` and leave out story points (not applicable in this case)
+- Hours per task per person: average **1.094 hours** (about 66 minutes), standard deviation **0.700 hours** (about 42 minutes).
+- Total task estimation error ratio: **-4.37%** (96h 02m / 100h 25m - 1).
 
-- Hours per task  <span style="color:red">per person</span>  (average, standard deviation)
-- Total task estimation error ratio: sum of total hours estimation / sum of total hours spent -1
+For additional analysis of the sprint performance and workflow, see [Sprint 4 Agile Process Metrics](./agile_metrics_sprint_4.md).
 
-For additional analysis of the sprint performance and workflow, see [Sprint 4 Agile Process Metrics](./agile_metrics_sprint_4.md).  
-
-## QUALITY MEASURES 
+## QUALITY MEASURES
 
 - Unit Testing:
-  - Total hours estimated
-  - Total hours spent
-  - Nr of automated unit test cases 
-  - Coverage (if available)
+  - Total hours estimated: **3h 00m**
+  - Total hours spent: **3h 05m**
+  - Nr of automated unit test cases: **1384**
+  - Coverage: **97.76% lines, 97.71% statements, 95.68% branches, 98.65% functions**
+
 - Integration testing:
-  - Total hours estimated
-  - Total hours spent
+  - Total hours estimated: **3h 00m**
+  - Total hours spent: **3h 45m**
+
 - E2E testing:
-  - Total hours estimated
-  - Total hours spent
-- Code review: 
-  - Total hours estimated 
-  - Total hours spent
+  - Total hours estimated: **11h 00m**
+  - Total hours spent: **8h 52m**
 
-  
+- Code review:
+  - Total hours estimated: **10h 45m**
+  - Total hours spent: **11h 20m**
 
+- Technical Debt management:
+  - Strategy adopted: Technical debt was addressed according to the same order of priority as in Sprint 3: security first, followed by reliability and maintainability.
+
+    During Sprint 4, we updated the client dependencies with known vulnerabilities and rewrote 9 regular expressions that could backtrack (S8786); the other 3 were accepted with a comment. We fixed the 2 bugs that blocked the Quality Gate of a qa batch (S6959, S7727). We also reviewed again, one by one, the code smells accepted in Sprint 3: we fixed 5 of them (3 x S7773, S3516, S6852) and kept 2 accepted with a comment (S6845). The new code smell brought by Story 23 (S6848) was fixed in the same sprint. These decisions are documented in SonarQube and in the [technical debt strategy](../TD_strategy.md).
+
+    The final Quality Gate passed, with A ratings for security, reliability, and maintainability, zero vulnerabilities, zero bugs, zero code smells, 97.6% coverage, and 0.3% code duplication.
+
+  - Total hours estimated at sprint planning: **3h 00m**
+  - Total hours spent: **3h 10m**
 
 ## ASSESSMENT
 
@@ -80,15 +83,15 @@ For additional analysis of the sprint performance and workflow, see [Sprint 4 Ag
 The main goal from Sprint 3 was achieved: the team introduced and used a dedicated **Needs Changes** column on the Agile Board. Tasks returned by review were moved there while being corrected and then returned to **To Verify** for a new check.
 
 
-### Which goals were not achieved? Why?
+### Which goals were you not able to achieve? Why?
 
+- None. We achieved the improvement goal set in the previous retrospective.
 
+### Improvement goals for the next sprint and how to achieve them
 
-### Improvement goals for the next sprint
+1. **Improve CI execution time.** Split the E2E tests into parallel jobs, each one with its own database and mail service, so that the tests do not share data. Before doing it, check that no test depends on data created by another test file.
 
-1. **Improve CI execution time.**
-
-2. **Improve estimation accuracy by considering each developer’s previous experience with the task type.**
+2. **Improve estimation accuracy by considering each developer’s previous experience with the task type.** During sprint planning, when a task is assigned to a team member who has never done that type of task (for example mockups or E2E tests), add extra time to its estimate.
 
 ### One thing we are proud of as a team
 
