@@ -57,7 +57,7 @@ Tips:
 > This is Rifugio Alpe Lunga, two thousand four hundred and fifty metres up.
 > Here you do not find lunch by chance: you walk for hours to get to it.
 > With QUOTA, hikers book their table before they set off, and the staff run the dining room
-> without paper and phone calls.
+> without paper.
 > Let's follow four friends, Maya, Leo, Priya and Omar, and the team of the hut,
 > as they get ready for lunch on Saturday, the thirtieth of January.
 
@@ -161,4 +161,4 @@ End on the home page.
 > Saturday is up to date, table by table.
 > QUOTA also lets hikers register their hikes, and warns the staff when somebody is overdue.
 > Less paper for the hut, no surprises for the hikers.
-> QUOTA: your seat at altitude.
+> QUOTA. Earn the climb. We'll save your seat.
